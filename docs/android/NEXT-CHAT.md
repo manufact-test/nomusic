@@ -1,17 +1,16 @@
-# АКТУАЛЬНО — A1-562 / 26.12.2026 / Creator→Flow pending fix prepared; source-only checks green; no APK
+# АКТУАЛЬНО — A1-562 / 26.12.2026 / CELIKOM 100.38 private APK issued; HONOR 50 runtime pending
 
-**Единственный актуальный handoff:** [CELIKOM-A1-562-CREATOR-FLOW-PENDING-FIX-READY-NO-APK-20261226.md](CELIKOM-A1-562-CREATOR-FLOW-PENDING-FIX-READY-NO-APK-20261226.md). Следующий чат сначала читает его полностью.
+**Единственный актуальный handoff:** [CELIKOM-A1-562-10038-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md](CELIKOM-A1-562-10038-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md). Следующий чат сначала читает его полностью.
 
-- **PUBLIC STABLE:** 100.31 / 24025659 — не изменён.
-- **Текущий private HONOR 50 candidate:** 100.37 / 24025665. Его диагностика разобрана; runtime ID-B acceptance пока не подтверждён.
-- **Найденная причина:** первая положительная Source read имела точного владельца и тот же DataSource, но `creator_status=TRACK_FLOW_NOT_OBSERVED`. Pending удалялся на первых проверках через 14/11/73 мс вместо ожидания Flow того же Track.
-- **Исправление в main:** commit `1fd19932a75be92a308365763a334d01d8888b8d`. Теперь точное scope-12 Creator birth ждёт только собственный поздний Flow того же Track; все остальные проверки остаются fail-closed.
-- **CI:** source-only A1-562/A1-513/A1-530 — SUCCESS ([51948215168](https://github.com/manufact-test/nomusic/actions/runs/51948215168)); A1-511 Android diagnostic-source compile, JVM regressions и protected-scope gate — SUCCESS ([51948215137](https://github.com/manufact-test/nomusic/actions/runs/51948215137)); owner-private prebuild gates — SUCCESS ([51948215255](https://github.com/manufact-test/nomusic/actions/runs/51948215255)).
-- **Сборка:** owner-private `build-and-deliver` пропущен. Новый APK не собирался, versionCode не менялся.
-- **Публичный выпуск:** Stable/OTA/Floki/approval/promotion не запускались.
-- **Следующий шаг:** дождаться решения владельца по исправлению. Только после его явного «ок» готовить следующую приватную сборку; публичный выпуск не начинать.
+- **PUBLIC STABLE:** 100.31 / 24025659 — без изменений. Никакого Stable/OTA/Floki/approval/publication для этой задачи не было.
+- **PRIVATE APK выдан:** CELIKOM 100.38 / versionCode 24025666, `UPDATE_EXISTING`, файл `CELIKOM-A1-497-24025666-UPDATE-CENTER-OWNER-CANDIDATE.apk`.
+- **APK SHA-256:** `1408d3e30b803eb1b7e2c3bfe966fa0b0adaa1b44fa3d28c3d90c2dc7e7f6706`; размер 72,609,830 bytes; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Owner build:** [51949667138](https://github.com/manufact-test/nomusic/actions/runs/51949667138) SUCCESS; artifact ID `17912294881`. [Owner update-check](https://github.com/manufact-test/nomusic/actions/runs/51949962113) SUCCESS.
+- **Product source:** A1-562 Creator→Flow fix `1fd19932a75be92a308365763a334d01d8888b8d`; APK source commit `932e1396da0f8c0a3cf7d011d7e4bdcf29f2f601`. Subsequent commits changed only CI version guards.
+- **Runtime:** пока НЕ подтверждён. Не считать ID-B закрытым до новой HONOR 50 диагностики.
+- **Следующее действие владельца:** установить 100.38 поверх 100.37 без удаления приложения и очистки данных; запустить «Мою волну», первую случайную песню оставить играть около 60 секунд, затем переключить 10–15 треков и прислать диагностический TXT. ADB не нужен.
+- **Нельзя трогать:** ID-A, GOLDEN 24025620, аудиоядро, playback/queue, production FileInfo/API, UI/status/admin, Windows, extension, OTA, Floki. Публичный выпуск не начинать.
 
----
 
 ---
 

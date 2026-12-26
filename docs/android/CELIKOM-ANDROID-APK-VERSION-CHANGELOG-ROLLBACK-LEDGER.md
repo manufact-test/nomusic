@@ -1,4 +1,30 @@
-## CURRENT STATUS — 26.12.2026: A1-562 100.37 PRIVATE OWNER-SIGNED APK ISSUED; HONOR 50 RUNTIME PENDING
+## CURRENT STATUS — 26.12.2026: A1-562 100.38 PRIVATE OWNER-SIGNED APK ISSUED; HONOR 50 RUNTIME PENDING
+
+- **PUBLIC STABLE remains 100.31 / 24025659.** No Stable promotion, public release, OTA, approval, Floki or public catalogue publication was run for 100.38.
+- **PRIVATE HONOR 50 candidate:** CELIKOM 100.38 / versionCode 24025666, owner-signed, `UPDATE_EXISTING`. It is intended to update the existing 100.37 installation without uninstalling or clearing data.
+- **Exact APK:** `CELIKOM-A1-497-24025666-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025666`; upstream Yandex versionName `2025.10.4 #120.1gpr`.
+- **APK size:** 72,609,830 bytes. **SHA-256:** `1408d3e30b803eb1b7e2c3bfe966fa0b0adaa1b44fa3d28c3d90c2dc7e7f6706`.
+- **Owner signer SHA-256:** `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Build provenance records `owner_signer_verified=true`; the owner-private build's apksigner/package verification gates passed.
+- **Artifact ZIP:** `celikom-a1-497-24025666-update-center-owner-test-private.zip`, artifact ID `17912294881`, 52,733,011 bytes, SHA-256 `906e9dc0a534c104bd2958093c4c7440cd31fff834cf39b69151086b05f50c2c`. APK and provenance/README hashes match the artifact `SHA256SUMS.txt`.
+- **Source:** repository `manufact-test/nomusic`, branch `main`, build source commit `932e1396da0f8c0a3cf7d011d7e4bdcf29f2f601`. A1-562 Creator→Flow fix commit `1fd19932a75be92a308365763a334d01d8888b8d`. Later main commits `e2d44501dea23e07de154447d732689c810f08f0` and `288e7f741e0233ff216cd8c7a8756f3931a51c08` changed only workflow candidate-version guards, not APK product source.
+- **Owner-private build:** [run 51949667138](https://github.com/manufact-test/nomusic/actions/runs/51949667138) SUCCESS, both `validate-private-target-generators` and `build-and-deliver`. Build artifact ID `17912294881`. [Owner update-check / 100.38 prebuild gate](https://github.com/manufact-test/nomusic/actions/runs/51949962113) SUCCESS.
+- **Install mode:** `UPDATE_EXISTING`; `first_install_authorized=false`; `product_release=false`; `distribution_only=true`. No first-install path or public release path was run.
+- **Runtime status:** `native_runtime_tested=false`, `audio_tested=false`; Redroid guest runtime remains untested because of the recorded APEX infrastructure failure. Build/signature success does not prove first-song ID-B runtime acceptance.
+- **Next:** install 100.38 over the existing 100.37 app, without uninstalling or clearing data; open «Моя волна», let the first random song play for about 60 seconds, switch 10–15 tracks, then send the new diagnostic TXT. Review exact same-Track late Flow and signed ID-B evidence before declaring the first-song issue fixed.
+- **Protected:** ID-A, GOLDEN 24025620, audio/ExoPlayer/Media3/decoder/PCM/Cipher, playback/queue, production FileInfo/API, UI/status/admin, Windows, extension, OTA and Floki were not changed or published.
+
+## A1-562 100.38 implementation and build summary
+
+- The pending proof now separates stable Creator-birth identity from delayed same-Track Flow confirmation.
+- It waits only when the Creator birth is otherwise exact, scope-at-birth is 12, and the same Track's later original Flow emission has not yet been observed.
+- Only `PENDING_SOURCE_CREATOR_FLOW_NOT_YET_EMITTED` is transient. Wrong/missing/conflicted Creator birth, unsupported scope, mismatched Source/DataSource/Track/Album, owner/setter conflict, weak-reference loss and TTL expiry remain fail-closed.
+- The existing pending cap (16 weak-reference records), one-second wake-up and 90-second TTL remain unchanged.
+- The source/JVM and Android diagnostic-source compile, current-song/status, A1-405 static, mobile upload, audio-core integrity, helper/DEX provenance, APK package/signature and artifact-delivery gates passed in the owner-private build.
+- The build was package-only; it did not perform a device runtime test. The first-install authorization step was skipped.
+
+---
+
+## HISTORICAL — 26.12.2026: A1-562 100.37 PRIVATE OWNER-SIGNED APK ISSUED; SUPERSEDED BY 100.38
 
 - **PUBLIC STABLE remains 100.31 / 24025659.** No public release, Stable promotion, OTA, approval or Floki operation was run for 100.37.
 - **PRIVATE candidate:** CELIKOM 100.37 / versionCode 24025665. Owner-signed APK built from `main`, source commit `482279db66740b63b6f79c2436c230be101b8754`, private workflow run `51941991015` SUCCESS, artifact ID `17909622501`.
@@ -11,7 +37,7 @@
 - **Runtime status:** `native_runtime_tested=false`, `audio_tested=false`; Redroid guest runtime was not tested because of APEX infrastructure failure. This does not block delivery of the private APK, but ID-B is not runtime-accepted yet.
 - **Next:** user installs 100.37 over 100.36 without uninstalling or clearing data, runs «Мою волну» with the first random song playing about 60 seconds, switches 10–15 songs, and sends a new diagnostic. Review it before declaring ID-B fixed.
 
-## A1-562 100.37 implementation summary
+## HISTORICAL — A1-562 100.37 implementation summary (superseded by 100.38)
 
 - Pending first-positive-read records remain bounded to 16 weak-reference entries with a 90-second TTL.
 - A one-second scheduled read-only wake-up rechecks the original signed Track object for up to 90 seconds without waiting for another renderer callback.
