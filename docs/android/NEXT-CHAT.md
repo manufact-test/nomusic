@@ -1,33 +1,18 @@
-# АКТУАЛЬНО — A1-562 / 26.12.2026 / 100.37 PRIVATE APK ISSUED — HONOR 50 RUNTIME PENDING
+# АКТУАЛЬНО — A1-562 / 26.12.2026 / Creator→Flow pending fix prepared; source-only checks green; no APK
 
-**Единственный актуальный handoff:** [CELIKOM-A1-562-10037-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md](CELIKOM-A1-562-10037-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md). Следующий чат сначала читает его полностью. Реализация и приватная сборка завершены; ожидается только пользовательская runtime-диагностика HONOR 50.
+**Единственный актуальный handoff:** [CELIKOM-A1-562-CREATOR-FLOW-PENDING-FIX-READY-NO-APK-20261226.md](CELIKOM-A1-562-CREATOR-FLOW-PENDING-FIX-READY-NO-APK-20261226.md). Следующий чат сначала читает его полностью.
 
 - **PUBLIC STABLE:** 100.31 / 24025659 — не изменён.
-- **PRIVATE HONOR 50 candidate:** CELIKOM 100.37 / versionCode 24025665. APK собран, owner-signed, проверен и выдан пользователю прямым файлом в предыдущем сообщении.
-- **APK:** `CELIKOM-A1-497-24025665-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; size 72,609,830 bytes; SHA-256 `c83250e2774e8fd4498eff40a5e1fffe7371f4b04ba5291a7e1437bab405036e`.
-- **Owner signer SHA-256:** `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. APK Signature Scheme v3 verified, one signer. Install mode `UPDATE_EXISTING`; fresh install authorization is false.
-- **Build:** owner-private workflow run `51941991015` SUCCESS; artifact `17909622501`; source commit `482279db66740b63b6f79c2436c230be101b8754`. Artifact ZIP SHA-256 `7bee4c656a3430511b77b683535a66761a0577ed09c34a41aa22cdfef349511d`.
-- **CI:** source/prebuild owner check `51941991001` SUCCESS; A1-511 Android compile/JVM/protected-scope run `51941513164` SUCCESS; private build run `51941991015` SUCCESS. A1-495, A1-513, A1-530, GOLDEN and protected ID-A/audio checks passed.
-- **Runtime is NOT yet accepted:** Redroid guest runtime was not tested because of its APEX infrastructure failure. The user must install on HONOR 50 and send the new diagnostic.
-- **Next user test:** install the APK over 100.36. Do not uninstall the app and do not clear its data. Start «Мою волну», let the first random song play for about 60 seconds, then switch 10–15 songs and send the diagnostic. Do not ask the user for ADB or GitHub actions.
-- **No public release:** no Stable, OTA, Floki, approval, promotion or public release operation. This is a private UPDATE_EXISTING candidate only.
+- **Текущий private HONOR 50 candidate:** 100.37 / 24025665. Его диагностика разобрана; runtime ID-B acceptance пока не подтверждён.
+- **Найденная причина:** первая положительная Source read имела точного владельца и тот же DataSource, но `creator_status=TRACK_FLOW_NOT_OBSERVED`. Pending удалялся на первых проверках через 14/11/73 мс вместо ожидания Flow того же Track.
+- **Исправление в main:** commit `1fd19932a75be92a308365763a334d01d8888b8d`. Теперь точное scope-12 Creator birth ждёт только собственный поздний Flow того же Track; все остальные проверки остаются fail-closed.
+- **CI:** source-only A1-562/A1-513/A1-530 — SUCCESS ([51948215168](https://github.com/manufact-test/nomusic/actions/runs/51948215168)); A1-511 Android diagnostic-source compile, JVM regressions и protected-scope gate — SUCCESS ([51948215137](https://github.com/manufact-test/nomusic/actions/runs/51948215137)); owner-private prebuild gates — SUCCESS ([51948215255](https://github.com/manufact-test/nomusic/actions/runs/51948215255)).
+- **Сборка:** owner-private `build-and-deliver` пропущен. Новый APK не собирался, versionCode не менялся.
+- **Публичный выпуск:** Stable/OTA/Floki/approval/promotion не запускались.
+- **Следующий шаг:** дождаться решения владельца по исправлению. Только после его явного «ок» готовить следующую приватную сборку; публичный выпуск не начинать.
 
-## A1-562 result and hard boundaries
+---
 
-- Implemented a bounded one-second read-only wake-up that rechecks the original signed Track object for up to 90 seconds without waiting for a new renderer callback.
-- Pending remains capped at 16 weak-reference records with a 90-second TTL. Every proof checks Source, Wrapper, Track, Album, actual DataSource, owner holder and setter epoch before and after the read.
-- The A1-512 join now stores the actual DataSource object and compares it again when the join is consumed. A different DataSource cannot consume the late proof.
-- Added reason-coded diagnostics for pending expiry, eviction, lost weak references and identity/owner/DataSource refusal.
-- No MediaSession snapshot, MediaItem, production FileInfo response or neighboring-song ID is an authority for the late proof.
-- **ID-A, GOLDEN 24025620, ExoPlayer/Media3, decoder/PCM/Cipher, playback/queue, Stop/Start, «Моя волна», production APIs, UI/server logic, OTA/Windows/extension/site/Floki and A1-514 first-install infrastructure remain untouched.**
-
-## Diagnostic context
-
-- In 100.35, the successful late signed Track read appeared about 10.606 seconds after the first positive read with the same Source/Wrapper/Track/Album/DataSource/holder/epoch tuple. The retained handoff does not preserve a reliable callback name; do not invent one.
-- In 100.36, «Минутная слабость» had a correct first Source/DataSource read but no signed ID. Its pending record expired because the retry depended on another exact renderer callback.
-- ID 75371594 belongs to the next song «Плачь и смотри», not to «Минутная слабость». Never transfer it between songs or DataSources.
-
-**Current decision:** implementation and private APK preparation are complete. Do not declare ID-B runtime acceptance until the new HONOR 50 diagnostic is reviewed.
 ---
 
 # ИСТОРИЧЕСКАЯ ПЕРЕДАЧА — A1-562 / 100.34 → 100.35 (SUPERSEDED) HONOR 50 → A1-562 ID-B FUNCTIONAL PRIVATE 100.35
