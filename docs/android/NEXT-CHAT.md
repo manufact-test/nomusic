@@ -1,16 +1,44 @@
-# АКТУАЛЬНО — A1-562 / 26.12.2026 / 100.38 выдан; ожидаем HONOR 50 diagnostic
+# АКТУАЛЬНО — 26.12.2026 / A1-562 100.38 first-song ID-B PASS; следующие две задачи
 
-**Единственный действующий handoff:** [CELIKOM-A1-562-10038-NEXT-CHAT-DIAGNOSTIC-WAIT-AND-APK-RULES-20261226.md](CELIKOM-A1-562-10038-NEXT-CHAT-DIAGNOSTIC-WAIT-AND-APK-RULES-20261226.md). Следующий чат обязан прочитать его полностью и затем ждать TXT.
+**Единственный текущий handoff:** [CELIKOM-A1-562-10038-POST-DIAGNOSTIC-IDB-UI-AND-DECODER-FORENSIC-HANDOFF-20261226.md](CELIKOM-A1-562-10038-POST-DIAGNOSTIC-IDB-UI-AND-DECODER-FORENSIC-HANDOFF-20261226.md). Следующий чат обязан прочитать его целиком. Старый диагностический handoff A1-562/100.38 superseded; TXT повторно не ждать и первую песню заново не диагностировать.
+
+## Подтверждённое состояние 100.38
 
 - **PUBLIC STABLE:** 100.31 / 24025659 — без изменений.
-- **PRIVATE APK:** CELIKOM 100.38 / 24025666, `UPDATE_EXISTING`; владелец получил прямой APK `CELIKOM-A1-497-24025666-UPDATE-CENTER-OWNER-CANDIDATE.apk`.
-- **APK SHA-256:** `1408d3e30b803eb1b7e2c3bfe966fa0b0adaa1b44fa3d28c3d90c2dc7e7f6706`; размер 72,609,830 bytes; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- **Build:** [51949667138](https://github.com/manufact-test/nomusic/actions/runs/51949667138) SUCCESS, artifact ID `17912294881`; [owner update-check 51949962113](https://github.com/manufact-test/nomusic/actions/runs/51949962113) SUCCESS.
-- **Source:** A1-562 Creator→Flow fix `1fd19932a75be92a308365763a334d01d8888b8d`; APK source commit `932e1396da0f8c0a3cf7d011d7e4bdcf29f2f601`. Последующие version-guard/doc commits не меняли product source.
-- **Runtime:** не подтверждён. Факт установки на HONOR 50 пока не подтверждён TXT. Не заявлять, что ID-B исправлен.
-- **Сейчас:** никакого кода и новых сборок. Ждать TXT, проверить `WINDOW_BUILD_VERSION=V24025666`, разобрать первую случайную песню и 10–15 последующих переключений по exact same-Track/Source/DataSource/owner evidence.
-- **После диагностики:** выдать PASS/FAIL/UNPROVEN. Не исправлять и не собирать следующий APK без отдельного решения владельца.
-- **Нельзя трогать:** ID-A, GOLDEN 24025620, audio/ExoPlayer/Media3/decoder/PCM/Cipher, playback/queue, production FileInfo/API, UI/status/admin, Windows, extension, OTA, Floki, signing keys, A1-514 first-install. Публичный выпуск не начинать.
+- **PRIVATE HONOR 50:** CELIKOM 100.38 / 24025666, UPDATE_EXISTING, owner signer unchanged.
+- Диагностика: CELIKOM-A1-Diagnostics-1798290127456.txt; WINDOW_BUILD_VERSION=V24025666.
+- Первая случайная песня «Девочка» — Kerry Force: первое чтение до Creator Flow; pending сохранён; поздний original Flow подтвердился для того же Track примерно через 3 секунды; public ID-B 56016655 связан с теми же Source и DataSource.
+- **A1-562 first-song ID-B: PASS** на этом sample.
+- A1-513 exact chains: **19/19**; A1-512 joins/binds: **25/25**; join refusals, ID mismatches, issuer conflicts: **0**. 118 callbacks без MediaItem — не 118 уникальных failed songs/Periods.
+- Source→Decoder→Audio Output остаётся UNPROVEN из-за отсутствующего точного наблюдения; NativeA1481ForensicJournal пишет UNPROVEN заранее и не наблюдает decoder path. Это gap диагностики, не доказательство поломки аудио или ID-B.
+- 100.38 owner build [51949667138](https://github.com/manufact-test/nomusic/actions/runs/51949667138) SUCCESS; owner update-check [51949962113](https://github.com/manufact-test/nomusic/actions/runs/51949962113) SUCCESS. Новую APK не собирать.
+
+## Следующие две задачи — выполнить только их
+
+1. **Decoder forensic (best-effort):** одним ограниченным исследованием найти безопасный пассивный read-only путь связать уже существующие Source/renderer observations. Не вмешиваться в ExoPlayer/Media3/decoder/PCM/AudioTrack/audio output. Если точного безопасного пути нет — зафиксировать NO-GO и двигаться дальше. Не создавать фиктивное доказательство и не запускать отдельный APK ради эксперимента.
+2. **ID-B contribution status UI:** подключить exact A1-512 public ID-B к существующему API v2 contribution state. Android WebPanel и notification shade должны получать одно общее server-backed состояние и показывать две независимые отметки: предложение (request_status) и загрузка (status). Сохранить все существующие ID-A gates и действия без изменений. Windows/extension уже используют API v2 и являются эталоном; не переписывать их без конкретного дефекта.
+
+API v2 уже существует: docs/api/TRACK-CONTRIBUTION-STATE.md. Не менять backend/API/DB/admin. Не подставлять ID-A, MediaSession ID, title или соседний Track вместо неподтверждённого ID-B. Если ID-B не доказан для текущего Source/Track/DataSource/Period/owner epoch — отметки не показывать.
+
+## Где предыдущая работа реально остановилась
+
+- Текущий main на момент начала этой передачи: 99820f0f270e3e7f907a13a453ccff68c38d61bd; после него добавлены только документационные handoff commits. Перед любым новым действием получить актуальный HEAD и проверить Actions.
+- В предыдущем длинном проходе были созданы отдельные Git blob drafts для NativeCelikomWebPanel.java, NativeCelikomBackgroundPresence.java, NativeCelikomNotification.java, NativeIdBCurrentSongIdentity.java и нескольких тестов. Они **не включены в tree/commit**, не находятся в main, не собраны и не протестированы. Не cherry-pick-ать неизвестные blobs и не считать задачу готовой.
+- Черновик ошибочно менял enabled/disabled submit gates через contributionCanSuggest / contributionCanUpload, что запрещено. NativeTrackContributionPresence.java в main отсутствует; identity binder не был подключён к реальному A1-512 join.
+- Реальное Android расхождение: NativeWindowSongPresence.exactCatalogueStatus() отбрасывает request_status; WebPanel отдельно запрашивает suggest-presence только при открытии формы; Notification создаёт отдельный NativeWindowSongPresence, не общий с WebPanel.
+- Extension: extension/src/upload/track-state.ts, extension/src/popup/version-status.ts; текущая версия 0.4.118.
+- Windows: windows-companion/w15/Celikom.Companion/CompactContributionMemory.cs; v2 states уже поддержаны.
+
+## Жёсткие границы
+
+- ID-A, song detection, matching, substitution, production actions и доступность кнопок — не менять.
+- ExoPlayer, Media3, decoder, PCM, Cipher, audio routing/output, playback/queue, Start/Stop, «Моя волна», GOLDEN 24025620 — не трогать.
+- Production FileInfo strict flow, Update Center/OTA, auth/accounts, backend/API/DB/admin — не трогать.
+- Windows, extension, website/CMS, Floki, signing keys/secrets, A1-514 first-install — не трогать.
+- **Третья задача отложена:** неправильный короткий ID-A и Yandex link в admin request card. Не начинать её до отдельного указания владельца.
+- Никакого APK/versionCode bump/owner-private build/Stable/OTA/Floki/publication. Только source changes и source-only checks. После двух задач — остановиться, отчитаться и ждать третью задачу по админке.
+
+**Работать исключительно в main.** Сначала прочитать новый handoff, API v2 contract и ссылки на A1-508/A1-512/A1-513. После выполнения двух задач не продолжать самостоятельно в админку.
 
 ---
 
