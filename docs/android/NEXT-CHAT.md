@@ -1,3 +1,17 @@
+# АКТУАЛЬНО — 26.12.2026 / A1-564: offline decoder boundary gap test
+
+**Текущий диагностический документ:** [CELIKOM-A1-564-DECODER-BOUNDARY-TXT-PROBE-20261226.md](CELIKOM-A1-564-DECODER-BOUNDARY-TXT-PROBE-20261226.md). Прочитать вместе с handoff A1-563 ниже.
+
+- Первая песня 100.38: A1-562 PASS, не диагностировать повторно.
+- **A1-564 — добавлен повторяемый offline-тест существующих диагностических TXT** (Python + 6 unit-test методов + отдельный Python-only CI). Никаких новых Android runtime hooks, аудио callbacks, APK, versionCode, OTA, Stable, Floki или изменений production source.
+- Тест сопоставляет точные события A1-512 signed Source/DataSource read и A1-513 выбранного MediaItem по Source/Period/Track/Wrapper/Album/DataSource/epoch/ID-B. Не смешивает соседние песни. Считывает aggregate counters только для справки.
+- Source → Decoder и Decoder → Audio Output **по-прежнему UNPROVEN**. Новый тест уточняет, где заканчивается доказанная цепочка, и пригоден для сравнения будущих диагностик; он не доказывает неисправность или исправность аудиотракта.
+- Запуск: `python3 -B android/native-yandex-hooklab/ci/a1_564_decoder_gap_probe.py /path/to/CELIKOM-A1-Diagnostics.txt --json`.
+- Не загружать исходные TXT с пользовательскими данными в публичный GitHub.
+- Админка (короткий Track ID и ссылка Яндекс Музыки) остаётся **отдельной третьей задачей**, не начинать без указания владельца.
+
+---
+
 # АКТУАЛЬНО — 26.12.2026 / A1-563: decoder NO-GO; Android ID-B contribution status
 
 **Единственный текущий handoff:** [CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md](CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md). Следующий чат обязан прочитать его целиком. Также сохранить A1-562/100.38 как уже подтверждённый baseline; не запускать повторную диагностику первой песни.  
