@@ -1,4 +1,5 @@
 name: CELIKOM A1-562 ID-B same-read derived-child source-only checks (no APK)
+# A1-562: rerun source-only validation after the bounded read-only pending-ID-B normalizer update; no audio/ID-A scope change.
 on:
   push:
     branches:
