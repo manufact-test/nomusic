@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 let binary;
-for (const p of ['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium']) {
+for (const p of [process.env.CELIKOM_BROWSER_BINARY,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium']) {
+  if(!p)continue;
   try { await access(p); binary = p; break; } catch {}
 }
 if (!binary) { if (process.env.REQUIRE_BROWSER_AUDIO === '1') throw Error('Chromium required'); console.log('Support browser check deferred to CI'); process.exit(0); }
@@ -12,7 +13,7 @@ const directory = await mkdtemp(join(tmpdir(), 'celikom-support-'));
 try {
   const root = new URL('../extension/dist/unpacked/', import.meta.url);
   const css = await readFile(new URL('popup/popup.css', root), 'utf8');
-  const code = (await Promise.all(['upload/contract.js','popup/song-report.js','popup/support.js'].map(async p=>(await readFile(new URL(p,root),'utf8')).replace(/^import .*$/gm,'').replace(/^export /gm,'')))).join('\n');
+  const code = (await Promise.all(['upload/contract.js','popup/support-evidence.js','popup/song-report.js','popup/support.js'].map(async p=>(await readFile(new URL(p,root),'utf8')).replace(/^import .*$/gm,'').replace(/^export /gm,'')))).join('\n');
   let html = (await readFile(new URL('popup/popup.html', root), 'utf8')).replace('<link rel="stylesheet" href="popup.css">', `<style>${css}body{width:292px}</style>`).replace('<script type="module" src="popup.js"></script>', '');
   html = html.replace('</body>', `<script>${code}
   (async()=>{try{

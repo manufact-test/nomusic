@@ -98,12 +98,30 @@ test('security: untrusted senders cannot read status, start trial or change play
  for(const sender of [{id:'other',url:'chrome-extension://worker/popup/popup.html'},
   {id:'worker',url:'https://music.yandex.ru/'}, {id:'worker',url:'chrome-extension://worker/popup/popup.html?spoof=1'}, {}]) {
   const f=fixture();
-  for(const type of ['CELIKOM_STATUS_GET','CELIKOM_ENABLED_SET','CELIKOM_TEST_TRACK_SET','CELIKOM_RESTORE_ORIGINAL','CELIKOM_ADD_TRACK_OPENED','CELIKOM_AUTH']) {
+  for(const type of ['CELIKOM_STATUS_GET','CELIKOM_SUPPORT_STATUS_GET','CELIKOM_ENABLED_SET','CELIKOM_TEST_TRACK_SET','CELIKOM_RESTORE_ORIGINAL','CELIKOM_ADD_TRACK_OPENED','CELIKOM_AUTH']) {
    const result=await f.send(type,{enabled:true,action:'logout'},sender);
    assert.equal(result.error,'invalid_sender');
   }
   assert.equal(f.trials,0);assert.equal(f.local.enabled,false);assert.equal(f.sent.length,0);
  }
+});
+
+test('support snapshot contains sanitized original causes and durable evidence without granting full diagnostics access',async()=>{
+ const f=fixture(),now=Date.now();
+ f.setController({phase:'READY',bridge:{ready:true,healthy:true},player:{currentTime:77,paused:false,readyState:4,source:'https://example.invalid/SECRET'},
+  mediaCausality:[{at:now-100,event:'call:pause',caller:[{hint:'yandex-script',script:'SECRET.js'}],bufferedMs:[[0,100000]]}],
+  replacementPlayer:{currentTime:77,stream:{phase:'retry-wait',httpStatus:503,url:'https://example.invalid/SECRET'}},
+  playback:{timeline:[{at:now-100,event:'restore:remote-stream-timeout'}],activationCount:3},recentLog:['SECRET']});
+ f.auth.accessDiagnostics=async()=>[{at:now-100,state:'unavailable',reason:'auth_timeout',token:'SECRET'}];
+ const sender={id:'worker',url:'https://music.yandex.ru/',tab:{id:1}};
+ await f.send('CELIKOM_PLAYBACK_RECORD',{entry:{event:'bridge-timeout',reason:'bridge-timeout'}},sender);
+ const reply=await f.send('CELIKOM_SUPPORT_STATUS_GET');
+ assert.equal(reply.player.currentTime,undefined);assert.equal(reply.supportReport.diagnostics.currentTime,77);
+ const e=reply.supportReport.diagnostics.extension;
+ assert.equal(e.current.stream.httpStatus,503);assert.equal(e.media[0].event,'call:pause');
+ assert(e.timeline.some(r=>r.scope==='incident'&&r.event==='bridge-timeout'));assert.equal(e.access[0].reason,'auth_timeout');
+ assert.doesNotMatch(JSON.stringify(reply),/SECRET|https:|recentLog|documentId|tabId/);
+ assert.equal((await f.send('CELIKOM_DIAGNOSTICS_GET')).error,'access_denied');
 });
 
 

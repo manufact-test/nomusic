@@ -52,7 +52,10 @@ final class SupportService
  public function thread(int $id,?int $user=null,int $page=1):array {
   $page=max(1,min(100000,$page));$offset=($page-1)*5;
   $q=$this->pdo->prepare('SELECT id,kind,status,created_at,report_json FROM support_tickets WHERE id=?'.($user!==null?' AND user_id=?':''));$q->execute($user!==null?[$id,$user]:[$id]);$ticket=$q->fetch(\PDO::FETCH_ASSOC);if(!$ticket)throw new \DomainException('not_found');
-  $q=$this->pdo->prepare("SELECT id,body,created_at,IF(admin_id IS NULL,'user','support') AS author FROM support_messages WHERE ticket_id=? ORDER BY id DESC LIMIT 6 OFFSET $offset");$q->execute([$id]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);$ticket['report']=$ticket['report_json']===null?null:($user!==null&&$ticket['kind']==='general'?null:json_decode($ticket['report_json'],true,16,JSON_THROW_ON_ERROR));unset($ticket['report_json']);$ticket['has_more']=count($rows)>5;$ticket['message_page']=$page;$ticket['messages']=array_reverse(array_slice($rows,0,5));return $ticket;
+  $q=$this->pdo->prepare("SELECT id,body,created_at,IF(admin_id IS NULL,'user','support') AS author FROM support_messages WHERE ticket_id=? ORDER BY id DESC LIMIT 6 OFFSET $offset");$q->execute([$id]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);$ticket['report']=$ticket['report_json']===null?null:($user!==null&&$ticket['kind']==='general'?null:json_decode($ticket['report_json'],true,16,JSON_THROW_ON_ERROR));
+  // Extended evidence is private to the support inbox, including for song tickets.
+  if($user!==null&&is_array($ticket['report']))unset($ticket['report']['diagnostics']['extension']);
+  unset($ticket['report_json']);$ticket['has_more']=count($rows)>5;$ticket['message_page']=$page;$ticket['messages']=array_reverse(array_slice($rows,0,5));return $ticket;
  }
  public function reply(int $admin,int $id,string $body,string $key):void {
   $body=$this->validate($body,$key);$this->pdo->beginTransaction();

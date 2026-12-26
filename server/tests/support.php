@@ -275,6 +275,50 @@ try{
   $bad=$app->handle('POST','/api/v1/support',[],$headers,json_encode(['kind'=>'general','message'=>'API fixture','request_key'=>$uuid(),'client'=>['platform'=>[],'version'=>'1.2.3']]));
   expect($bad->status===400,'malformed client returns400, not500');
  });
+ run('Extension evidence is typed, bounded, private and downloadable only by support administrators',function()use($service,$user,$admin,$uuid,$pdo,&$sent,$config):void{
+  $u=$user();$other=$user();$owner=$admin('owner');$moderator=$admin('moderator');$viewer=$admin('viewer');
+  $e=['schemaVersion'=>1,'capturedAtMs'=>1798286400000,'scope'=>'document-and-local','truncated'=>true,
+   'collection'=>['controllerPresent'=>false,'token'=>'SECRET'],'current'=>['stream'=>['phase'=>'retry-wait','httpStatus'=>503,'url'=>'https://example.invalid/SECRET']],
+   'media'=>[['ageMs'=>100,'event'=>'call:pause','callers'=>['yandex-script','SECRET'],'bufferedMs'=>[[0,187520]],'stack'=>'SECRET']],
+   'timeline'=>[['ageMs'=>200,'scope'=>'incident','event'=>'bridge-timeout','reason'=>'bridge-timeout','documentId'=>'SECRET']],
+   'access'=>[['ageMs'=>300,'state'=>'unavailable','reason'=>'auth_timeout','password'=>'SECRET']],
+   'uploads'=>[['ageMs'=>400,'phase'=>'failed','percent'=>3,'httpStatus'=>503,'filename'=>'SECRET.mp3']],'rawLog'=>'SECRET'];
+  $d=['currentTime'=>77,'extension'=>$e];$client=['platform'=>'extension','version'=>'0.4.118'];$key=$uuid();$before=count($sent);
+  $general=['schema_version'=>1,'platform'=>'chromium','version'=>'0.4.118','diagnostics'=>$d];
+  $id=$service->create($u,'Extension evidence fixture',$key,null,null,$client,$general);
+  expect($service->create($u,'Extension evidence fixture',$key,null,null,$client,$general)===$id,'same extended snapshot retries once');
+  $song=['category'=>'audio_issue','version'=>'0.4.118','track'=>['id'=>'50163040'],'diagnostics'=>$d];
+  $songId=$service->create($u,'Song evidence fixture',$uuid(),$song,null,$client);
+  foreach([$id,$songId] as $ticket){
+   $internal=$service->thread($ticket);$stored=$internal['report']['diagnostics']['extension'];
+   expect($stored['media'][0]['event']==='call:pause'&&$stored['current']['stream']['httpStatus']===503,'media and stream survive persistence');
+   expect($stored['access'][0]['reason']==='auth_timeout'&&$stored['timeline'][0]['event']==='bridge-timeout','durable and access histories survive');
+   expect(!str_contains(json_encode($internal),'SECRET')&&!str_contains(json_encode($internal),'https:'),'no private nested material persists');
+   $customer=$service->thread($ticket,$u);
+   expect($customer['report']===null||!isset($customer['report']['diagnostics']['extension']),'customer endpoint does not expose private evidence');
+   try{$service->thread($ticket,$other);throw new RuntimeException('cross_account_evidence');}catch(DomainException $ex){expect($ex->getMessage()==='not_found','cross-account denied');}
+  }
+  expect(count($sent)===$before+1&&!str_contains($sent[$before][1],'call:pause'),'evidence is never emailed');
+  $normalized=\Celikom\Support\ExtensionSupportDiagnostics::normalize(array_replace($e,['media'=>array_fill(0,100,$e['media'][0])]));
+  expect(count($normalized['media'])===12,'server enforces independent evidence limit');
+  try{\Celikom\Support\ExtensionSupportDiagnostics::normalize(['schemaVersion'=>999]);throw new RuntimeException('invalid_schema_accepted');}catch(InvalidArgumentException){}
+  $auth=static function(int $adminId)use($pdo):array{
+   $token=bin2hex(random_bytes(32));$csrf=AdminAuth::csrfForToken($token);
+   $pdo->prepare('INSERT INTO admin_sessions(token_hash,admin_id,csrf_hash,expires_at) VALUES (?,?,?,UTC_TIMESTAMP()+INTERVAL 1 HOUR)')->execute([hash('sha256',$token),$adminId,hash('sha256',$csrf)]);
+   return ['cookie'=>AdminAuth::COOKIE.'='.$token];
+  };
+  $panel=new AdminPanel($pdo,new LocalStorageAdapter('/tmp/celikom-support-tests'),false,false,[]);
+  foreach([$owner,$moderator] as $adminId)foreach([$id,$songId] as $ticket){
+   $response=$panel->handle('GET','/admin/support/diagnostics',['ticket'=>(string)$ticket],$auth($adminId),'');
+   expect($response->status===200&&str_contains($response->body,'call:pause'),'owner/moderator can download private evidence');
+   expect(($response->headers['Cache-Control']??null)==='no-store'&&($response->headers['X-Content-Type-Options']??null)==='nosniff','private attachment headers');
+   expect(($response->headers['Cross-Origin-Resource-Policy']??null)==='same-origin'&&str_contains($response->headers['Content-Security-Policy']??'','sandbox'),'download is same-origin inert JSON');
+  }
+  expect($panel->handle('GET','/admin/support/diagnostics',['ticket'=>(string)$id],$auth($viewer),'')->status===403,'viewer forbidden');
+  expect($panel->handle('GET','/admin/support/diagnostics',['ticket'=>(string)$id],[],'')->status===303,'anonymous forbidden');
+  $html=(new SupportAdminView($pdo))->render(str_repeat('a',64),$id);
+  expect(str_contains($html,'Снимок диагностики:')&&str_contains($html,'Контроллер недоступен')&&str_contains($html,'История сокращена'),'admin sees capture time and missing/truncated evidence');
+ });
 }finally{
  foreach($users as $u){$pdo->exec('DELETE m FROM support_messages m JOIN support_tickets t ON t.id=m.ticket_id WHERE t.user_id='.$u);$pdo->exec('DELETE FROM audit_log WHERE entity_type=\'support_ticket\' AND entity_id IN (SELECT id FROM support_tickets WHERE user_id='.$u.')');$pdo->exec('DELETE FROM support_tickets WHERE user_id='.$u);$pdo->exec('DELETE FROM user_sessions WHERE user_id='.$u);$pdo->exec('DELETE FROM user_devices WHERE user_id='.$u);$pdo->exec('DELETE FROM user_email_security WHERE user_id='.$u);$pdo->exec('DELETE FROM users WHERE id='.$u);}
  foreach($admins as $a){$pdo->exec('DELETE FROM admin_sessions WHERE admin_id='.$a);$pdo->exec('DELETE FROM audit_log WHERE admin_id='.$a);$pdo->exec('DELETE FROM admins WHERE id='.$a);}

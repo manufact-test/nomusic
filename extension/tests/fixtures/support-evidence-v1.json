@@ -1,0 +1,182 @@
+{
+  "now": 1798286400000,
+  "state": {
+    "enabled": true,
+    "phase": "REPLACEMENT_ACTIVE",
+    "track": {
+      "id": "50163040",
+      "confidence": 260,
+      "ambiguous": false,
+      "metadata": {
+        "durationMs": 187520,
+        "title": "Synthetic audit",
+        "artist": "Fixture"
+      }
+    },
+    "connection": {
+      "controllerPresent": true
+    },
+    "bridge": {
+      "ready": true,
+      "healthy": true
+    },
+    "player": {
+      "currentTime": 77,
+      "duration": 187.52,
+      "paused": false,
+      "seeking": false,
+      "ended": false,
+      "readyState": 4,
+      "networkState": 2,
+      "source": "https://example.invalid/audio?token=SECRET"
+    },
+    "replacementPlayer": {
+      "currentTime": 77.01,
+      "duration": 187.52,
+      "paused": false,
+      "readyState": 4,
+      "stream": {
+        "phase": "retry-wait",
+        "receivedBytes": 1048576,
+        "partialBytes": 512,
+        "offset": 1048576,
+        "attempts": 2,
+        "bufferAheadMs": 3000,
+        "httpStatus": 503,
+        "lastProgressAt": 1798286397800,
+        "requestAt": 1798286397000,
+        "url": "https://example.invalid/SECRET"
+      }
+    },
+    "playback": {
+      "activationCount": 3,
+      "restoreCount": 2,
+      "lastRestore": {
+        "reason": "remote-stream-timeout"
+      },
+      "startupHistory": [
+        {
+          "at": 1798286395000,
+          "prepareMs": 120,
+          "masterTimeMs": 500
+        }
+      ],
+      "timeline": [
+        {
+          "at": 1798286398900,
+          "event": "restore:remote-stream-timeout",
+          "trackId": "50163040",
+          "phase": "RESTORING",
+          "master": {
+            "timeMs": 77000,
+            "paused": false,
+            "readyState": 4
+          },
+          "synchronization": {
+            "driftMs": -100
+          },
+          "token": "SECRET"
+        }
+      ]
+    },
+    "mediaCausality": [
+      {
+        "at": 1798286399000,
+        "event": "call:pause",
+        "timeMs": 77000,
+        "durationMs": 187520,
+        "paused": false,
+        "readyState": 4,
+        "networkState": 2,
+        "hidden": true,
+        "boundTrackId": "50163040",
+        "resourceRevision": 2,
+        "sourceKind": "network",
+        "bufferedMs": [
+          [
+            0,
+            187520
+          ]
+        ],
+        "sincePlayMs": 10000,
+        "caller": [
+          {
+            "hint": "yandex-script",
+            "script": "SECRET.js",
+            "url": "https://example.invalid/SECRET"
+          }
+        ],
+        "stack": "SECRET"
+      },
+      {
+        "at": 1798286399100,
+        "event": "event:waiting",
+        "paused": true,
+        "readyState": 2,
+        "bufferedMs": []
+      }
+    ],
+    "playbackJournal": {
+      "recent": [
+        {
+          "at": 1798286399500,
+          "event": "connection:online",
+          "enabled": true,
+          "trackId": "50163040",
+          "documentId": "SECRET",
+          "tabId": 1234
+        }
+      ],
+      "incidents": [
+        {
+          "at": 1798286398800,
+          "event": "bridge-timeout",
+          "reason": "bridge-timeout",
+          "stream": {
+            "phase": "timeout",
+            "httpStatus": 503
+          }
+        }
+      ]
+    },
+    "accessHistory": [
+      {
+        "at": 1798286399600,
+        "state": "unavailable",
+        "reason": "auth_timeout",
+        "access_token": "SECRET"
+      }
+    ],
+    "uploads": [
+      {
+        "id": "SECRET",
+        "trackId": "50163040",
+        "filename": "PRIVATE.mp3",
+        "events": [
+          {
+            "at": 1798286399700,
+            "phase": "failed",
+            "percent": 3,
+            "httpStatus": 503,
+            "sent": 4096,
+            "code": "SECRET"
+          }
+        ]
+      }
+    ],
+    "network": [
+      {
+        "at": 1798286398500,
+        "endpoint": "resolve",
+        "result": "api_network_error",
+        "httpStatus": 503,
+        "elapsedMs": 1200,
+        "Authorization": "SECRET"
+      }
+    ],
+    "access_token": "SECRET",
+    "account": {
+      "email": "PRIVATE@example.invalid"
+    }
+  }
+}

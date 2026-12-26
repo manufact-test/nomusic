@@ -1,0 +1,50 @@
+import nodeTest from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {buildSupportEvidence} from '../dist/unpacked/popup/support-evidence.js';
+import {buildSongReport,buildSupportReport} from '../dist/unpacked/popup/song-report.js';
+import {publicPlaybackState} from '../dist/unpacked/auth/diagnostic-access.js';
+const {state,now}=JSON.parse(await readFile(new URL('./fixtures/support-evidence-v1.json',import.meta.url),'utf8'));
+const test=(name,fn)=>nodeTest(name,()=>{const clock=Date.now;Date.now=()=>now;try{return fn();}finally{Date.now=clock;}});
+test('submitted evidence includes media causes, durable incidents, transport and access without private material',()=>{
+ const e=buildSupportEvidence(state,now);
+ assert.equal(e.current.original.timeMs,77000);assert.equal(e.current.stream.httpStatus,503);
+ assert.equal(e.current.stream.progressAgeMs,2200);assert.equal(e.media[0].event,'call:pause');
+ assert.deepEqual(e.media[0].callers,['yandex-script']);assert.deepEqual(e.media[0].bufferedMs,[[0,187520]]);
+ assert(e.timeline.some(r=>r.scope==='incident'&&r.event==='bridge-timeout'));
+ assert(e.timeline.some(r=>r.reason==='remote-stream-timeout'&&r.master.timeMs===77000));
+ assert(e.timeline.some(r=>r.event==='connection:online'));assert.equal(e.access[0].reason,'auth_timeout');
+ assert.equal(e.uploads[0].percent,3);assert.equal(e.capturedAtMs,now);
+ assert.doesNotMatch(JSON.stringify(e),/SECRET|PRIVATE|https:|filename|tabId|documentId|stack|token/);
+});
+test('song submission retains the same complete sanitized snapshot as general support, including timings',()=>{
+ const general=buildSupportReport(state,'0.4.118');
+ const response={...publicPlaybackState(state),supportReport:general};
+ const song=buildSongReport(response,'audio_issue','0.4.118');
+ assert.equal(song.diagnostics.currentTime,77);assert.equal(song.diagnostics.activationCount,3);
+ assert.equal(song.diagnostics.restoreReason,'remote-stream-timeout');
+ assert.deepEqual(song.diagnostics.extension,general.diagnostics.extension);
+ assert(song.diagnostics.trace.some(r=>r.event==='replacement_prepared'));
+ song.diagnostics.extension.media.shift();assert(general.diagnostics.extension.media.length>song.diagnostics.extension.media.length);
+ assert.doesNotMatch(JSON.stringify(song),/SECRET|PRIVATE|https:/);
+});
+test('evidence rejects arbitrary events and malformed private nested values; missing page remains reportable',()=>{
+ const e=buildSupportEvidence({mediaCausality:[null,{at:now,event:'SECRET'},{at:now+1,event:'call:pause'}],playbackJournal:{recent:[{},null]},accessHistory:[{at:now,state:'SECRET',reason:'SECRET'}]},now);
+ assert.equal(e.collection.controllerPresent,false);assert.equal(e.collection.originalAvailable,false);
+ assert.deepEqual(e.media,[]);assert.deepEqual(e.timeline,[]);assert.deepEqual(e.access,[]);
+ assert.doesNotMatch(JSON.stringify(e),/SECRET/);
+ assert.equal(buildSupportReport({},'0.4.118').diagnostics.extension.collection.controllerPresent,false);
+});
+test('large evidence and maximum comment stay below the existing body limit with an explicit truncation flag',()=>{
+ const input=structuredClone(state);
+ input.mediaCausality=Array.from({length:64},(_,i)=>({...state.mediaCausality[0],at:now-i}));
+ input.playback.timeline=Array.from({length:180},(_,i)=>({...state.playback.timeline[0],at:now-i}));
+ input.playbackJournal.recent=Array.from({length:96},(_,i)=>({...state.playbackJournal.recent[0],at:now-i}));
+ input.playbackJournal.incidents=Array.from({length:24},(_,i)=>({...state.playbackJournal.incidents[0],at:now-i}));
+ input.network=Array.from({length:24},()=>({...state.network[0],result:'a'.repeat(64)}));
+ const report=buildSupportReport(input,'0.4.118');
+ assert(new TextEncoder().encode(JSON.stringify(report)).length<=6500);assert.equal(report.diagnostics.extension.truncated,true);
+ const body={kind:'general',message:'я'.repeat(2000),request_key:crypto.randomUUID(),client:{platform:'extension',version:'0.4.118'},support_diagnostics:report};
+ assert(new TextEncoder().encode(JSON.stringify(body)).length<16000);
+ assert.equal(report.diagnostics.extension.current.stream.httpStatus,503);
+});

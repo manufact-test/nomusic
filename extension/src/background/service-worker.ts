@@ -324,9 +324,9 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 
   if (type === "CELIKOM_SUPPORT_STATUS_GET") {
     // Popup-only limited snapshot: private full diagnostic access is NOT granted.
-    void readState(false,true).then(state => sendResponse({
+    void readState(false,true).then(async state => sendResponse({
       ...publicPlaybackState(state),
-      supportReport: buildSupportReport(state, VERSION),
+      supportReport: buildSupportReport({...state,uploads:await uploadJournal.snapshot()}, VERSION),
       network: (state.network || []).filter(row =>
         ["config","auth/me","entitlement","tracks/version-status","resolve","rewards"].includes(row.endpoint)
       ).slice(-20).map(row => ({endpoint:row.endpoint,httpStatus:row.httpStatus,

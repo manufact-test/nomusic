@@ -53,6 +53,7 @@ jobs:
           php server/tests/support.php
           npm run test:extension
           npm run build:extension
+          node scripts/check-support-evidence-contract.mjs
           npm --prefix extension run validate
           npm run security
           git diff --check
@@ -69,3 +70,4 @@ jobs:
           node scripts/test-popup-scroll-browser.mjs
           node scripts/test-audio-gain-browser.mjs
           node scripts/test-upload-recovery-browser.mjs
+          node scripts/test-support-browser.mjs

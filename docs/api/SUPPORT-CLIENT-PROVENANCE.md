@@ -1,5 +1,11 @@
 # Support client provenance — shared API
 
+Extension118 adds optional diagnostics.extension schema1 for both support kinds.
+Contract/limits/privacy: docs/handoff/CELIKOM-EXTENSION-118-PRIVATE-SUPPORT-EVIDENCE-20261226.md.
+This is private support evidence, independently normalized server-side. It is not
+returned through customer ticket APIs or email. Android/Windows do not need to
+imitate this extension-specific section; their existing source contract is unchanged.
+
 Live readiness 25 December 2026: shared backend/admin installed and verified; extension 0.4.117 delivered privately; Android client provenance is included in CELIKOM 100.26 and covered by payload tests. Windows client adoption remains pending in its separate chat. See docs/handoff/CELIKOM-SUPPORT-CLIENT-ANDROID-WINDOWS-ADOPTION-20261224.md.
 
 POST /api/v1/support, authenticated with the existing user's CELIKOM Bearer session.

@@ -31,6 +31,12 @@ final class SupportAdminView
    $kind=$thread['kind'];
    $html.='<h2>Обращение №'.$selected.' · '.self::status($thread['status']).'</h2><p>'.self::e($user['email']).'</p>';
    $html.='<p><strong>Приложение:</strong> '.self::source($thread['report']).' · '.($kind==='song'?'Проблема с песней':'Обычное обращение').'</p>';
+   $evidence=$thread['report']['diagnostics']['extension']??null;
+   if(is_array($evidence)&&is_int($evidence['capturedAtMs']??null)){
+    $html.='<p>Снимок диагностики: '.self::e(MoscowTime::display(gmdate('Y-m-d H:i:s',intdiv($evidence['capturedAtMs'],1000)))).' (Москва). '.
+     (($evidence['collection']['controllerPresent']??false)?'Контроллер доступен.':'Контроллер недоступен; сведения о текущем воспроизведении могут отсутствовать.').
+     (($evidence['truncated']??false)?' История сокращена до безопасного размера.':'').'</p>';
+   }
    if($kind==='general'&&is_array($thread['report'])){
      $html.='<p><a class="button" href="/admin/support/diagnostics?ticket='.$selected.'">Скачать диагностику JSON</a></p>';
      $label=($thread['report']['platform']??null)==='windows'?'Техническая диагностика Windows':'Техническая диагностика';

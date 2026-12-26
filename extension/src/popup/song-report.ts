@@ -1,4 +1,5 @@
 import { uploadTargetFromStatus } from "../upload/contract.js";
+import { buildSupportEvidence, boundSupportReport } from "./support-evidence.js";
 
 export const reportCategories = {
   not_replacing: "Не включается версия CELIKOM",
@@ -11,7 +12,8 @@ export const reportCategories = {
 export function buildSongReport(state, category, version) {
   const target = uploadTargetFromStatus(state);
   if (!target || !Object.hasOwn(reportCategories, category)) throw new Error("track_required");
-  return { category, version, track: { id: target.id, title: target.title, artist: target.artist, album: target.album }, diagnostics: buildSupportReport(state, version).diagnostics };
+  const support=state.supportReport?.version===version ? state.supportReport : buildSupportReport(state,version);
+  return boundSupportReport({ category, version, track: { id: target.id, title: target.title, artist: target.artist, album: target.album }, diagnostics: structuredClone(support.diagnostics) });
 }
 
 // Collected only when the user submits support; never contains the full admin dump.
@@ -57,8 +59,8 @@ export function buildSupportReport(state, version) {
       sourcePositionMs:Number.isFinite(row.masterTimeMs)?Math.max(0,Math.min(86400000,Math.round(row.masterTimeMs))):0});
   }
   diagnostics.trace=trace.slice(-32);
+  diagnostics.extension=buildSupportEvidence(state,now);
   const report = { schema_version: 1, platform: "chromium", version, ...(target ? { track: { id: target.id, title: target.title, artist: target.artist, album: target.album } } : {}), diagnostics };
   // Stay below the support HTTP body limit even with the maximum user comment.
-  while (new TextEncoder().encode(JSON.stringify(report)).length > 6500 && diagnostics.trace.length > 1) diagnostics.trace.shift();
-  return report;
+  return boundSupportReport(report);
 }

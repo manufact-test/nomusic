@@ -67,6 +67,7 @@ final class AdminPanel
               'report'=>$thread['report']],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
             return new Response(200,['Content-Type'=>'application/json; charset=utf-8',
              'Content-Disposition'=>'attachment; filename="CELIKOM-support-'.$ticket.'-diagnostics.json"',
+             'Content-Security-Policy'=>"default-src 'none'; sandbox",'Cross-Origin-Resource-Policy'=>'same-origin',
              'X-Content-Type-Options'=>'nosniff','Cache-Control'=>'no-store'], $payload);
         }
         if(in_array($path,['/admin/support/reply','/admin/support/resolve-song'],true)){

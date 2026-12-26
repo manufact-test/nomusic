@@ -65,6 +65,7 @@ final class SongReport
    $safe['trace'][]=$entry;
   }
   if(isset($d['windows']))$safe['windows']=WindowsSupportDiagnostics::normalize($d['windows']);
+  if(isset($d['extension']))$safe['extension']=ExtensionSupportDiagnostics::normalize($d['extension']);
   $out['diagnostics']=$safe;return $out;
  }
 }
