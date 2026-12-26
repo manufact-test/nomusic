@@ -4255,8 +4255,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     "ACTIVE_PERIOD",relation);
                 StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
                     STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
-                // Only an actually selected MediaItem from this exact
-                // renderer read may trigger the late ID-B DataSource witness.
+                // A1-516's prepared-period witness is recorded only when an
+                // actually selected MediaItem from this exact renderer read exists.
                 Object[] idbRead=null;
                 if(selectedMediaItem!=null) {
                     idbRead=STAGE_B_AUDIO
@@ -4274,6 +4274,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 }
                 emitCurrentPeriodSourceTrackIdJoin(
                     period,source,identity,relation,selectedMediaItem);
+                // A1-562 retry is woken by this exact live renderer read. Its proof
+                // must match the earlier positive DataSource.read by object identity;
+                // selectedMediaItem is deliberately not passed into the proof.
                 Object lateReadDataSource=idbRead!=null?idbRead[1]
                     :(identity==null?null:
                         STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(
@@ -12000,6 +12003,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    /**
+     * A1-562 late retry: the current renderer callback is only a wake-up.
+     * The pending tuple is the original positive DataSource.read; no MediaItem,
+     * FileInfo candidate, MediaSession title or neighbouring track is authority.
+     */
     private static void retryA1562PendingReadForCurrentRendererSource(
             Object period,Object source,
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity,

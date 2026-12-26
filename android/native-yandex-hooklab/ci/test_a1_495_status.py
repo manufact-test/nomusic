@@ -239,8 +239,8 @@ label="TCA constructor candidate call")
                     "ACTIVE_PERIOD",relation);
                 StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
                     STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
-                // Only an actually selected MediaItem from this exact
-                // renderer read may trigger the late ID-B DataSource witness.
+                // A1-516's prepared-period witness is recorded only when an
+                // actually selected MediaItem from this exact renderer read exists.
                 if(selectedMediaItem!=null) {
                     Object[] idbRead=STAGE_B_AUDIO
                         .recordA1513IdBSelectedCurrentPeriodRead(period,source,identity);
