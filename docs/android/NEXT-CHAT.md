@@ -1,18 +1,22 @@
-# АКТУАЛЬНО — A1-562 / 26.12.2026 / PRIVATE 100.36 APK СОБРАН; ЖДЁМ HONOR 50 TXT
+# АКТУАЛЬНО — A1-562 / 26.12.2026 / 100.36 DIAGNOSTIC REVIEW → PRIVATE 100.37 APK TASK
 
-**Единственный актуальный статус:** `docs/android/CELIKOM-A1-562-10036-LATE-FIRST-READ-RETRY-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md`. Приватная CELIKOM **100.36 / 24025664** собрана, подписана, проверена и передана пользователю прямым APK-файлом в чате. Установка — вручную поверх приватной 100.35, без удаления приложения/очистки данных. **PUBLIC STABLE 100.31 / 24025659 не изменялась; публичный релиз, OTA и Floki не запускались.**
+**Единственный актуальный план:** [A1-562: разбор HONOR 50 100.36 и точное ТЗ на приватный APK 100.37](CELIKOM-A1-562-10036-DIAGNOSTIC-ANALYSIS-AND-10037-PRIVATE-APK-TASK-20261226.md). Следующий чат должен прочитать документ полностью и выполнить задачу до прямой передачи готового APK пользователю.
 
-**Причина по диагностике 100.35:** первая песня «с кем бы я ни уснул» / playingtheangel сначала читалась с UNKNOWN ID, затем примерно через 10,6 секунды A1-513 получил signed original ID `123200312` для того же Source/Track/Album/DataSource. A1-562 100.36 добавляет bounded pending first-read + late signed-track retry с повторной проверкой owner/Source/DataSource/epoch. Не принимать соседний DataSource или MediaItem как замену.
-
-**Следующий шаг:** пользователь устанавливает 100.36 поверх 100.35, не очищая данные; запускает «Мою волну», первую случайную песню ~60 секунд + 10–15 переключений, присылает новый TXT. Проверить `A1_562_IDB_CURRENT_READ_PENDING`, `A1_562_IDB_CURRENT_READ_A1513_LATE_PROOF` и A1-512 join по одинаковым токенам исходного read. Runtime ещё не подтверждён: build provenance явно говорит `native_runtime_tested=false`. Не объявлять ID-B закрытым до HONOR 50 proof.
-
-**Не трогать:** ID-A, audio core/GOLDEN/Exo/PCM/Cipher, Start/Stop/My Wave, UI/статусы, OTA/Floki, Windows/extension/backend/first-install. Полная передача — в документе выше.
+- **PUBLIC STABLE:** 100.31 / 24025659 — не изменять.
+- **PRIVATE, установленная на HONOR 50:** 100.36 / 24025664. Диагностика получена: CELIKOM-A1-Diagnostics-1798280181402.txt, WINDOW_BUILD_VERSION=V24025664.
+- **Результат 100.36:** на первой песне «Минутная слабость» pending first-read был сохранён, но late proof не состоялся; pending в итоговой сводке не consumed и expired. ID 75371594 принадлежит следующей песне «Плачь и смотри», а не первой: snapshot MediaSession был устаревшим. Пять последующих песен имеют точные A1-562/A1-512 подтверждения.
+- **Текущая задача:** исправить только read-only ID-B late wake-up, чтобы появление точного signed original Track ID могло разбудить проверку без ожидания нового renderer callback, сохранив совпадение исходных Source/Wrapper/Track/Album/DataSource/holder/epoch. Нельзя использовать ID следующей песни, snapshot title или другой DataSource.
+- **Ожидаемый следующий private candidate:** 100.37 / 24025665 — только после проверки актуального main и всех version guards. Собрать owner-signed UPDATE_EXISTING APK, проверить package/version/signer/size/SHA, скачать точный Actions artifact, извлечь APK в /mnt/data и дать прямую ссылку в чате.
+- **Не публиковать:** никаких Stable/OTA/Floki/approval/promotion. Пользователь вручную устанавливает APK поверх 100.36 и присылает свежий TXT.
+- **Абсолютно не трогать:** ID-A, GOLDEN/audio core/Exo/Media3/decoder/PCM/Cipher, Start/Stop/My Wave, production FileInfo, UI/status/actions, OTA, backend, Windows, extension, website/Floki, signing keys, A1-514 first-install.
+- **Состояние кода:** 100.36 build source commit 9f20f9c14c29c4bf0eba6fc17e66247f7a9d8b01; main до этого documentation-only обновления был 10d3c89741867f0f405c4d6d916b5c62f96f0e33. Следующий чат обязан заново получить актуальный main HEAD.
+- **Правило завершения:** не заканчивать ответом с одним анализом или Actions URL. Нужен реально скачанный, независимо проверенный APK-файл и прямая ссылка пользователю. Runtime acceptance остаётся pending до нового HONOR 50 TXT.
 
 ---
 
-# АКТУАЛЬНАЯ ПЕРЕДАЧА — A1-562 / 26.12.2026 / 100.34 HONOR 50 → A1-562 ID-B FUNCTIONAL PRIVATE 100.35
+# ИСТОРИЧЕСКАЯ ПЕРЕДАЧА — A1-562 / 100.34 → 100.35 (SUPERSEDED) HONOR 50 → A1-562 ID-B FUNCTIONAL PRIVATE 100.35
 
-> **ЕДИНСТВЕННЫЙ ТЕКУЩИЙ ПЛАН:** [A1-562: точное ТЗ ID-B first-read + границы и инструкция выдачи APK](docs/android/CELIKOM-A1-562-10034-FIRST-READ-IDB-FUNCTIONAL-FIX-TZ-HANDOFF-20261226.md). Прочитать полностью; затем выполнить до приватного APK. Любые ниже расположенные A1-559 и более старые «ожидать диагностику», «не менять код», «согласовать исправление/сборку», «просить найти Багаж», «Environment approval для 100.32», «публиковать Stable» — **ИСТОРИЧЕСКИЕ и не являются инструкциями**.
+> **ИСТОРИЧЕСКАЯ ЗАПИСЬ — НЕ ВЫПОЛНЯТЬ КАК ТЕКУЩЕЕ ТЗ.** Этап 100.34 → 100.35 завершён. Текущая задача — разбор диагностики 100.36 и приватный 100.37 по документу CELIKOM-A1-562-10036-DIAGNOSTIC-ANALYSIS-AND-10037-PRIVATE-APK-TASK-20261226.md.
 
 - **PUBLIC STABLE неизменна:** 100.31 / 24025659. **PRIVATE HONOR 50 100.34 / 24025662 уже установлена**; подтверждено `WINDOW_BUILD_VERSION=V24025662` в TXT `CELIKOM-A1-Diagnostics-1798238683046.txt`.
 - **A1-561 результат:** 24 первых positive-read наблюдения: 7 exact original setter + same DataSource; **6 live owner Source+DataSource SAME но setter ID UNKNOWN** (поколения 1 и 2, включая «Каин» creator 35680966); 10 OTHER DataSource отклонять; 1 нет owner setter. Первая песня **не доказана ID-B**, однако источник выбран верно. Обязателен дополнительный независимый proof оригинального ID. А1-513 по всему sample: 14 уникальных exact Period, 85 повторных unavailable callbacks; файл ограничен и содержит gap 1147 событий.
