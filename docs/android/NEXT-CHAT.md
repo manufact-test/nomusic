@@ -1,3 +1,9 @@
+# АКТУАЛЬНО — 27.12.2026 / A1-567: ПРИВАТНАЯ APK 100.39 ВЫДАНА; ЖДЁМ HONOR 50
+
+**Current handoff:** [CELIKOM-A1-567-10039-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261227.md](CELIKOM-A1-567-10039-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261227.md). Private 100.39 / `24025667` successfully owner-signed at [run 52025234424](https://github.com/manufact-test/nomusic/actions/runs/52025234424), direct APK already delivered in chat. Source commit `561725ca17105b79bec5b695218ec15baa5dcf2b`. No Stable/OTA/Floki; Public Stable 100.31 / `24025659`. HONOR 50 runtime **not yet tested**. Next action: analyze owner-supplied 100.39 diagnostic and validate admin ID-B/link/statuses; leave ID-A/audio/windows/extension/backend/OTA untouched. No new APK before separate owner instruction.
+
+---
+
 # АКТУАЛЬНО — 26.12.2026 / A1-566: ANDROID ADMIN POST ИСПОЛЬЗУЕТ ТОЧНЫЙ ID-B (ТОЛЬКО ИСХОДНИКИ)
 
 **Сначала читать:** [CELIKOM-A1-566-ANDROID-ADMIN-EXACT-IDB-SUBMISSION-SOURCE-ONLY-20261226.md](CELIKOM-A1-566-ANDROID-ADMIN-EXACT-IDB-SUBMISSION-SOURCE-ONLY-20261226.md) вместе с A1-565 и A1-563. Расширение/Windows отправляют public Track ID; Android раньше отправлял короткий ID-A в proposal/upload, отчего карточка и URL были неверными. A1-566 передаёт строго доказанный текущий A1-512+A1-513 ID-B только в network POST; **ID-A detection, action gates, FileInfo и audio неизменны.** Если ID-B недоступен — POST не отправлять и не подставлять ID-A. Backend/DB/admin/Windows/extension не менять. Старая история заявок не мигрируется.

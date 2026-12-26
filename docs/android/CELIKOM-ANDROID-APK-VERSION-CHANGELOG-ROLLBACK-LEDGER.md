@@ -1,3 +1,12 @@
+## CURRENT HANDOFF — 27.12.2026 / A1-567: SIGNED PRIVATE CELIKOM 100.39 ISSUED; HONOR 50 TEST PENDING
+
+- **Private 100.39 / 24025667 READY:** signed APK owner-only, run [52025234424](https://github.com/manufact-test/nomusic/actions/runs/52025234424) **SUCCESS**, build commit `561725ca17105b79bec5b695218ec15baa5dcf2b`. Artifact `17942895690`.
+- **APK:** 72,626,214 bytes, SHA-256 `5ada9368521e453c830a07edf23d8b400fb5406d92297ad7bebf974cbb4207ac`. Installed signer unchanged `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`, no first install.
+- **Runtime PENDING:** A1-563 statuses + A1-564 offline TXT tool + A1-566 public ID-B administrative POST were included in source; no HONOR 50 100.39 diagnostics yet. Public Stable stays **100.31 / 24025659**. No OTA, Floki, or publication.
+- **Complete release/rollback/next test handoff:** [A1-567](CELIKOM-A1-567-10039-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261227.md). Earlier A1-565 release hold was superseded by explicit owner authorization of this one private APK.
+
+---
+
 ## CURRENT HANDOFF — 26.12.2026 / A1-565: NO NEW APK, HOLD RELEASE UNTIL ADMIN INTEGRATION
 
 - **Public Stable Android:** 100.31 / 24025659. **Private HONOR 50:** 100.38 / 24025666. No new APK, versionCode, signed build, Stable, OTA, Floki, release or production update after 100.38.
