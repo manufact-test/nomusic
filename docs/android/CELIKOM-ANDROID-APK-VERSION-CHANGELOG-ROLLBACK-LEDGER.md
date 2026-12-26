@@ -1,4 +1,20 @@
-## 26.12.2026 — A1-562: CELIKOM 100.36 / 24025664 PRIVATE APK ВЫДАН; ОЖИДАЕМ HONOR 50 RUNTIME
+## 26.12.2026 — A1-562: 100.36 HONOR 50 DIAGNOSTIC RECEIVED; FIRST-READ LATE PROOF STILL OPEN; NEXT PRIVATE 100.37
+
+- **PUBLIC STABLE remains 100.31 / 24025659.** No public release, OTA, approval, promotion or Floki operation was run for 100.36.
+- **PRIVATE HONOR 50 build tested:** 100.36 / 24025664, UPDATE_EXISTING. Exact APK: 72,601,638 bytes; SHA-256 584c52c1334d0c3895215ee38c0445a240350ef677c7ff17e202d0ceb96ad20b; owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- Build run 51931509701 SUCCESS, artifact 17905309022, source commit 9f20f9c14c29c4bf0eba6fc17e66247f7a9d8b01. Source-only A1-562 run 51931509754 SUCCESS. A1-511 version-gate run 51932496570 SUCCESS after correction to 24025664.
+- Latest HONOR 50 diagnostic: CELIKOM-A1-Diagnostics-1798280181402.txt; WINDOW_BUILD_VERSION=V24025664. First song «Минутная слабость»: Source 2DB5106, Track AB583C7, Album 59EDF4, original DataSource A8FD8F3, holder 71CCC1A, setter epoch 1. First positive read had no signed creator ID; A1-562 stored pending. No A1-562 late proof was emitted for that first Source.
+- Pending coverage: observed 1, retained 0, consumed 0, expired 1, evicted 0, rejected 0. Pending is currently bounded to 16 weak-reference records and 30 seconds. Expiry counter does not yet distinguish age expiry from weak-reference loss. The later exact read for another song occurred about 59 seconds after the first pending record.
+- **Do not assign ID 75371594 to «Минутная слабость».** Exact A1-562/A1-512 evidence binds it to the next song «Плачь и смотри» with different Source 4EDBE14, Track 9C36BD, Album E5F14B2 and DataSource 4B5944F. MediaSession snapshot title was stale.
+- Five later tracks have exact A1-562/A1-512 first-read joins (IDs 75371594, 145513615, 101253094, 117374375, 107704515). This confirms later immediate proof, not first-song late retry.
+- Diagnostic export contains MAINLINE_DIAGNOSTIC_SESSION_GAP / TAIL_DROPPED_BYTES_299478_EVENTS_1032. Preserve uncertainty about missing unrelated mainline events; use critical archive and summaries.
+- **Next task:** read CELIKOM-A1-562-10036-DIAGNOSTIC-ANALYSIS-AND-10037-PRIVATE-APK-TASK-20261226.md. Investigate the 100.35 same-Source late-ID case against 100.36. Trace why the pending record was not rechecked when exact original Track ID became available; add bounded event-driven read-only ID-B wake-up and reason-coded expiry/rejection diagnostics. Keep exact Source/Wrapper/Track/Album/DataSource/holder/epoch checks. Never use next-track ID or stale MediaSession snapshot.
+- Expected next private candidate: 100.37 / 24025665 after confirming current main and every version guard. Build and verify owner-signed UPDATE_EXISTING APK; deliver the actual APK directly in chat. No Stable/OTA/Floki. User manually installs over 100.36 and sends a new TXT.
+- **Do not touch ID-A, audio core/GOLDEN/Exo/PCM/Cipher, Start/Stop/My Wave, production FileInfo, UI/status/actions, OTA, backend, Windows, extension, website/Floki, signing keys or A1-514 first-install.**
+
+---
+
+## HISTORICAL — A1-562: CELIKOM 100.36 / 24025664 PRIVATE APK ISSUED; PRE-DIAGNOSTIC STATUS (SUPERSEDED)
 
 - PUBLIC STABLE **100.31 / 24025659** без изменений. PRIVATE **100.36 / 24025664** — UPDATE_EXISTING поверх 100.35; public release/OTA/Floki не запускались.
 - Прямой APK в чате: `CELIKOM-100.36-24025664-private.apk`; artifact APK `CELIKOM-A1-497-24025664-UPDATE-CENTER-OWNER-CANDIDATE.apk`; 72,601,638 bytes; SHA-256 `584c52c1334d0c3895215ee38c0445a240350ef677c7ff17e202d0ceb96ad20b`.
