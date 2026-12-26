@@ -1884,8 +1884,12 @@ public final class NativeRendererStreamEvidenceTest {
             try {stage.onNativeTrackWrapperCreated(wrapper,"144530503");}
             finally {stage.exitNativeTcaCreatorTrackScope();}
         } finally {stage.exitNativeTcaCreatorOwner();}
+        java.util.ArrayList<Object> evictionKeepAlive=new java.util.ArrayList<>();
         for(int i=0;i<16;i++) {
             Object otherTrack=new Object(),otherAlbum=new Object(),otherWrapper=new Object();
+            evictionKeepAlive.add(otherTrack);
+            evictionKeepAlive.add(otherAlbum);
+            evictionKeepAlive.add(otherWrapper);
             stage.onNativeTrackAlbumConstructed(otherTrack,otherAlbum);
             stage.onNativeTrackFlowEmission(otherTrack);
             stage.enterNativeTcaCreatorOwner(new Object());
@@ -1896,9 +1900,10 @@ public final class NativeRendererStreamEvidenceTest {
             } finally {stage.exitNativeTcaCreatorOwner();}
         }
         int nav48Status=stage.classifyNativeTrackAlbumForWrapper(wrapper);
-        System.out.println("NAV48_DEBUG_CLASSIFIER_STATUS="+nav48Status);
+        check(evictionKeepAlive.size()==48,
+            "NAV48_EVICTION_FIXTURE_RETAINS_ALL_16_LIVE_LINKS");
         check(nav48Status==20,
-            "NAV48_SAME_CREATOR_TRACK_ALBUM_AT_FLOW_BIRTH_SURVIVES_LINK_EVICTION");
+            "NAV48_SAME_CREATOR_TRACK_ALBUM_AT_FLOW_BIRTH_SURVIVES_LINK_EVICTION actual="+nav48Status);
         Object[] pair=stage.exactOriginalTrackAlbumForWrapper(wrapper);
         check(pair!=null && pair[0]==track && pair[1]==album,
             "NAV48_EXACT_BIRTH_PAIR_REMAINS_RECOVERABLE");

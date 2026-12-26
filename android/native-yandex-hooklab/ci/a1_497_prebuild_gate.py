@@ -25,6 +25,9 @@ ALLOWED={
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java",
+    # Deterministic NAV48 fixture: retain all 16 weakly indexed wrapper links so
+    # the intended eviction is exercised rather than depending on JVM GC timing.
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoFactoryProductWitnessTest.java",
