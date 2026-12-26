@@ -5,7 +5,7 @@
 
 Репозиторий: **manufact-test/nomusic**  
 Рабочая ветка: исключительно **main**  
-Последний проверенный HEAD при подготовке handoff: **99820f0f270e3e7f907a13a453ccff68c38d61bd**  
+Последний проверенный source HEAD до документационных handoff-коммитов: **99820f0f270e3e7f907a13a453ccff68c38d61bd**. После него в main были только commits обновления документации по этому handoff; новых product/source commits не было. Следующий чат обязан заново получить актуальный HEAD перед любыми source changes.  
 Публичная Stable: CELIKOM **100.31 / 24025659**, без изменений.  
 HONOR 50: приватная тестовая CELIKOM **100.38 / 24025666**, UPDATE_EXISTING.
 
