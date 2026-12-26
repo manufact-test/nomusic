@@ -184,18 +184,25 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static long a1_512IdbJoinExpired;
 
     private static final class A1512IdBJoin {
-        final Object period,source,track,wrapper,album,mediaItem;
+        final Object period,source,track,wrapper,album,mediaItem,dataSource;
         final long setterEpoch,observedAtMs;
         final String creatorKey,idbId,fileInfoStatus,fileInfoId;
         A1512IdBJoin(Object period,Object source,Object track,Object wrapper,Object album,
                 Object mediaItem,long setterEpoch,String creatorKey,String idbId,
                 String fileInfoStatus,String fileInfoId,long observedAtMs) {
+            this(period,source,track,wrapper,album,mediaItem,setterEpoch,creatorKey,idbId,
+                fileInfoStatus,fileInfoId,null,observedAtMs);
+        }
+        A1512IdBJoin(Object period,Object source,Object track,Object wrapper,Object album,
+                Object mediaItem,long setterEpoch,String creatorKey,String idbId,
+                String fileInfoStatus,String fileInfoId,Object dataSource,long observedAtMs) {
             this.period=period;
             this.source=source;
             this.track=track;
             this.wrapper=wrapper;
             this.album=album;
             this.mediaItem=mediaItem;
+            this.dataSource=dataSource;
             this.setterEpoch=setterEpoch;
             this.creatorKey=creatorKey;
             this.idbId=idbId;
@@ -212,9 +219,11 @@ public final class ExitCallsiteWitness extends XposedModule {
      * holder (with its live PeriodID predicate) is the key, never a fake item.
      */
     private static A1512IdBJoin findA1562SignedReadJoin(
-            Object[] owner,StageBAudioEvidence.CurrentPeriodSourceTrackId identity) {
+            Object[] owner,StageBAudioEvidence.CurrentPeriodSourceTrackId identity,
+            Object selectedReadDataSource) {
         if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
                 ||owner[7]==null||!(owner[5] instanceof Long)||identity==null
+                ||selectedReadDataSource==null
                 ||identity.source!=owner[1]||identity.wrapper!=owner[2]
                 ||identity.track!=owner[3]||identity.album!=owner[4]
                 ||identity.setterEpoch>=0L
@@ -243,6 +252,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         &&join.track==identity.track&&join.wrapper==identity.wrapper
                         &&join.album==identity.album&&join.mediaItem==null
                         &&join.setterEpoch==ownerEpoch&&idMatches
+                        &&join.dataSource==selectedReadDataSource
                         &&join.fileInfoId==null)return join;
             }
         }
@@ -260,12 +270,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||identity.source!=proof.source||identity.wrapper!=proof.wrapper
                 ||identity.track!=proof.track||identity.album!=proof.album
                 ||identity.setterEpoch!=proof.epoch)return "A1512_SOURCE_READ_PROOF_REJECTED";
-        A1512IdBJoin existing=findA1562SignedReadJoin(after,identity);
+        A1512IdBJoin existing=findA1562SignedReadJoin(after,identity,justReadDataSource);
         if(existing!=null)return "IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ";
         long now=android.os.SystemClock.elapsedRealtime();
         A1512IdBJoin join=new A1512IdBJoin(after[7],proof.source,proof.track,
             proof.wrapper,proof.album,null,proof.epoch,proof.id,proof.id,
-            "EXACT_SIGNED_CURRENT_SOURCE_READ",null,now);
+            "EXACT_SIGNED_CURRENT_SOURCE_READ",null,justReadDataSource,now);
         synchronized(A1_512_IDB_JOIN_LOCK) {
             a1_512IdbJoinAttempts++;
             a1_512IdbBindAttempts++;
@@ -324,6 +334,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         &&existing.track==track&&existing.wrapper==wrapper
                         &&existing.album==album&&existing.mediaItem==null
                         &&existing.setterEpoch==pending.setterEpoch
+                        &&existing.dataSource==dataSource
                         &&proof.id.equals(existing.creatorKey)
                         &&proof.id.equals(existing.idbId)
                         &&existing.fileInfoId==null)
@@ -334,7 +345,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
             A1_512_IDB_JOINS.add(new A1512IdBJoin(after[7],source,track,
                 wrapper,album,null,pending.setterEpoch,proof.id,proof.id,
-                "EXACT_SIGNED_CURRENT_SOURCE_READ",null,now));
+                "EXACT_SIGNED_CURRENT_SOURCE_READ",null,dataSource,now));
             a1_512IdbJoinAttempts++;
             a1_512IdbBindAttempts++;
             a1_512IdbJoinSuccesses++;
@@ -4373,7 +4384,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // Publish the current-period join after any exact late A1-562
                 // proof so the same renderer read can consume the new ID-B join.
                 emitCurrentPeriodSourceTrackIdJoin(
-                    period,source,identity,relation,selectedMediaItem);
+                    period,source,identity,relation,selectedMediaItem,lateReadDataSource);
             });
         installMediaItemSessionProducerWitness(loader);
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
@@ -11810,7 +11821,7 @@ public final class ExitCallsiteWitness extends XposedModule {
      */
     private static void emitCurrentPeriodSourceTrackIdJoin(Object period,Object source,
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity,String mode1Relation,
-            Object selectedMediaItem) {
+            Object selectedMediaItem,Object selectedReadDataSource) {
         StageBAudioEvidence.A1513IdBMediaItemIdentity idbResolution=
             emitA1513IdBCurrentPeriodWitness(period,source,identity,selectedMediaItem);
         if(identity==null)return;
@@ -11882,7 +11893,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         // Keep the existing FileInfo route intact; join independently confirmed
         // first-read evidence only after a fresh owner SLOT_B/PeriodID check.
         A1512IdBJoin a1562Join=idbJoin!=null?null:findA1562SignedReadJoin(
-            NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead(),identity);
+            NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead(),
+            identity,selectedReadDataSource);
         boolean idbConfirmed=idbJoin!=null||a1562Join!=null;
         if(a1562Join!=null)
             idbBindStatus="IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ";

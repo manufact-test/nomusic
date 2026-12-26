@@ -382,5 +382,11 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
             "synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(",1)[0]
         self.assertNotIn("MediaSession",method)
         self.assertNotIn("MediaItem",method)
+        for marker in ("final Object period,source,track,wrapper,album,mediaItem,dataSource;",
+                       "join.dataSource==selectedReadDataSource",
+                       "existing.dataSource==dataSource",
+                       "findA1562SignedReadJoin(after,identity,justReadDataSource)",
+                       "selectedReadDataSource==null"):
+            self.assertIn(marker,WITNESS)
 
 if __name__=="__main__":unittest.main()
