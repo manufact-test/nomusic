@@ -211,6 +211,27 @@ label="TCA constructor candidate call")
     private static final int MAX_CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_EVENTS = 192;
 """,label="A1-511 bounded diagnostics constants")
 
+    # A1-562 late retry is read-only ID-B evidence; normalize it out of
+    # the historical golden-audio comparison after its exact-source checks.
+    text=replace_once(text,
+"""                Object[] idbRead=null;
+""",label="A1-562 pending-read callback scratch")
+    text=replace_once(text,
+"""                    idbRead=STAGE_B_AUDIO
+                        .recordA1513IdBSelectedCurrentPeriodRead(period,source,identity);
+""",
+"""                    Object[] idbRead=STAGE_B_AUDIO
+                        .recordA1513IdBSelectedCurrentPeriodRead(period,source,identity);
+""",label="A1-562 callback local read scope")
+    text=replace_once(text,
+"""                Object lateReadDataSource=idbRead!=null?idbRead[1]
+                    :(identity==null?null:
+                        STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(
+                            identity.wrapper,source));
+                retryA1562PendingReadForCurrentRendererSource(
+                    period,source,identity,lateReadDataSource);
+""",label="A1-562 late pending-read retry")
+
     text=replace_once(text,
 """            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe((period,source,selectedMediaItem) -> {
                 String relation=STAGE_B_AUDIO.classifyMode1CurrentPeriodSource(source);
