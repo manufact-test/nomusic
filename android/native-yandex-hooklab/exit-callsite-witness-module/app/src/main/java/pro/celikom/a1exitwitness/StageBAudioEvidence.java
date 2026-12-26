@@ -1236,6 +1236,89 @@ final class StageBAudioEvidence {
             id,original.status,source,wrapper,track,album,justReadDataSource,ownerEpoch);
     }
 
+    /**
+     * A1-562 pending retry: re-read only the original signed Track object retained
+     * by the first positive Source read. A TCA constructor key is optional here;
+     * if present, it is a consistency check, never the ID source.
+     */
+    synchronized A1562SourceReadProof inspectA1562SignedPendingSourceRead(
+            Object source,Object wrapper,Object track,Object album,Object pendingDataSource,
+            long ownerEpoch,String ownerSetterId) {
+        if(source==null||wrapper==null||track==null||album==null
+                ||pendingDataSource==null||ownerEpoch<0L)
+            return a1562Rejected("PENDING_SOURCE_READ_INPUT_INCOMPLETE");
+        NativeTrackSourceLink link=uniqueTrackSourceLinkForSource(source);
+        if(link==null||link.playerSourceConflicted||!link.factorySourceIdentityBound
+                ||link.wrapper==null||link.wrapper.get()!=wrapper
+                ||link.track==null||link.track.get()!=track
+                ||link.albumInstance==null||link.albumInstance.get()!=album
+                ||link.playerSource==null||link.playerSource.get()!=source
+                ||link.sourceInstance==null||link.sourceInstance.get()!=pendingDataSource
+                ||link.descriptor==null||link.descriptor.get()==null
+                ||link.factoryResult==null||link.factoryResult.get()==null)
+            return a1562Rejected("PENDING_SOURCE_LINK_OR_DATASOURCE_NOT_EXACT");
+        if(linkedSourceInstanceForCreatorOrBeta(wrapper,source)!=pendingDataSource)
+            return a1562Rejected("PENDING_DATASOURCE_MISMATCH");
+        WrapperBirth birth=uniqueWrapperBirth(wrapper);
+        if(birth==null||birth.conflicted||!birth.creatorOwnerAtBirth
+                ||(birth.scopeAtBirth!=12&&birth.scopeAtBirth!=14)
+                ||(birth.scopeAtBirth==12&&!birth.laterFlowEmitted)
+                ||birth.creatorTrack==null||birth.creatorTrack.get()!=track
+                ||birth.observedTrack==null||birth.observedTrack.get()!=track
+                ||birth.albumAtBirth==null||birth.albumAtBirth.get()!=album
+                ||!wasNativeTrackFlowItem(track))
+            return a1562Rejected("PENDING_SOURCE_CREATOR_BIRTH_NOT_EXACT");
+        Object[] originalPair=exactOriginalTrackAlbumForWrapper(wrapper);
+        if(originalPair==null||originalPair.length<2
+                ||originalPair[0]!=track||originalPair[1]!=album)
+            return a1562Rejected("PENDING_SIGNED_TRACK_ALBUM_GRAPH_NOT_EXACT");
+        if(sourceBatchTrace==null
+                ||!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                    ownerEpoch,wrapper,track,album,source))
+            return a1562Rejected("PENDING_SOURCE_SETTER_GENERATION_NOT_EXACT");
+        NativeSourceBatchTrace.SourceSetterIdentity setter=
+            sourceBatchTrace.inspectSuccessfulSetterForSourceReadOnly(wrapper,track,album,source);
+        if(setter==null||setter.epoch!=ownerEpoch
+                ||!("EXACT_SOURCE_SETTER".equals(setter.status)
+                    ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(setter.status)))
+            return a1562Rejected("PENDING_SOURCE_SETTER_FRAME_OR_EPOCH_CONFLICT");
+        if(a1513IdbReadOnlyWitness.hasExactTrackIssuerConflict(track))
+            return a1562Rejected("PENDING_EXACT_TRACK_FILEINFO_EVIDENCE_CONFLICT");
+        String boundIssuer=a1513IdbReadOnlyWitness.exactIssuerIdForTrack(track);
+        if(boundIssuer!=null) {
+            String originalFileField=PrivateFileInfoTrackIdSourceTarget.targetAvailable()
+                ?PrivateFileInfoTrackIdSourceTarget.readTrackId(track):null;
+            if(!isExactNumericTrackId(originalFileField)
+                    ||!boundIssuer.equals(originalFileField))
+                return a1562Rejected("PENDING_EXACT_TRACK_FILEINFO_FIELD_CONFLICT");
+        }
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata original=
+            A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(track,album);
+        if(original==null)
+            return new A1562SourceReadProof("PENDING_SIGNED_TRACK_METADATA_NOT_READY",
+                null,"SIGNED_ORIGINAL_TRACK_METADATA_UNAVAILABLE",
+                source,wrapper,track,album,pendingDataSource,ownerEpoch);
+        if("ORIGINAL_TRACK_ALBUM_INSTANCE_MISMATCH".equals(original.status))
+            return a1562Rejected("PENDING_SIGNED_TRACK_ALBUM_INSTANCE_MISMATCH");
+        if(original.id==null||original.id.trim().isEmpty())
+            return new A1562SourceReadProof("PENDING_SIGNED_TRACK_ID_NOT_READY",
+                null,original.status,source,wrapper,track,album,pendingDataSource,ownerEpoch);
+        if(!isExactNumericTrackId(original.id))
+            return a1562Rejected("PENDING_SIGNED_TRACK_ID_INVALID");
+        String id=original.id;
+        if(ownerSetterId!=null&&!id.equals(ownerSetterId))
+            return a1562Rejected("PENDING_SIGNED_TRACK_OWNER_SETTER_ID_CONFLICT");
+        if(setter.publisherTrackId!=null&&!id.equals(setter.publisherTrackId))
+            return a1562Rejected("PENDING_SIGNED_TRACK_SOURCE_SETTER_ID_CONFLICT");
+        if(birth.originalConstructorKey!=null&&!id.equals(birth.originalConstructorKey))
+            return a1562Rejected("PENDING_SIGNED_TRACK_CREATOR_KEY_CONFLICT");
+        if(!"SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE".equals(original.status))
+            return new A1562SourceReadProof("PENDING_SIGNED_TRACK_METADATA_NOT_READY",
+                null,original.status,source,wrapper,track,album,pendingDataSource,ownerEpoch);
+        return new A1562SourceReadProof("EXACT_SIGNED_CURRENT_SOURCE_READ",
+            id,original.status,source,wrapper,track,album,pendingDataSource,ownerEpoch);
+    }
+
     synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(
             Object source) {
         CurrentPeriodSourceTrackId result=new CurrentPeriodSourceTrackId();
@@ -1450,6 +1533,38 @@ final class StageBAudioEvidence {
     synchronized boolean discardA1562PendingSourceRead(
             A1513IdBReadOnlyWitness.PendingSourceRead pending) {
         return a1513IdbReadOnlyWitness.discardPendingSourceRead(pending);
+    }
+
+    synchronized A1513IdBReadOnlyWitness.PendingSourceRead[] snapshotA1562PendingSourceReads(
+            long now) {
+        return a1513IdbReadOnlyWitness.snapshotPendingSourceReads(now);
+    }
+    synchronized boolean isA1562PendingSourceReadRetained(
+            A1513IdBReadOnlyWitness.PendingSourceRead pending) {
+        return a1513IdbReadOnlyWitness.isPendingSourceReadRetained(pending);
+    }
+    synchronized String pendingA1562SourceReadOwnerStatus(
+            A1513IdBReadOnlyWitness.PendingSourceRead pending,Object[] owner,
+            Object linkedDataSource,long now) {
+        return A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+            pending,owner,linkedDataSource,now);
+    }
+    synchronized String resolveA1562PendingSourceRead(
+            A1513IdBReadOnlyWitness.PendingSourceRead pending,Object[] before,
+            Object[] after,A1562SourceReadProof proof,Object actualDataSource,long now) {
+        return A1513IdBReadOnlyWitness.resolvePendingSourceRead(
+            pending,before,after,proof,actualDataSource,now);
+    }
+    synchronized boolean expireA1562PendingSourceRead(
+            A1513IdBReadOnlyWitness.PendingSourceRead pending,String reason,long now) {
+        return a1513IdbReadOnlyWitness.expirePendingSourceRead(pending,reason,now);
+    }
+    synchronized boolean rejectA1562PendingSourceRead(
+            A1513IdBReadOnlyWitness.PendingSourceRead pending,String reason,long now) {
+        return a1513IdbReadOnlyWitness.rejectPendingSourceRead(pending,reason,now);
+    }
+    synchronized String[] drainA1562PendingSourceReadDiagnostics() {
+        return a1513IdbReadOnlyWitness.drainPendingSourceReadDiagnostics();
     }
 
     synchronized A1513IdBMediaItemIdentity classifyA1513IdBCurrentPeriodItem(Object period,Object source,

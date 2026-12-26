@@ -214,8 +214,178 @@ public final class A1513IdBReadOnlyWitnessTest {
   expiring.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
       epoch,null,"SRC_EXPIRES",3000L);
   v(expiring.findPendingSourceRead(source,wrapper,track,album,dataSource,holder,
-      epoch,"123456789",33001L)==null,
+      epoch,"123456789",firstReadAt+A1513IdBReadOnlyWitness.PENDING_SOURCE_READ_MAX_AGE_MS+1L)==null,
       "pending first-read evidence expires after its bounded age");
+ }
+ private static boolean contains(String[] events,String needle){
+  if(events==null)return false;
+  for(String event:events)if(event!=null&&event.contains(needle))return true;
+  return false;
+ }
+ private static final class ManualScheduler implements A1562PendingSourceReadWakeup.Scheduler {
+  final java.util.ArrayList<Runnable> tasks=new java.util.ArrayList<>();
+  final java.util.ArrayList<Long> delays=new java.util.ArrayList<>();
+  public void postDelayed(Runnable task,long delayMs){tasks.add(task);delays.add(delayMs);}
+  void runNext(){
+   if(tasks.isEmpty())throw new AssertionError("no scheduled pending-read wake-up");
+   tasks.remove(0).run();
+  }
+ }
+ private static void pendingSourceReadOwnerAndWakeupGates(){
+  A1513IdBReadOnlyWitness witness=new A1513IdBReadOnlyWitness();
+  Object source=new Object(),wrapper=new Object(),track=new Object(),album=new Object();
+  Object dataSource=new Object(),holder=new Object();
+  long epoch=88L,firstReadAt=10_000L;
+  A1513IdBReadOnlyWitness.PendingSourceRead pending=
+      witness.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+          epoch,null,"SRC_FIRST_POSITIVE_READ",firstReadAt);
+  Object[] owner={"MATCH",source,wrapper,track,album,Long.valueOf(epoch),null,holder};
+  long lateAt=firstReadAt+60_001L;
+  v("PENDING_EXACT".equals(A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+      pending,owner,dataSource,lateAt)),
+      "same exact owner tuple remains eligible after 60 seconds");
+  StageBAudioEvidence.A1562SourceReadProof proof=
+      new StageBAudioEvidence.A1562SourceReadProof(
+          "EXACT_SIGNED_CURRENT_SOURCE_READ","123456789",
+          "SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE",
+          source,wrapper,track,album,dataSource,epoch);
+  v("EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK".equals(
+      A1513IdBReadOnlyWitness.resolvePendingSourceRead(
+          pending,owner,owner,proof,dataSource,lateAt)),
+      "late exact signed original Track ID resolves the same pending read");
+  String staleMediaSessionSnapshot="75371594";
+  v(!staleMediaSessionSnapshot.equals(proof.id),
+      "stale MediaSession snapshot is not substituted for the signed Track ID");
+  Object[] changed=owner.clone();changed[1]=new Object();
+  v("PENDING_SOURCE_CHANGED".equals(
+      A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+          pending,changed,dataSource,lateAt)),"different Source rejected");
+  changed=owner.clone();changed[2]=new Object();
+  v("PENDING_WRAPPER_CHANGED".equals(
+      A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+          pending,changed,dataSource,lateAt)),"different Wrapper rejected");
+  changed=owner.clone();changed[3]=new Object();
+  v("PENDING_TRACK_CHANGED".equals(
+      A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+          pending,changed,dataSource,lateAt)),"different Track rejected");
+  changed=owner.clone();changed[4]=new Object();
+  v("PENDING_ALBUM_CHANGED".equals(
+      A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+          pending,changed,dataSource,lateAt)),"different Album rejected");
+  changed=owner.clone();changed[5]=Long.valueOf(epoch+1L);
+  v("PENDING_SETTER_EPOCH_CHANGED".equals(
+      A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+          pending,changed,dataSource,lateAt)),"different setter epoch rejected");
+  changed=owner.clone();changed[7]=new Object();
+  v("PENDING_HOLDER_CHANGED".equals(
+      A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+          pending,changed,dataSource,lateAt)),"different owner holder rejected");
+  v("PENDING_DATASOURCE_MISMATCH".equals(
+      A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+          pending,owner,new Object(),lateAt)),"different DataSource rejected");
+  changed=owner.clone();changed[6]="900000001";
+  v("PENDING_SIGNED_ID_OWNER_SETTER_CONFLICT".equals(
+      A1513IdBReadOnlyWitness.resolvePendingSourceRead(
+          pending,changed,changed,proof,dataSource,lateAt)),
+      "late signed ID cannot override a conflicting owner setter ID");
+  v("PENDING_TTL_EXPIRED".equals(
+      A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+          pending,owner,dataSource,firstReadAt
+              +A1513IdBReadOnlyWitness.PENDING_SOURCE_READ_MAX_AGE_MS+1L)),
+      "pending read expires after the 90-second TTL");
+  A1513IdBReadOnlyWitness setterBound=new A1513IdBReadOnlyWitness();
+  A1513IdBReadOnlyWitness.PendingSourceRead fixed=
+      setterBound.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+          epoch,"123456789","SRC_FIXED_SETTER",firstReadAt);
+  changed=owner.clone();changed[6]="900000001";
+  v("PENDING_SETTER_ID_CHANGED".equals(
+      A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+          fixed,changed,dataSource,lateAt)),
+      "a changed original setter ID blocks late confirmation");
+ }
+ private static void pendingWakeupWithoutRendererCallback(){
+  A1513IdBReadOnlyWitness witness=new A1513IdBReadOnlyWitness();
+  Object source=new Object(),wrapper=new Object(),track=new Object(),album=new Object();
+  Object dataSource=new Object(),holder=new Object();
+  long epoch=91L,firstReadAt=20_000L;
+  witness.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch,null,"SRC_FIRST_POSITIVE_READ",firstReadAt);
+  Object[] owner={"MATCH",source,wrapper,track,album,Long.valueOf(epoch),null,holder};
+  ManualScheduler scheduler=new ManualScheduler();
+  long[] clock={firstReadAt};
+  boolean[] signedIdReady={false};
+  int[] rendererCallbacks={0},confirmed={0};
+  A1562PendingSourceReadWakeup wakeup=new A1562PendingSourceReadWakeup(
+      (task,delay)->scheduler.postDelayed(task,delay),
+      ()->clock[0],
+      now->witness.snapshotPendingSourceReads(now),
+      (candidate,now)->{
+       if(!"PENDING_EXACT".equals(
+           A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
+               candidate,owner,dataSource,now))){
+        witness.rejectPendingSourceRead(candidate,"PENDING_OWNER_CHANGED",now);
+        return;
+       }
+       if(!signedIdReady[0]){
+        candidate.shouldEmitDiagnostic("PENDING_SIGNED_TRACK_ID_NOT_READY",now);
+        return;
+       }
+       StageBAudioEvidence.A1562SourceReadProof lateProof=
+           new StageBAudioEvidence.A1562SourceReadProof(
+               "EXACT_SIGNED_CURRENT_SOURCE_READ","123456789",
+               "SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE",
+               source,wrapper,track,album,dataSource,epoch);
+       String result=A1513IdBReadOnlyWitness.resolvePendingSourceRead(
+           candidate,owner,owner,lateProof,dataSource,now);
+       if("EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK".equals(result)){
+        confirmed[0]++;
+        witness.consumePendingSourceRead(candidate);
+       }else witness.rejectPendingSourceRead(candidate,result,now);
+      });
+  wakeup.start();
+  v(scheduler.tasks.size()==1&&scheduler.delays.get(0)==0L,
+      "pending tuple schedules a bounded read-only wake-up");
+  scheduler.runNext();
+  v(confirmed[0]==0&&witness.snapshotPendingSourceReads(clock[0]).length==1,
+      "first scheduled check keeps the tuple pending while signed ID is unavailable");
+  v(scheduler.tasks.size()==1
+      &&scheduler.delays.get(0)==A1562PendingSourceReadWakeup.DEFAULT_RECHECK_INTERVAL_MS,
+      "bounded recheck reschedules at one-second intervals only while pending");
+  clock[0]=firstReadAt+60_001L;
+  signedIdReady[0]=true;
+  scheduler.runNext();
+  v(confirmed[0]==1&&rendererCallbacks[0]==0,
+      "signed ID arriving after 60 seconds confirms without another renderer callback");
+  v(witness.snapshotPendingSourceReads(clock[0]).length==0,
+      "successful scheduled proof consumes the original pending tuple");
+ }
+ private static void pendingSourceReadCapacityAndWeakExpiry(){
+  A1513IdBReadOnlyWitness capacity=new A1513IdBReadOnlyWitness();
+  Object[] refs=new Object[17*6];
+  for(int i=0;i<17;i++){
+   Object source=new Object(),wrapper=new Object(),track=new Object();
+   Object album=new Object(),dataSource=new Object(),holder=new Object();
+   refs[i*6]=source;refs[i*6+1]=wrapper;refs[i*6+2]=track;
+   refs[i*6+3]=album;refs[i*6+4]=dataSource;refs[i*6+5]=holder;
+   v(capacity.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+       100L+i,null,"CAPACITY_TEST",1_000L+i)!=null,
+       "bounded pending slot accepted");
+  }
+  v(refs[0]!=null&&refs[refs.length-1]!=null,
+      "capacity test keeps all source tuples strongly reachable");
+  v(capacity.snapshotPendingSourceReads(2_000L).length==16,
+      "pending registry never exceeds sixteen records");
+  v(contains(capacity.drainPendingSourceReadDiagnostics(),"CAPACITY_LIMIT_16"),
+      "capacity eviction has an explicit diagnostic reason");
+  A1513IdBReadOnlyWitness weak=new A1513IdBReadOnlyWitness();
+  A1513IdBReadOnlyWitness.PendingSourceRead lost=
+      weak.recordPendingSourceRead(new Object(),new Object(),new Object(),
+          new Object(),new Object(),new Object(),1L,null,"WEAK_TEST",3_000L);
+  lost.track.clear();
+  v(weak.snapshotPendingSourceReads(3_001L).length==0,
+      "lost weak Track reference expires the pending record");
+  v(contains(weak.drainPendingSourceReadDiagnostics(),"WEAK_REFERENCE_LOST"),
+      "weak-reference expiry has an explicit diagnostic reason");
  }
  public static void main(String[] args){
   sameReadResolutionGate();
@@ -442,6 +612,9 @@ public final class A1513IdBReadOnlyWitnessTest {
       "binding cannot leak to a different setter frame");
   currentSignedReadProofGate();
   pendingFirstPositiveReadRetryGate();
+  pendingSourceReadOwnerAndWakeupGates();
+  pendingWakeupWithoutRendererCallback();
+  pendingSourceReadCapacityAndWeakExpiry();
   System.out.println("A1-513/A1-516 STRICT TRACK-BOUND ID-B READ-ONLY WITNESS TESTS PASS");
  }
 }

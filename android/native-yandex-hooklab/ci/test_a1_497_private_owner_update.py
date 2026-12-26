@@ -76,12 +76,12 @@ class SingleStableUpdateSafety(unittest.TestCase):
                        "PrivateFileInfoTrackIdSourceTarget.java",
                        "AVAILABLE = true",
                        'b"PrivateFileInfoTrackIdSourceTarget"',
-                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025664'"):
+                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025665'"):
             self.assertIn(needle,OWNER_WORKFLOW,needle)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025659),',BUILDER)
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025664),',BUILDER)
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025665),',BUILDER)
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
-        self.assertIn('24025664',version_guard)
+        self.assertIn('24025665',version_guard)
 
     def test_audio_boundary_is_untouched(self):
         for marker in ('NativeModeAudioCacheKeyScope','CelikoFileInfoResponsePatcher',

@@ -51,6 +51,8 @@ final class A1513IdBReadOnlyWitness {
   final WeakReference<Object> source,wrapper,track,album,dataSource,holder;
   final long setterEpoch,observedAtMs;
   final String setterId,readEvidence;
+  private String lastDiagnosticReason;
+  private long lastDiagnosticAtMs=-1L;
   PendingSourceRead(Object s,Object w,Object t,Object a,Object d,Object h,long e,
       String setter,long at,String evidence){
    source=new WeakReference<>(s);wrapper=new WeakReference<>(w);track=new WeakReference<>(t);
@@ -65,28 +67,150 @@ final class A1513IdBReadOnlyWitness {
    return source.get()==s&&wrapper.get()==w&&track.get()==t&&album.get()==a
        &&dataSource.get()==d&&holder.get()==h&&setterEpoch==e;
   }
+  synchronized boolean shouldEmitDiagnostic(String reason,long now){
+   if(reason==null)return false;
+   if(!reason.equals(lastDiagnosticReason)||lastDiagnosticAtMs<0L
+       ||now-lastDiagnosticAtMs>=10_000L){
+    lastDiagnosticReason=reason;lastDiagnosticAtMs=now;return true;
+   }
+   return false;
+  }
  }
  static final int MAX_PENDING_SOURCE_READS=16;
- static final long PENDING_SOURCE_READ_MAX_AGE_MS=30_000L;
+ static final long PENDING_SOURCE_READ_MAX_AGE_MS=90_000L;
+ private static final int MAX_PENDING_SOURCE_READ_DIAGNOSTICS=32;
  private final ArrayList<PendingSourceRead> pendingSourceReads=new ArrayList<>();
+ private final ArrayList<String> pendingSourceReadDiagnostics=new ArrayList<>();
  private long pendingSourceReadsObserved,pendingSourceReadsConsumed,
-     pendingSourceReadsExpired,pendingSourceReadsEvicted,pendingSourceReadsRejected;
+     pendingSourceReadsExpired,pendingSourceReadsEvicted,pendingSourceReadsRejected,
+     pendingSourceReadsLookupRejected;
+ private long pendingSourceReadsExpiredAge,pendingSourceReadsExpiredWeakReference,
+     pendingSourceReadsExpiredClock;
+ private long pendingSourceReadsRejectedOwnerChanged,
+     pendingSourceReadsRejectedDataSourceMismatch,
+     pendingSourceReadsRejectedSetterIdConflict,
+     pendingSourceReadsRejectedIdentityConflict;
+
+ private void pendingSourceReadDiagnostic(String status,String reason,
+     PendingSourceRead pending,long now){
+  if(pendingSourceReadDiagnostics.size()>=MAX_PENDING_SOURCE_READ_DIAGNOSTICS)
+   pendingSourceReadDiagnostics.remove(0);
+  long age=pending==null?-1L:now-pending.observedAtMs;
+  long first=pending==null?-1L:pending.observedAtMs;
+  long epoch=pending==null?-1L:pending.setterEpoch;
+  pendingSourceReadDiagnostics.add("status="+status+";reason="+reason
+      +";age_ms="+age+";first_read_at_ms="+first+";setter_epoch="+epoch);
+ }
+ synchronized String[] drainPendingSourceReadDiagnostics(){
+  String[] events=pendingSourceReadDiagnostics.toArray(new String[0]);
+  pendingSourceReadDiagnostics.clear();
+  return events;
+ }
+ synchronized PendingSourceRead[] snapshotPendingSourceReads(long now){
+  prunePendingSourceReads(now);
+  return pendingSourceReads.toArray(new PendingSourceRead[0]);
+ }
+ synchronized boolean isPendingSourceReadRetained(PendingSourceRead pending){
+  return pending!=null&&pendingSourceReads.contains(pending);
+ }
+ static String pendingSourceReadOwnerStatus(PendingSourceRead pending,
+     Object[] owner,Object linkedDataSource,long now){
+  if(pending==null)return "PENDING_NOT_FOUND";
+  if(!pending.referencesAvailable())return "PENDING_WEAK_REFERENCE_LOST";
+  long age=now-pending.observedAtMs;
+  if(age<0L)return "PENDING_CLOCK_REVERSED";
+  if(age>PENDING_SOURCE_READ_MAX_AGE_MS)return "PENDING_TTL_EXPIRED";
+  if(owner==null||owner.length<8||!"MATCH".equals(owner[0])||owner[7]==null)
+   return "PENDING_OWNER_NOT_MATCH";
+  if(owner[1]!=pending.source.get())return "PENDING_SOURCE_CHANGED";
+  if(owner[2]!=pending.wrapper.get())return "PENDING_WRAPPER_CHANGED";
+  if(owner[3]!=pending.track.get())return "PENDING_TRACK_CHANGED";
+  if(owner[4]!=pending.album.get())return "PENDING_ALBUM_CHANGED";
+  if(!(owner[5] instanceof Long)
+      ||((Long)owner[5]).longValue()!=pending.setterEpoch)
+   return "PENDING_SETTER_EPOCH_CHANGED";
+  if(owner[7]!=pending.holder.get())return "PENDING_HOLDER_CHANGED";
+  if(linkedDataSource!=pending.dataSource.get())return "PENDING_DATASOURCE_MISMATCH";
+  if(owner[6]!=null&&!(owner[6] instanceof String))return "PENDING_SETTER_ID_INVALID";
+  String currentSetterId=owner[6] instanceof String?(String)owner[6]:null;
+  if(pending.setterId!=null&&!pending.setterId.equals(currentSetterId))
+   return "PENDING_SETTER_ID_CHANGED";
+  return "PENDING_EXACT";
+ }
+ static String resolvePendingSourceRead(PendingSourceRead pending,Object[] before,
+     Object[] after,StageBAudioEvidence.A1562SourceReadProof proof,
+     Object actualDataSource,long now){
+  String beforeStatus=pendingSourceReadOwnerStatus(
+      pending,before,actualDataSource,now);
+  if(!"PENDING_EXACT".equals(beforeStatus))return beforeStatus;
+  String afterStatus=pendingSourceReadOwnerStatus(
+      pending,after,actualDataSource,now);
+  if(!"PENDING_EXACT".equals(afterStatus))
+   return "PENDING_OWNER_CHANGED_DURING_RECHECK:"+afterStatus;
+  if(before[7]!=after[7])return "PENDING_HOLDER_CHANGED_DURING_RECHECK";
+  if(proof==null)return "PENDING_SIGNED_TRACK_ID_NOT_READY";
+  if(!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(proof.status))return proof.status;
+  if(proof.source!=pending.source.get()||proof.wrapper!=pending.wrapper.get()
+      ||proof.track!=pending.track.get()||proof.album!=pending.album.get()
+      ||proof.dataSource!=pending.dataSource.get()
+      ||proof.dataSource!=actualDataSource||proof.epoch!=pending.setterEpoch)
+   return "PENDING_SIGNED_PROOF_TUPLE_MISMATCH";
+  if(!numeric(proof.id))return "PENDING_SIGNED_TRACK_ID_INVALID";
+  if(pending.setterId!=null&&!pending.setterId.equals(proof.id))
+   return "PENDING_SIGNED_ID_SETTER_CONFLICT";
+  if(before[6] instanceof String&&!proof.id.equals(before[6]))
+   return "PENDING_SIGNED_ID_OWNER_SETTER_CONFLICT";
+  return resolveExactCurrentSourceRead(before,after,proof,actualDataSource);
+ }
+ synchronized boolean expirePendingSourceRead(PendingSourceRead pending,
+     String reason,long now){
+  if(pending==null||!pendingSourceReads.remove(pending))return false;
+  pendingSourceReadsExpired++;
+  if("TTL_EXPIRED".equals(reason))pendingSourceReadsExpiredAge++;
+  else if("WEAK_REFERENCE_LOST".equals(reason))pendingSourceReadsExpiredWeakReference++;
+  else if("CLOCK_REVERSED".equals(reason))pendingSourceReadsExpiredClock++;
+  pendingSourceReadDiagnostic("EXPIRED",reason==null?"UNKNOWN":reason,pending,now);
+  return true;
+ }
+ synchronized boolean rejectPendingSourceRead(PendingSourceRead pending,
+     String reason,long now){
+  if(pending==null||!pendingSourceReads.remove(pending))return false;
+  pendingSourceReadsRejected++;
+  if(reason!=null&&reason.contains("DATASOURCE"))
+   pendingSourceReadsRejectedDataSourceMismatch++;
+  else if(reason!=null&&(reason.contains("SETTER")||reason.contains("SIGNED_ID")))
+   pendingSourceReadsRejectedSetterIdConflict++;
+  else if(reason!=null&&(reason.contains("SOURCE")||reason.contains("OWNER")
+      ||reason.contains("WRAPPER")||reason.contains("TRACK")
+      ||reason.contains("ALBUM")||reason.contains("HOLDER")))
+   pendingSourceReadsRejectedOwnerChanged++;
+  else pendingSourceReadsRejectedIdentityConflict++;
+  pendingSourceReadDiagnostic("REJECTED",reason==null?"UNKNOWN":reason,pending,now);
+  return true;
+ }
  synchronized PendingSourceRead recordPendingSourceRead(Object source,Object wrapper,
      Object track,Object album,Object dataSource,Object holder,long epoch,String setterId,
      String readEvidence,long now){
+  prunePendingSourceReads(now);
   if(source==null||wrapper==null||track==null||album==null||dataSource==null
       ||holder==null||epoch<0||now<0||readEvidence==null){
-   pendingSourceReadsRejected++;return null;
+   pendingSourceReadsRejected++;
+   pendingSourceReadDiagnostic("REJECTED","INPUT_INCOMPLETE",null,now);
+   return null;
   }
-  prunePendingSourceReads(now);
   for(PendingSourceRead p:pendingSourceReads){
    if(p.source.get()==source&&p.setterEpoch==epoch){
     if(p.matches(source,wrapper,track,album,dataSource,holder,epoch))return p;
-    pendingSourceReadsRejected++;return null;
+    pendingSourceReadsRejected++;
+    pendingSourceReadsRejectedIdentityConflict++;
+    pendingSourceReadDiagnostic("REJECTED","SAME_SOURCE_EPOCH_TUPLE_CONFLICT",p,now);
+    return null;
    }
   }
   if(pendingSourceReads.size()>=MAX_PENDING_SOURCE_READS){
-   pendingSourceReads.remove(0);pendingSourceReadsEvicted++;
+   PendingSourceRead evicted=pendingSourceReads.remove(0);
+   pendingSourceReadsEvicted++;
+   pendingSourceReadDiagnostic("EVICTED","CAPACITY_LIMIT_16",evicted,now);
   }
   String evidence=readEvidence.length()>180?readEvidence.substring(0,180):readEvidence;
   PendingSourceRead pending=new PendingSourceRead(source,wrapper,track,album,
@@ -97,14 +221,35 @@ final class A1513IdBReadOnlyWitness {
  synchronized PendingSourceRead findPendingSourceRead(Object source,Object wrapper,
      Object track,Object album,Object dataSource,Object holder,long epoch,
      String currentSetterId,long now){
+  prunePendingSourceReads(now);
   if(source==null||wrapper==null||track==null||album==null||dataSource==null
       ||holder==null||epoch<0||now<0)return null;
-  prunePendingSourceReads(now);
   for(PendingSourceRead p:pendingSourceReads){
-   if(p.matches(source,wrapper,track,album,dataSource,holder,epoch)
-       &&(p.setterId==null||p.setterId.equals(currentSetterId)))return p;
+   if(p.matches(source,wrapper,track,album,dataSource,holder,epoch)){
+    if(p.setterId!=null&&!p.setterId.equals(currentSetterId)){
+     pendingSourceReadsLookupRejected++;
+     pendingSourceReadDiagnostic("LOOKUP_REJECTED","SETTER_ID_CHANGED",p,now);
+     return null;
+    }
+    return p;
+   }
+   if(p.source.get()==source&&p.setterEpoch==epoch){
+    String reason=pendingTupleMismatchReason(p,wrapper,track,album,dataSource,holder);
+    pendingSourceReadsLookupRejected++;
+    pendingSourceReadDiagnostic("LOOKUP_REJECTED",reason,p,now);
+    return null;
+   }
   }
   return null;
+ }
+ private static String pendingTupleMismatchReason(PendingSourceRead p,Object wrapper,
+     Object track,Object album,Object dataSource,Object holder){
+  if(p.wrapper.get()!=wrapper)return "WRAPPER_CHANGED";
+  if(p.track.get()!=track)return "TRACK_CHANGED";
+  if(p.album.get()!=album)return "ALBUM_CHANGED";
+  if(p.dataSource.get()!=dataSource)return "DATASOURCE_MISMATCH";
+  if(p.holder.get()!=holder)return "HOLDER_CHANGED";
+  return "SOURCE_EPOCH_TUPLE_MISMATCH";
  }
  synchronized boolean consumePendingSourceRead(PendingSourceRead pending){
   if(pending!=null&&pendingSourceReads.remove(pending)){
@@ -113,17 +258,21 @@ final class A1513IdBReadOnlyWitness {
   return false;
  }
  synchronized boolean discardPendingSourceRead(PendingSourceRead pending){
-  if(pending!=null&&pendingSourceReads.remove(pending)){
-   pendingSourceReadsRejected++;return true;
-  }
-  return false;
+  return rejectPendingSourceRead(pending,"UNSPECIFIED_REJECTION",
+      pending==null?0L:pending.observedAtMs);
  }
  private void prunePendingSourceReads(long now){
   for(int i=pendingSourceReads.size()-1;i>=0;i--){
    PendingSourceRead p=pendingSourceReads.get(i);
    long age=now-p.observedAtMs;
-   if(!p.referencesAvailable()||age<0||age>PENDING_SOURCE_READ_MAX_AGE_MS){
+   String reason=!p.referencesAvailable()?"WEAK_REFERENCE_LOST":
+       age<0L?"CLOCK_REVERSED":age>PENDING_SOURCE_READ_MAX_AGE_MS?"TTL_EXPIRED":null;
+   if(reason!=null){
     pendingSourceReads.remove(i);pendingSourceReadsExpired++;
+    if("WEAK_REFERENCE_LOST".equals(reason))pendingSourceReadsExpiredWeakReference++;
+    else if("CLOCK_REVERSED".equals(reason))pendingSourceReadsExpiredClock++;
+    else pendingSourceReadsExpiredAge++;
+    pendingSourceReadDiagnostic("EXPIRED",reason,p,now);
    }
   }
  }
@@ -285,7 +434,7 @@ final class A1513IdBReadOnlyWitness {
   }
   return result("EXACT",new ChildBirthSnapshot(child),new PreparedPeriodSnapshot(prepared),true,producer,is,ps);
  }
- synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";issuer_track_bound_observed="+issuerTrackBoundSeen+";issuer_unscoped_observed="+issuerUnscopedSeen+";issuer_unscoped_rejected="+issuerUnscopedRejected+";issuer_track_conflicts="+issuerTrackConflicts+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";pending_source_reads_observed="+pendingSourceReadsObserved+";pending_source_reads_retained="+pendingSourceReads.size()+";pending_source_reads_consumed="+pendingSourceReadsConsumed+";pending_source_reads_expired="+pendingSourceReadsExpired+";pending_source_reads_evicted="+pendingSourceReadsEvicted+";pending_source_reads_rejected="+pendingSourceReadsRejected+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
+ synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";issuer_track_bound_observed="+issuerTrackBoundSeen+";issuer_unscoped_observed="+issuerUnscopedSeen+";issuer_unscoped_rejected="+issuerUnscopedRejected+";issuer_track_conflicts="+issuerTrackConflicts+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";pending_source_reads_observed="+pendingSourceReadsObserved+";pending_source_reads_retained="+pendingSourceReads.size()+";pending_source_reads_consumed="+pendingSourceReadsConsumed+";pending_source_reads_expired="+pendingSourceReadsExpired+";pending_source_reads_expired_age="+pendingSourceReadsExpiredAge+";pending_source_reads_expired_weak_reference="+pendingSourceReadsExpiredWeakReference+";pending_source_reads_expired_clock="+pendingSourceReadsExpiredClock+";pending_source_reads_evicted="+pendingSourceReadsEvicted+";pending_source_reads_rejected="+pendingSourceReadsRejected+";pending_source_reads_lookup_rejected="+pendingSourceReadsLookupRejected+";pending_source_reads_rejected_owner_changed="+pendingSourceReadsRejectedOwnerChanged+";pending_source_reads_rejected_datasource_mismatch="+pendingSourceReadsRejectedDataSourceMismatch+";pending_source_reads_rejected_setter_id_conflict="+pendingSourceReadsRejectedSetterIdConflict+";pending_source_reads_rejected_identity_conflict="+pendingSourceReadsRejectedIdentityConflict+";pending_source_read_diagnostic_queue="+pendingSourceReadDiagnostics.size()+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
   static boolean isExactSameTrackIssuerEvidence(String status){
    return status!=null&&status.startsWith("EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE");
   }
@@ -338,3 +487,70 @@ final class A1513IdBReadOnlyWitness {
  private static boolean numeric(String id){if(id==null||id.length()==0||id.length()>20||"0".equals(id))return false;for(int i=0;i<id.length();i++)if(id.charAt(i)<'0'||id.charAt(i)>'9')return false;return true;}
  private static Resolution result(String s,ChildBirthSnapshot c,PreparedPeriodSnapshot p,boolean i,boolean pr,String is,String ps){return new Resolution(s,c,p,i,pr,is,ps);}
 }
+
+/** One bounded scheduled read-only wake-up loop for the at-most-16 pending A1-562 tuples. */
+final class A1562PendingSourceReadWakeup {
+ interface Scheduler { void postDelayed(Runnable task,long delayMs); }
+ interface Clock { long now(); }
+ interface PendingSourceReadProvider {
+  A1513IdBReadOnlyWitness.PendingSourceRead[] snapshot(long now);
+ }
+ interface Rechecker {
+  void recheck(A1513IdBReadOnlyWitness.PendingSourceRead pending,long now);
+ }
+ static final long DEFAULT_RECHECK_INTERVAL_MS=1_000L;
+ private final Object lock=new Object();
+ private final Scheduler scheduler;
+ private final Clock clock;
+ private final PendingSourceReadProvider provider;
+ private final Rechecker rechecker;
+ private final long intervalMs;
+ private boolean scheduled,running;
+ private final Runnable tick=new Runnable(){
+  @Override public void run(){runTick();}
+ };
+ A1562PendingSourceReadWakeup(Scheduler scheduler,Clock clock,
+     PendingSourceReadProvider provider,Rechecker rechecker){
+  this(scheduler,clock,provider,rechecker,DEFAULT_RECHECK_INTERVAL_MS);
+ }
+ A1562PendingSourceReadWakeup(Scheduler scheduler,Clock clock,
+     PendingSourceReadProvider provider,Rechecker rechecker,long intervalMs){
+  if(scheduler==null||clock==null||provider==null||rechecker==null||intervalMs<=0L)
+   throw new IllegalArgumentException("A1562_PENDING_WAKEUP_INPUT_INCOMPLETE");
+  this.scheduler=scheduler;this.clock=clock;this.provider=provider;
+  this.rechecker=rechecker;this.intervalMs=intervalMs;
+ }
+ void start(){schedule(0L);}
+ private void schedule(long delayMs){
+  synchronized(lock){if(scheduled)return;scheduled=true;}
+  try{scheduler.postDelayed(tick,delayMs);}
+  catch(Throwable failure){synchronized(lock){scheduled=false;}}
+ }
+ private A1513IdBReadOnlyWitness.PendingSourceRead[] snapshot(long now){
+  try{
+   A1513IdBReadOnlyWitness.PendingSourceRead[] pending=provider.snapshot(now);
+   return pending==null
+       ?new A1513IdBReadOnlyWitness.PendingSourceRead[0]:pending;
+  }catch(Throwable ignored){
+   return new A1513IdBReadOnlyWitness.PendingSourceRead[0];
+  }
+ }
+ private void runTick(){
+  synchronized(lock){
+   scheduled=false;
+   if(running)return;
+   running=true;
+  }
+  try{
+   long now=clock.now();
+   for(A1513IdBReadOnlyWitness.PendingSourceRead pending:snapshot(now)){
+    if(pending==null)continue;
+    try{rechecker.recheck(pending,now);}catch(Throwable ignored){}
+   }
+  }finally{
+   synchronized(lock){running=false;}
+   if(snapshot(clock.now()).length>0)schedule(intervalMs);
+  }
+ }
+}
+

@@ -215,12 +215,14 @@ public final class ExitCallsiteWitness extends XposedModule {
             Object[] owner,StageBAudioEvidence.CurrentPeriodSourceTrackId identity) {
         if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
                 ||owner[7]==null||!(owner[5] instanceof Long)||identity==null
-                ||identity.creatorKey==null||identity.source!=owner[1]
-                ||identity.wrapper!=owner[2]||identity.track!=owner[3]
-                ||identity.album!=owner[4]
-                ||identity.setterEpoch!=((Long)owner[5]).longValue()
-                ||owner[6]!=null&&!identity.creatorKey.equals(owner[6]))return null;
+                ||identity.source!=owner[1]||identity.wrapper!=owner[2]
+                ||identity.track!=owner[3]||identity.album!=owner[4]
+                ||identity.setterEpoch>=0L
+                    &&identity.setterEpoch!=((Long)owner[5]).longValue()
+                ||identity.creatorKey!=null&&owner[6]!=null
+                    &&!identity.creatorKey.equals(owner[6]))return null;
         long now=android.os.SystemClock.elapsedRealtime();
+        long ownerEpoch=((Long)owner[5]).longValue();
         synchronized(A1_512_IDB_JOIN_LOCK) {
             for(int i=A1_512_IDB_JOINS.size()-1;i>=0;i--) {
                 A1512IdBJoin join=A1_512_IDB_JOINS.get(i);
@@ -230,12 +232,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                 if(age<0||age>A1_512_ISSUER_MAX_AGE_MS){
                     A1_512_IDB_JOINS.remove(i);a1_512IdbJoinExpired++;continue;
                 }
+                boolean idMatches=identity.creatorKey==null
+                    ?join.creatorKey!=null&&join.idbId!=null
+                        &&join.creatorKey.equals(join.idbId)
+                        &&(owner[6]==null||join.idbId.equals(owner[6]))
+                    :join.creatorKey!=null&&join.idbId!=null
+                        &&join.creatorKey.equals(identity.creatorKey)
+                        &&join.idbId.equals(identity.creatorKey);
                 if(join.period==owner[7]&&join.source==identity.source
                         &&join.track==identity.track&&join.wrapper==identity.wrapper
                         &&join.album==identity.album&&join.mediaItem==null
-                        &&join.setterEpoch==identity.setterEpoch
-                        &&join.creatorKey.equals(identity.creatorKey)
-                        &&join.idbId.equals(identity.creatorKey)
+                        &&join.setterEpoch==ownerEpoch&&idMatches
                         &&join.fileInfoId==null)return join;
             }
         }
@@ -279,6 +286,72 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";read_ds_token="+currentPeriodObjectToken(justReadDataSource)
             +";setter_epoch="+proof.epoch
             +";proof_phase="+safeDiagnosticToken(proofPhase)
+            +";fileinfo_status=NOT_ASSERTED"
+            +";proof_source=SIGNED_ORIGINAL_TRACK_AND_LIVE_OWNER_DATASOURCE");
+        return "IDB_CONFIRMED_SIGNED_CURRENT_SOURCE_READ";
+    }
+
+    private static String recordA1562PendingSignedReadJoin(Object[] before,Object[] after,
+            StageBAudioEvidence.A1562SourceReadProof proof,
+            A1513IdBReadOnlyWitness.PendingSourceRead pending,
+            Object dataSource,String proofPhase,String wakeSource) {
+        long now=android.os.SystemClock.elapsedRealtime();
+        String resolution=STAGE_B_AUDIO.resolveA1562PendingSourceRead(
+            pending,before,after,proof,dataSource,now);
+        if(!"EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK".equals(resolution))
+            return "A1512_PENDING_SOURCE_PROOF_REJECTED_"+safeDiagnosticToken(resolution);
+        if(!STAGE_B_AUDIO.isA1562PendingSourceReadRetained(pending))
+            return "PENDING_SOURCE_READ_NOT_RETAINED";
+        Object source=pending.source.get(),wrapper=pending.wrapper.get();
+        Object track=pending.track.get(),album=pending.album.get();
+        if(source==null||wrapper==null||track==null||album==null
+                ||proof==null||!NativeYandexTrackLink.isPublicTrackId(proof.id))
+            return "PENDING_SIGNED_TRACK_ID_OR_REFERENCE_INVALID";
+        if(pending.setterId!=null&&!pending.setterId.equals(proof.id))
+            return "PENDING_SIGNED_ID_SETTER_CONFLICT";
+        if(after[6] instanceof String&&!proof.id.equals(after[6]))
+            return "PENDING_SIGNED_ID_OWNER_SETTER_CONFLICT";
+        synchronized(A1_512_IDB_JOIN_LOCK) {
+            for(int i=A1_512_IDB_JOINS.size()-1;i>=0;i--) {
+                A1512IdBJoin existing=A1_512_IDB_JOINS.get(i);
+                if(!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(existing.fileInfoStatus))
+                    continue;
+                long age=now-existing.observedAtMs;
+                if(age<0L||age>A1_512_ISSUER_MAX_AGE_MS) {
+                    A1_512_IDB_JOINS.remove(i);a1_512IdbJoinExpired++;continue;
+                }
+                if(existing.period==after[7]&&existing.source==source
+                        &&existing.track==track&&existing.wrapper==wrapper
+                        &&existing.album==album&&existing.mediaItem==null
+                        &&existing.setterEpoch==pending.setterEpoch
+                        &&proof.id.equals(existing.creatorKey)
+                        &&proof.id.equals(existing.idbId)
+                        &&existing.fileInfoId==null)
+                    return "IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ";
+            }
+            if(A1_512_IDB_JOINS.size()>=MAX_A1_512_IDB_JOINS) {
+                A1_512_IDB_JOINS.remove(0);a1_512IdbJoinEvicted++;
+            }
+            A1_512_IDB_JOINS.add(new A1512IdBJoin(after[7],source,track,
+                wrapper,album,null,pending.setterEpoch,proof.id,proof.id,
+                "EXACT_SIGNED_CURRENT_SOURCE_READ",null,now));
+            a1_512IdbJoinAttempts++;
+            a1_512IdbBindAttempts++;
+            a1_512IdbJoinSuccesses++;
+            a1_512IdbBindSuccesses++;
+        }
+        emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_A1512_JOIN",
+            "outcome=EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK"
+            +";idb_complete=YES;idb_id="+publicTrackIdDiagnosticText(proof.id)
+            +";source_token="+currentPeriodObjectToken(source)
+            +";holder_token="+currentPeriodObjectToken(after[7])
+            +";track_token="+currentPeriodObjectToken(track)
+            +";wrapper_token="+currentPeriodObjectToken(wrapper)
+            +";album_token="+currentPeriodObjectToken(album)
+            +";read_ds_token="+currentPeriodObjectToken(dataSource)
+            +";setter_epoch="+pending.setterEpoch
+            +";proof_phase="+safeDiagnosticToken(proofPhase)
+            +";wake_source="+safeDiagnosticToken(wakeSource)
             +";fileinfo_status=NOT_ASSERTED"
             +";proof_source=SIGNED_ORIGINAL_TRACK_AND_LIVE_OWNER_DATASOURCE");
         return "IDB_CONFIRMED_SIGNED_CURRENT_SOURCE_READ";
@@ -1080,6 +1153,22 @@ public final class ExitCallsiteWitness extends XposedModule {
     // code 24025542. Counters are exported on owner tap; no hot-path disk I/O.
     private static final NativeRendererStreamEvidence NATIVE_RENDERER_EVIDENCE =
         new NativeRendererStreamEvidence();
+    // A1-562: one bounded main-loop scheduler rechecks only weak pending ID-B tuples.
+    // It never observes or changes audio, and stops when the bounded pending set is empty.
+    private static final android.os.Handler A1562_PENDING_READ_HANDLER =
+        new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final A1562PendingSourceReadWakeup A1562_PENDING_READ_WAKEUP =
+        new A1562PendingSourceReadWakeup(
+            (task,delayMs)->A1562_PENDING_READ_HANDLER.postDelayed(task,delayMs),
+            ()->android.os.SystemClock.elapsedRealtime(),
+            now->{
+                A1513IdBReadOnlyWitness.PendingSourceRead[] pending=
+                    STAGE_B_AUDIO.snapshotA1562PendingSourceReads(now);
+                emitA1562PendingReadLedgerDiagnostics();
+                return pending;
+            },
+            (pending,now)->recheckA1562PendingSourceRead(
+                pending,now,"BOUNDED_HANDLER_RECHECK"));
     // A1-476: passive first positive audio read / exact successful FileInfo URL
     // correlation. No playback mutation, and no URLs in diagnostic exports.
     private static final ModeTransitionSourceReadWitness MODE_TRANSITION_READ_WITNESS =
@@ -11980,8 +12069,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                         "reason="+safeDiagnosticToken(joined)
                         +";source_token="+currentPeriodObjectToken(source));
             }
-            if(!exact&&"SOURCE_CREATOR_OR_SETTER_UNPROVEN".equals(signed.status)
-                    &&(creator==null||creator.creatorKey==null)
+            boolean pendingEligible=signed!=null
+                &&("SOURCE_CREATOR_OR_SETTER_UNPROVEN".equals(signed.status)
+                    ||"INDEPENDENT_SIGNED_ORIGINAL_TRACK_ID_NOT_CONFIRMED".equals(signed.status));
+            if(!exact&&pendingEligible
                     &&selectedExact&&linked&&epoch instanceof Long&&owner[7]!=null) {
                 long pendingAt=android.os.SystemClock.elapsedRealtime();
                 A1513IdBReadOnlyWitness.PendingSourceRead pending=
@@ -11992,7 +12083,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     :(pending.observedAtMs==pendingAt?"STORED":"ALREADY_STORED");
                 emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_PENDING",
                     "status="+pendingStatus
-                    +";reason=SIGNED_CREATOR_ID_NOT_READY_AT_FIRST_POSITIVE_READ"
+                    +";reason=SIGNED_ORIGINAL_TRACK_ID_NOT_CONFIRMED_AT_FIRST_POSITIVE_READ"
                     +";creator_status="+safeDiagnosticToken(
                         creator==null?"NO_SOURCE":creator.status)
                     +";source_token="+currentPeriodObjectToken(source)
@@ -12001,6 +12092,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     +";setter_epoch="+((Long)epoch).longValue()
                     +";first_read_at_ms="+pendingAt
                     +";first_read_evidence="+safeDiagnosticToken(readEvidence));
+                if(pending!=null)A1562_PENDING_READ_WAKEUP.start();
+                emitA1562PendingReadLedgerDiagnostics();
             }
         }
     }
@@ -12010,71 +12103,154 @@ public final class ExitCallsiteWitness extends XposedModule {
      * The pending tuple is the original positive DataSource.read; no MediaItem,
      * FileInfo candidate, MediaSession title or neighbouring track is authority.
      */
+    private static void emitA1562PendingReadLedgerDiagnostics() {
+        String[] events=STAGE_B_AUDIO.drainA1562PendingSourceReadDiagnostics();
+        for(String event:events)
+            emitA1513IdBDiagnostic("A1_562_IDB_PENDING_LEDGER",event);
+    }
+
+    private static void recheckA1562PendingSourceRead(
+            A1513IdBReadOnlyWitness.PendingSourceRead pending,long now,String wakeSource) {
+        if(pending==null||!STAGE_B_AUDIO.isA1562PendingSourceReadRetained(pending))return;
+        if(!pending.referencesAvailable()) {
+            STAGE_B_AUDIO.expireA1562PendingSourceRead(pending,"WEAK_REFERENCE_LOST",now);
+            emitA1562PendingReadLedgerDiagnostics();
+            return;
+        }
+        Object source=pending.source.get(),wrapper=pending.wrapper.get();
+        Object track=pending.track.get(),album=pending.album.get();
+        Object dataSource=pending.dataSource.get();
+        Object[] before=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        Object linkedDataSource=STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(
+            wrapper,source);
+        String ownerStatus=STAGE_B_AUDIO.pendingA1562SourceReadOwnerStatus(
+            pending,before,linkedDataSource,now);
+        if(!"PENDING_EXACT".equals(ownerStatus)) {
+            if("PENDING_TTL_EXPIRED".equals(ownerStatus)
+                    ||"PENDING_WEAK_REFERENCE_LOST".equals(ownerStatus)
+                    ||"PENDING_CLOCK_REVERSED".equals(ownerStatus))
+                STAGE_B_AUDIO.expireA1562PendingSourceRead(
+                    pending,ownerStatus.substring("PENDING_".length()),now);
+            else
+                STAGE_B_AUDIO.rejectA1562PendingSourceRead(pending,ownerStatus,now);
+            emitA1513IdBDiagnostic("A1_562_IDB_PENDING_WAKEUP",
+                "outcome=REJECTED;reason="+safeDiagnosticToken(ownerStatus)
+                +";wake_source="+safeDiagnosticToken(wakeSource)
+                +";source_token="+currentPeriodObjectToken(source)
+                +";read_ds_token="+currentPeriodObjectToken(dataSource)
+                +";holder_token="+currentPeriodObjectToken(pending.holder.get())
+                +";setter_epoch="+pending.setterEpoch
+                +";first_read_at_ms="+pending.observedAtMs
+                +";age_ms="+(now-pending.observedAtMs));
+            emitA1562PendingReadLedgerDiagnostics();
+            return;
+        }
+        String ownerSetterId=before[6] instanceof String?(String)before[6]:null;
+        StageBAudioEvidence.A1562SourceReadProof signed=
+            STAGE_B_AUDIO.inspectA1562SignedPendingSourceRead(
+                source,wrapper,track,album,dataSource,pending.setterEpoch,ownerSetterId);
+        if(signed==null||!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(signed.status)) {
+            String reason=signed==null?"NO_SIGNED_TRACK_READ":signed.status;
+            if(reason.startsWith("PENDING_SIGNED_TRACK_ID_NOT_READY")
+                    ||reason.startsWith("PENDING_SIGNED_TRACK_METADATA_NOT_READY")) {
+                if(pending.shouldEmitDiagnostic(reason,now))
+                    emitA1513IdBDiagnostic("A1_562_IDB_PENDING_WAKEUP",
+                        "outcome=WAITING;reason="+safeDiagnosticToken(reason)
+                        +";signed_track_status="+safeDiagnosticToken(
+                            signed==null?"UNKNOWN":signed.signedStatus)
+                        +";wake_source="+safeDiagnosticToken(wakeSource)
+                        +";source_token="+currentPeriodObjectToken(source)
+                        +";read_ds_token="+currentPeriodObjectToken(dataSource)
+                        +";holder_token="+currentPeriodObjectToken(pending.holder.get())
+                        +";setter_epoch="+pending.setterEpoch
+                        +";first_read_at_ms="+pending.observedAtMs
+                        +";age_ms="+(now-pending.observedAtMs));
+                return;
+            }
+            STAGE_B_AUDIO.rejectA1562PendingSourceRead(pending,reason,now);
+            emitA1513IdBDiagnostic("A1_562_IDB_PENDING_WAKEUP",
+                "outcome=REJECTED;reason="+safeDiagnosticToken(reason)
+                +";wake_source="+safeDiagnosticToken(wakeSource)
+                +";source_token="+currentPeriodObjectToken(source)
+                +";read_ds_token="+currentPeriodObjectToken(dataSource)
+                +";holder_token="+currentPeriodObjectToken(pending.holder.get())
+                +";setter_epoch="+pending.setterEpoch
+                +";first_read_at_ms="+pending.observedAtMs
+                +";age_ms="+(now-pending.observedAtMs));
+            emitA1562PendingReadLedgerDiagnostics();
+            return;
+        }
+        Object[] after=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        long proofAt=android.os.SystemClock.elapsedRealtime();
+        String resolution=STAGE_B_AUDIO.resolveA1562PendingSourceRead(
+            pending,before,after,signed,dataSource,proofAt);
+        boolean exact="EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK".equals(resolution);
+        String proofPhase="SCHEDULED_PENDING_SOURCE_RECHECK";
+        if("CURRENT_RENDERER_CALLBACK".equals(wakeSource))
+            proofPhase="CURRENT_RENDERER_CALLBACK_PENDING_RECHECK";
+        emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_LATE_PROOF",
+            "outcome="+safeDiagnosticToken(resolution)
+            +";idb_complete="+(exact?"YES":"NO")
+            +";stage_status="+safeDiagnosticToken(signed.status)
+            +";signed_track_status="+safeDiagnosticToken(signed.signedStatus)
+            +";idb_id="+(exact?publicTrackIdDiagnosticText(signed.id):"NONE")
+            +";source_token="+currentPeriodObjectToken(source)
+            +";read_ds_token="+currentPeriodObjectToken(dataSource)
+            +";holder_token="+currentPeriodObjectToken(before==null||before.length<8
+                ?null:before[7])
+            +";setter_epoch="+pending.setterEpoch
+            +";first_read_at_ms="+pending.observedAtMs
+            +";first_read_evidence="+safeDiagnosticToken(pending.readEvidence)
+            +";proof_phase="+proofPhase
+            +";wake_source="+safeDiagnosticToken(wakeSource)
+            +";proof_source=SIGNED_ORIGINAL_TRACK_AND_LIVE_OWNER_DATASOURCE");
+        if(exact) {
+            String joined=recordA1562PendingSignedReadJoin(
+                before,after,signed,pending,dataSource,proofPhase,wakeSource);
+            if("IDB_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined)
+                    ||"IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined)) {
+                STAGE_B_AUDIO.consumeA1562PendingSourceRead(pending);
+            } else {
+                STAGE_B_AUDIO.rejectA1562PendingSourceRead(pending,joined,
+                    android.os.SystemClock.elapsedRealtime());
+                emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_A1512_REJECT",
+                    "reason="+safeDiagnosticToken(joined)
+                    +";proof_phase="+proofPhase
+                    +";wake_source="+safeDiagnosticToken(wakeSource)
+                    +";source_token="+currentPeriodObjectToken(source));
+            }
+        } else {
+            STAGE_B_AUDIO.rejectA1562PendingSourceRead(pending,resolution,
+                android.os.SystemClock.elapsedRealtime());
+        }
+        emitA1562PendingReadLedgerDiagnostics();
+    }
+
+    /**
+     * A1-562 renderer callback remains an optional wake-up only. The exact
+     * pending tuple and its original positive DataSource read remain authority.
+     */
     private static void retryA1562PendingReadForCurrentRendererSource(
             Object period,Object source,
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity,
             Object selectedReadDataSource) {
         if(period==null||source==null||identity==null||selectedReadDataSource==null
                 ||identity.source!=source||identity.track==null||identity.wrapper==null
-                ||identity.album==null||identity.setterEpoch<0
-                ||!NativeYandexTrackLink.isPublicTrackId(identity.creatorKey))return;
-        A1530IdBSessionAudit.SignedOriginalTrackMetadata original=
-            A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(identity.track,identity.album);
-        if(!original.matches(identity.creatorKey,identity.creatorKey))return;
-        Object[] before=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
-        if(before==null||before.length<8||!"MATCH".equals(before[0])
-                ||before[1]!=source||before[2]!=identity.wrapper
-                ||before[3]!=identity.track||before[4]!=identity.album
-                ||!(before[5] instanceof Long)
-                ||((Long)before[5]).longValue()!=identity.setterEpoch||before[7]==null)
-            return;
-        String ownerSetterId=before[6] instanceof String?(String)before[6]:null;
+                ||identity.album==null)return;
+        Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
+                ||owner[1]!=source||owner[2]!=identity.wrapper
+                ||owner[3]!=identity.track||owner[4]!=identity.album
+                ||!(owner[5] instanceof Long)||owner[7]==null)return;
+        String ownerSetterId=owner[6] instanceof String?(String)owner[6]:null;
         long now=android.os.SystemClock.elapsedRealtime();
         A1513IdBReadOnlyWitness.PendingSourceRead pending=
             STAGE_B_AUDIO.findA1562PendingSourceRead(source,identity.wrapper,
-                identity.track,identity.album,selectedReadDataSource,before[7],
-                identity.setterEpoch,ownerSetterId,now);
-        if(pending==null)return;
-        StageBAudioEvidence.A1562SourceReadProof signed=
-            STAGE_B_AUDIO.inspectA1562SignedCurrentSourceRead(
-                source,identity.wrapper,identity.track,identity.album,
-                selectedReadDataSource,identity.setterEpoch,ownerSetterId);
-        Object[] after=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
-        String resolution=A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
-            before,after,signed,selectedReadDataSource);
-        boolean exact="EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK".equals(resolution);
-        emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_A1513_LATE_PROOF",
-            "outcome="+safeDiagnosticToken(resolution)
-            +";idb_complete="+(exact?"YES":"NO")
-            +";stage_status="+safeDiagnosticToken(signed==null?"NO_STAGE":signed.status)
-            +";signed_track_status="+safeDiagnosticToken(signed==null?"UNKNOWN":signed.signedStatus)
-            +";idb_id="+(exact?publicTrackIdDiagnosticText(signed.id):"NONE")
-            +";source_token="+currentPeriodObjectToken(source)
-            +";read_ds_token="+currentPeriodObjectToken(selectedReadDataSource)
-            +";holder_token="+currentPeriodObjectToken(before[7])
-            +";current_period_token="+currentPeriodObjectToken(period)
-            +";setter_epoch="+identity.setterEpoch
-            +";first_read_at_ms="+pending.observedAtMs
-            +";first_read_evidence="+safeDiagnosticToken(pending.readEvidence)
-            +";proof_phase=LATE_CURRENT_RENDERER_READ"
-            +";proof_source=SIGNED_ORIGINAL_TRACK_AND_LIVE_OWNER_DATASOURCE");
-        if(exact) {
-            String joined=recordA1562SignedReadJoin(before,after,signed,identity,
-                selectedReadDataSource,"LATE_CURRENT_RENDERER_READ");
-            if("IDB_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined)
-                    ||"IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined)) {
-                STAGE_B_AUDIO.consumeA1562PendingSourceRead(pending);
-            } else {
-                STAGE_B_AUDIO.discardA1562PendingSourceRead(pending);
-                emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_A1512_REJECT",
-                    "reason="+safeDiagnosticToken(joined)
-                    +";proof_phase=LATE_CURRENT_RENDERER_READ"
-                    +";source_token="+currentPeriodObjectToken(source));
-            }
-        } else if(!"SOURCE_CREATOR_OR_SETTER_UNPROVEN".equals(signed.status)
-                &&!"INDEPENDENT_SIGNED_ORIGINAL_TRACK_ID_NOT_CONFIRMED".equals(signed.status)) {
-            STAGE_B_AUDIO.discardA1562PendingSourceRead(pending);
-        }
+                identity.track,identity.album,selectedReadDataSource,owner[7],
+                ((Long)owner[5]).longValue(),ownerSetterId,now);
+        emitA1562PendingReadLedgerDiagnostics();
+        if(pending!=null)
+            recheckA1562PendingSourceRead(pending,now,"CURRENT_RENDERER_CALLBACK");
     }
 
     private static void emitA1513IdBDiagnostic(String event,String fields) {
