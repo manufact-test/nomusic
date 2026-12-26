@@ -7,7 +7,7 @@
 **Current PUBLIC STABLE:** 100.31 / versionCode 24025659 — unchanged.  
 **Installed private HONOR 50 candidate:** 100.36 / versionCode 24025664.  
 **Expected next private candidate:** 100.37 / versionCode 24025665, only after confirming current main, ledger and every version guard.  
-**Latest diagnostic:** CELIKOM-A1-Diagnostics-1798280181402.txt; WINDOW_BUILD_VERSION=V24025664.
+**Latest diagnostic:** CELIKOM-A1-Diagnostics-1798280181402.txt; WINDOW_BUILD_VERSION=V24025664. When starting the next chat, attach this exact TXT together with the handoff message. If the attachment is missing, request only this file before changing code; do not ask the user to repeat the test.
 
 ## 1. Project and exact goal
 
