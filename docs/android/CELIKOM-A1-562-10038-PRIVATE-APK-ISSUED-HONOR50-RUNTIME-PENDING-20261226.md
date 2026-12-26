@@ -20,7 +20,7 @@
 - Repository: `manufact-test/nomusic`, branch `main`.
 - Product/source commit used by the build: `932e1396da0f8c0a3cf7d011d7e4bdcf29f2f601`.
 - A1-562 Creator→Flow source fix: `1fd19932a75be92a308365763a334d01d8888b8d`.
-- Main HEAD after subsequent CI-only version-guard corrections: `288e7f741e0233ff216cd8c7a8756f3931a51c08`. Those later commits changed only workflow environment/version guards, not the APK's product source.
+- Main HEAD at the end of the build/configuration phase (before later documentation-only commits): `288e7f741e0233ff216cd8c7a8756f3931a51c08`. The later documentation commits did not change the APK's product source. Always fetch the actual current `main` HEAD before any new work.
 - Owner-private build run: [51949667138](https://github.com/manufact-test/nomusic/actions/runs/51949667138) — **SUCCESS**, both validation and `build-and-deliver`.
 - Owner update-check / 100.38 prebuild run: [51949962113](https://github.com/manufact-test/nomusic/actions/runs/51949962113) — **SUCCESS**.
 - Actions artifact: `celikom-a1-497-24025666-update-center-owner-test-private.zip`, ID `17912294881`, 52,733,011 bytes, SHA-256 `906e9dc0a534c104bd2958093c4c7440cd31fff834cf39b69151086b05f50c2c`.
