@@ -1,8 +1,8 @@
 > **SUPERSEDED AS THE CURRENT NEXT STEP (26.12.2026).** This file records the 100.36 build and the pre-diagnostic test plan. The user has now supplied the 100.36 HONOR 50 diagnostic. Do not repeat the 100.36 install/test. The current analysis and executable task for private 100.37 are in CELIKOM-A1-562-10036-DIAGNOSTIC-ANALYSIS-AND-10037-PRIVATE-APK-TASK-20261226.md.
 
-# CELIKOM Android — A1-562 / 100.36 PRIVATE APK ISSUED; HONOR 50 RUNTIME PENDING
+# HISTORICAL — CELIKOM Android — A1-562 / 100.36 PRIVATE APK ISSUED; PRE-DIAGNOSTIC HANDOFF
 
-**26.12.2026. Считать этот документ актуальным первым.** A1-562 получил отдельный late-first-read retry для ID-B. Приватный APK собран, проверен и передан пользователю. Функциональный runtime-результат ещё не подтверждён: нужен новый TXT с HONOR 50.
+**ИСТОРИЧЕСКАЯ ЗАПИСЬ.** Этот документ фиксирует сборку 100.36 и план до получения HONOR 50 TXT. Диагностика уже получена; текущий разбор и новое ТЗ находятся в CELIKOM-A1-562-10036-DIAGNOSTIC-ANALYSIS-AND-10037-PRIVATE-APK-TASK-20261226.md.
 
 ## 1. Диагностика 100.35: установленная причина
 
