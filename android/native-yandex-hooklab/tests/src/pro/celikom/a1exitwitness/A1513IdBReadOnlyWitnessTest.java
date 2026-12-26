@@ -214,7 +214,7 @@ public final class A1513IdBReadOnlyWitnessTest {
   expiring.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
       epoch,null,"SRC_EXPIRES",3000L);
   v(expiring.findPendingSourceRead(source,wrapper,track,album,dataSource,holder,
-      epoch,"123456789",firstReadAt+A1513IdBReadOnlyWitness.PENDING_SOURCE_READ_MAX_AGE_MS+1L)==null,
+      epoch,"123456789",3000L+A1513IdBReadOnlyWitness.PENDING_SOURCE_READ_MAX_AGE_MS+1L)==null,
       "pending first-read evidence expires after its bounded age");
  }
  private static boolean contains(String[] events,String needle){
