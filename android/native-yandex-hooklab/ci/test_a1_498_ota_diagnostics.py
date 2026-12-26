@@ -1,3 +1,4 @@
+# A1-562: source-only verification checkpoint after the 90-second pending-read expiry test correction.
 #!/usr/bin/env python3
 """A1-498: diagnostic-only OTA recovery, never touches the audio path."""
 import json,re,subprocess,unittest
