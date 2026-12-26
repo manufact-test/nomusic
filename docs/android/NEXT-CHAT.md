@@ -1,6 +1,8 @@
 # АКТУАЛЬНО — 26.12.2026 / A1-563: decoder NO-GO; Android ID-B contribution status
 
-**Единственный текущий handoff:** [CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md](CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md). Следующий чат обязан прочитать его целиком. Также сохранить A1-562/100.38 как уже подтверждённый baseline; не запускать повторную диагностику первой песни.
+**Единственный текущий handoff:** [CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md](CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md). Следующий чат обязан прочитать его целиком. Также сохранить A1-562/100.38 как уже подтверждённый baseline; не запускать повторную диагностику первой песни.  
+**Итоговый main HEAD:** `a92cc03f5cee8938320ce0ff713a6e9549940731`.  
+**A1-563 source-only CI:** [run #51974685009 — PASS](https://github.com/manufact-test/nomusic/actions/runs/51974685009).
 
 ## Подтверждённое состояние 100.38 / A1-562
 
@@ -17,7 +19,7 @@
 2. **Android ID-B contribution status:** один shared server-backed источник в `NativeCelikomBackgroundPresence` подключён к WebPanel и notification shade. ID-B разрешается только по точному A1-512 same-read Source/DataSource join + A1-513 exact current MediaItem proof.
 3. Отображаются две независимые отметки: proposal `request_status` и audio `status`. Обе могут отображаться одновременно. UNKNOWN/stale ID-B — никаких отметок и никаких fallback ID.
 4. ID-B не меняет доступность кнопок. Существующие ID-A Java gates и ID-A audio status path сохранены; старый отдельный `suggest-presence` GET по publisherTrackId удалён, событие теперь обновляет общий ID-B источник.
-5. Добавлены JVM/Node/Python regression tests и source-only Gradle compile workflow. A1-392/A1-393 и новые A1-563 проверки исполняются; A1-485 исторический тест сохранён и syntax-checked, но не запускается из-за привязки к старому request-status gate. **Итоговый PASS/FAIL фиксировать только после завершения A1-563 GitHub Actions run.**
+5. Добавлены JVM/Node/Python regression tests и source-only Gradle compile workflow. A1-392/A1-393, Node/WebPanel, новые A1-563 проверки и JVM suites прошли. A1-485 исторический Python gate сохранён и syntax-checked; его старые request-status assertions не запускаются, соответствующие UI проверки обновлены в Node suite. **A1-563 GitHub Actions run #51974685009 — PASS.**
 6. **APK/release/versionCode не менялись.** Нет owner-private build, Stable, OTA, approval, Floki или publication.
 
 ## Следующая задача — пока НЕ начинать

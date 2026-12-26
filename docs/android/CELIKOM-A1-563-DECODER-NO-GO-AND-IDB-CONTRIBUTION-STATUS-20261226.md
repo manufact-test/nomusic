@@ -3,7 +3,9 @@
 **Дата:** 26.12.2026  
 **Репозиторий:** `manufact-test/nomusic`  
 **Ветка:** исключительно `main`  
-**HEAD перед A1-563:** `debb04be8e120d9eea25de9c7c9b06e9e7dd56cf` (перепроверить после коммита).  
+**HEAD перед A1-563:** `debb04be8e120d9eea25de9c7c9b06e9e7dd56cf`.  
+**Итоговый HEAD:** `a92cc03f5cee8938320ce0ff713a6e9549940731`.  
+**A1-563 GitHub Actions:** [run #51974685009 — PASS](https://github.com/manufact-test/nomusic/actions/runs/51974685009).  
 **Релизы:** не выполняются. APK не собирается, versionCode не меняется.
 
 ## Итог
@@ -101,7 +103,7 @@
 - `test_a1_485_golden_status_and_contribution_gates.py` сохранён без изменений и проходит Python syntax check. Его исполняемые assertions фиксируют исторический A1-485 request-status gate и scope allowlist, поэтому он не запускается как A1-563 regression; новый `test_a1_563_idb_contribution_status.py` проверяет сохранность ID-A gates и display-only ID-B.
 - Source-only Gradle compile использует только `:app:compileDebugJavaWithJavac`; APK/Bundle tasks не запускаются.
 
-**CI status:** проверить A1-563 GitHub Actions run после коммита. До фактического завершения run нельзя объявлять compile/JVM/static checks PASS.
+**CI status: PASS.** Source-only Gradle compile, ID-A/WebPanel/ID-B Python and Node regressions, JVM compilation and all JVM suites, protected-scope diff checks and A1-563 exact-ID-B static guard completed successfully in [run #51974685009](https://github.com/manufact-test/nomusic/actions/runs/51974685009). No APK/Bundle task was run.
 
 ## 5. Release boundary и следующая задача
 
