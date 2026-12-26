@@ -224,7 +224,7 @@ jobs:
         shell: bash
         env:
           CELIKOM_A1_EXPECTED_BRANCH: main
-          CELIKOM_A1_SOURCE_VERSION_CODE: '24025663'
+          CELIKOM_A1_SOURCE_VERSION_CODE: '24025664'
           CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
         run: |
           set -euo pipefail
