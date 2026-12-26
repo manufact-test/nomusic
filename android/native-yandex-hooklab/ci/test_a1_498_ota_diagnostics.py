@@ -339,7 +339,9 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025664',GATE)
         self.assertIn('candidate_versionCode":24025664',GATE)
         self.assertIn('24025664-update-center-owner-test',OWNER_WORKFLOW)
-        self.assertIn('Review deployments',OWNER_WORKFLOW)
+        self.assertIn('direct user download',OWNER_WORKFLOW)
+        self.assertIn('manual UPDATE_EXISTING installation',OWNER_WORKFLOW)
+        self.assertNotIn('Review deployments',OWNER_WORKFLOW)
         self.assertNotIn('24025640',UPDATER)
         self.assertIn('готово к\u00a0установке.',UPDATER)
 
