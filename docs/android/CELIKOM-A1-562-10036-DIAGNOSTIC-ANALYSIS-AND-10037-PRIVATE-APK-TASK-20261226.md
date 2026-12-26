@@ -1,6 +1,6 @@
 # CELIKOM Android — A1-562 / 100.36 HONOR 50 diagnostic analysis → private 100.37 APK task
 
-**CURRENT AUTHORITATIVE HANDOFF — 26.12.2026.** This document supersedes the earlier instruction to wait for the 100.36 diagnostic. The diagnostic has now been received and reviewed. The next chat must complete the bounded ID-B task below, run the required checks, build a private owner-signed APK and deliver the actual APK file directly to the user. Do not publish it.
+**CURRENT AUTHORITATIVE HANDOFF — 26.12.2026.** The A1-562 implementation, required source/Android checks and private owner-signed 100.37 build are complete. The actual APK has been delivered. The only remaining acceptance step is the new HONOR 50 runtime diagnostic after the user installs 100.37 over 100.36. Do not publish or promote this candidate. See the final build record in section 12 and the current handoff `CELIKOM-A1-562-10037-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md`.
 
 **Repository:** manufact-test/nomusic  
 **Branch:** main only  
@@ -264,3 +264,57 @@ The next chat is not finished when it has only explained the diagnosis or produc
 - updated NEXT-CHAT.md, this handoff, the APK version ledger and the private-vs-Stable release procedure with the exact build provenance and pending HONOR 50 runtime test.
 
 **Do not publish 100.37. Do not touch ID-A. Do not change the audio core. Do not make unrelated improvements. The deliverable is the private APK for the user's manual test.**
+
+
+## 12. Итог реализации и приватной сборки (26.12.2026)
+
+### Диагностический вывод
+
+- В диагностике 100.35 поздний подписанный Track ID стал доступен примерно через 10,606 ms после первого положительного чтения при совпадении исходного Source/Wrapper/Track/Album/DataSource/holder/epoch. Сохранённая передача не содержит надёжного имени конкретного callback-события; не приписывать ему выдуманное имя.
+- В 100.36 первая песня «Минутная слабость» имела правильное первое чтение Source/DataSource, но подписанный ID ещё отсутствовал. Pending сохранился и истёк, поскольку повторная проверка зависела от следующего точного renderer callback.
+- ID 75371594 относится к следующей песне «Плачь и смотри», а не к первой. Он не использовался и не должен использоваться для переноса ID между песнями.
+
+### Реализованное исправление
+
+- Добавлен ограниченный scheduler с интервалом 1 секунда, который повторно читает только исходный signed Track object до 90 секунд без необходимости нового renderer callback.
+- Pending остаётся ограниченным 16 записями, со слабыми ссылками и TTL 90 секунд.
+- До и после чтения проверяются Source, Wrapper, Track, Album, фактический DataSource, owner holder и setter epoch.
+- A1-512 join сохраняет ссылку на фактический DataSource и повторно сравнивает её при потреблении join. Несовпадающий DataSource не может использовать позднее подтверждение.
+- Добавлены reason-coded причины отказа/истечения pending: identity/source/owner/DataSource mismatch, TTL expiry, weak-reference loss, capacity eviction.
+- Источником ID не являются MediaSession snapshot, MediaItem, production FileInfo response или ID соседней песни.
+
+### Изменённая область и защита
+
+- ID-B witness/flow: `A1513IdBReadOnlyWitness.java`, `StageBAudioEvidence.java`, `ExitCallsiteWitness.java`.
+- Обновлены только связанные source/JVM проверки и A1-495 normalizer, чтобы он исключал из сравнения новые ID-B-only блоки, сохраняя проверку остального защищённого baseline.
+- Отдельная статическая проверка подтверждает, что A1-512 join сохраняет и сравнивает тот же DataSource при последующем использовании.
+- ID-A, GOLDEN 24025620, ExoPlayer/Media3, decoder/PCM/Cipher, original playback/queue, Stop/Start, «Моя волна», production FileInfo/API, UI/server logic, OTA, Windows, extension, website/Floki и A1-514 first-install infrastructure не изменялись.
+
+### Проверки и CI
+
+- Owner update/source check: run `51941991001` — SUCCESS; source contracts, A1-495, A1-513 и A1-530 прошли.
+- A1-511 Android compile/JVM/protected-scope check: run `51941513164` — SUCCESS.
+- Owner-private build workflow: run `51941991015` — SUCCESS; marker `[build-only-a1-497]`; source commit `482279db66740b63b6f79c2436c230be101b8754`.
+- Android module Gradle build, A1-480 GOLDEN integrity, A1-405 static/account gates, A1-477 signed helper+DEX provenance, final APK signature/package verification and artifact upload all завершились SUCCESS.
+- First-install authorization step was SKIPPED. Build mode: `UPDATE_EXISTING`.
+
+### Выданный приватный APK
+
+- Artifact: `celikom-a1-497-24025665-update-center-owner-test-private`; artifact ID `17909622501`.
+- APK: `CELIKOM-A1-497-24025665-UPDATE-CENTER-OWNER-CANDIDATE.apk`.
+- Package: `pro.celikom.yandex.nativeclonelab`.
+- CELIKOM version: 100.37; Android versionCode: `24025665`; upstream Yandex versionName: `2025.10.4 #120.1gpr`.
+- Size: `72,609,830` bytes.
+- APK SHA-256: `c83250e2774e8fd4498eff40a5e1fffe7371f4b04ba5291a7e1437bab405036e`.
+- Artifact ZIP SHA-256: `7bee4c656a3430511b77b683535a66761a0577ed09c34a41aa22cdfef349511d`.
+- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `apksigner verify` confirmed APK Signature Scheme v3 and exactly one signer.
+- `BUILD-PROVENANCE.json`: `install_mode=UPDATE_EXISTING`, `first_install_authorized=false`, `product_release=false`, `distribution_only=true`, `owner_signer_verified=true`.
+- All entries in `SHA256SUMS.txt` matched the locally extracted artifact. APK package, versionCode, signature, size and SHA were checked.
+
+### Что осталось
+
+- Runtime acceptance is intentionally pending. The artifact records `native_runtime_tested=false` and `audio_tested=false`; Redroid guest runtime was not run because of its APEX infrastructure failure.
+- Пользователь скачивает APK и устанавливает его поверх 100.36. Не удалять приложение и не очищать данные.
+- Запустить «Мою волну», оставить первую случайную песню примерно на 60 секунд, затем переключить 10–15 песен и прислать новую диагностику.
+- До анализа этой диагностики не объявлять ID-B окончательно исправленным.
+- Никаких Stable/OTA/Floki/approval/promotion/public release действий не выполнять.

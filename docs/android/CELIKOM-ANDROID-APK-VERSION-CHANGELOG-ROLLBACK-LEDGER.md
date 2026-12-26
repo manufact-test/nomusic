@@ -1,4 +1,29 @@
-## 26.12.2026 — A1-562: 100.36 HONOR 50 DIAGNOSTIC RECEIVED; FIRST-READ LATE PROOF STILL OPEN; NEXT PRIVATE 100.37
+## CURRENT STATUS — 26.12.2026: A1-562 100.37 PRIVATE OWNER-SIGNED APK ISSUED; HONOR 50 RUNTIME PENDING
+
+- **PUBLIC STABLE remains 100.31 / 24025659.** No public release, Stable promotion, OTA, approval or Floki operation was run for 100.37.
+- **PRIVATE candidate:** CELIKOM 100.37 / versionCode 24025665. Owner-signed APK built from `main`, source commit `482279db66740b63b6f79c2436c230be101b8754`, private workflow run `51941991015` SUCCESS, artifact ID `17909622501`.
+- **APK:** `CELIKOM-A1-497-24025665-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025665`; upstream Yandex versionName `2025.10.4 #120.1gpr`.
+- **APK size:** 72,609,830 bytes. **SHA-256:** `c83250e2774e8fd4498eff40a5e1fffe7371f4b04ba5291a7e1437bab405036e`.
+- **Owner signer SHA-256:** `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. APK Signature Scheme v3 verified, one signer. `owner_signer_verified=true`.
+- **Artifact ZIP SHA-256:** `7bee4c656a3430511b77b683535a66761a0577ed09c34a41aa22cdfef349511d`. All entries in `SHA256SUMS.txt` were verified locally against the extracted artifact.
+- **Install mode:** `UPDATE_EXISTING`; `first_install_authorized=false`; `product_release=false`; `distribution_only=true`. No first-install path, Stable, OTA or public promotion.
+- **CI:** owner update/source check `51941991001` SUCCESS; A1-511 Android compile/JVM/protected-scope run `51941513164` SUCCESS; private owner build run `51941991015` SUCCESS.
+- **Runtime status:** `native_runtime_tested=false`, `audio_tested=false`; Redroid guest runtime was not tested because of APEX infrastructure failure. This does not block delivery of the private APK, but ID-B is not runtime-accepted yet.
+- **Next:** user installs 100.37 over 100.36 without uninstalling or clearing data, runs «Мою волну» with the first random song playing about 60 seconds, switches 10–15 songs, and sends a new diagnostic. Review it before declaring ID-B fixed.
+
+## A1-562 100.37 implementation summary
+
+- Pending first-positive-read records remain bounded to 16 weak-reference entries with a 90-second TTL.
+- A one-second scheduled read-only wake-up rechecks the original signed Track object for up to 90 seconds without waiting for another renderer callback.
+- Before and after the read, the proof revalidates Source, Wrapper, Track, Album, actual DataSource, owner holder and setter epoch.
+- The A1-512 join stores the actual DataSource object and compares it again at consumption; a different DataSource cannot consume the late proof.
+- Reason-coded diagnostics cover expiry, eviction, weak-reference loss and identity/owner/DataSource refusal.
+- No MediaSession snapshot, MediaItem, production FileInfo response or neighboring-song ID is an authority.
+- ID-A, GOLDEN 24025620, audio core, playback, queue, production APIs, UI/server logic and all unrelated platforms remain untouched.
+
+---
+
+## HISTORICAL — 26.12.2026 — A1-562: 100.36 HONOR 50 DIAGNOSTIC RECEIVED; SUPERSEDED BY PRIVATE 100.37
 
 - **PUBLIC STABLE remains 100.31 / 24025659.** No public release, OTA, approval, promotion or Floki operation was run for 100.36.
 - **PRIVATE HONOR 50 build tested:** 100.36 / 24025664, UPDATE_EXISTING. Exact APK: 72,601,638 bytes; SHA-256 584c52c1334d0c3895215ee38c0445a240350ef677c7ff17e202d0ceb96ad20b; owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.

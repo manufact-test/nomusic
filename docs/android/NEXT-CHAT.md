@@ -1,17 +1,33 @@
-# АКТУАЛЬНО — A1-562 / 26.12.2026 / 100.36 DIAGNOSTIC REVIEW → PRIVATE 100.37 APK TASK
+# АКТУАЛЬНО — A1-562 / 26.12.2026 / 100.37 PRIVATE APK ISSUED — HONOR 50 RUNTIME PENDING
 
-**Единственный актуальный план:** [A1-562: разбор HONOR 50 100.36 и точное ТЗ на приватный APK 100.37](CELIKOM-A1-562-10036-DIAGNOSTIC-ANALYSIS-AND-10037-PRIVATE-APK-TASK-20261226.md). Следующий чат должен прочитать документ полностью и выполнить задачу до прямой передачи готового APK пользователю. Вместе с этим стартовым сообщением пользователь прикладывает CELIKOM-A1-Diagnostics-1798280181402.txt; не просить повторять тест.
+**Единственный актуальный handoff:** [CELIKOM-A1-562-10037-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md](CELIKOM-A1-562-10037-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md). Следующий чат сначала читает его полностью. Реализация и приватная сборка завершены; ожидается только пользовательская runtime-диагностика HONOR 50.
 
-- **PUBLIC STABLE:** 100.31 / 24025659 — не изменять.
-- **PRIVATE, установленная на HONOR 50:** 100.36 / 24025664. Диагностика получена: CELIKOM-A1-Diagnostics-1798280181402.txt, WINDOW_BUILD_VERSION=V24025664.
-- **Результат 100.36:** на первой песне «Минутная слабость» pending first-read был сохранён, но late proof не состоялся; pending в итоговой сводке не consumed и expired. ID 75371594 принадлежит следующей песне «Плачь и смотри», а не первой: snapshot MediaSession был устаревшим. Пять последующих песен имеют точные A1-562/A1-512 подтверждения.
-- **Текущая задача:** исправить только read-only ID-B late wake-up, чтобы появление точного signed original Track ID могло разбудить проверку без ожидания нового renderer callback, сохранив совпадение исходных Source/Wrapper/Track/Album/DataSource/holder/epoch. Нельзя использовать ID следующей песни, snapshot title или другой DataSource.
-- **Ожидаемый следующий private candidate:** 100.37 / 24025665 — только после проверки актуального main и всех version guards. Собрать owner-signed UPDATE_EXISTING APK, проверить package/version/signer/size/SHA, скачать точный Actions artifact, извлечь APK в /mnt/data и дать прямую ссылку в чате.
-- **Не публиковать:** никаких Stable/OTA/Floki/approval/promotion. Пользователь вручную устанавливает APK поверх 100.36 и присылает свежий TXT.
-- **Абсолютно не трогать:** ID-A, GOLDEN/audio core/Exo/Media3/decoder/PCM/Cipher, Start/Stop/My Wave, production FileInfo, UI/status/actions, OTA, backend, Windows, extension, website/Floki, signing keys, A1-514 first-install.
-- **Состояние кода:** 100.36 build source commit 9f20f9c14c29c4bf0eba6fc17e66247f7a9d8b01; main до этого documentation-only обновления был 10d3c89741867f0f405c4d6d916b5c62f96f0e33. Следующий чат обязан заново получить актуальный main HEAD.
-- **Правило завершения:** не заканчивать ответом с одним анализом или Actions URL. Нужен реально скачанный, независимо проверенный APK-файл и прямая ссылка пользователю. Runtime acceptance остаётся pending до нового HONOR 50 TXT.
+- **PUBLIC STABLE:** 100.31 / 24025659 — не изменён.
+- **PRIVATE HONOR 50 candidate:** CELIKOM 100.37 / versionCode 24025665. APK собран, owner-signed, проверен и выдан пользователю прямым файлом в предыдущем сообщении.
+- **APK:** `CELIKOM-A1-497-24025665-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; size 72,609,830 bytes; SHA-256 `c83250e2774e8fd4498eff40a5e1fffe7371f4b04ba5291a7e1437bab405036e`.
+- **Owner signer SHA-256:** `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. APK Signature Scheme v3 verified, one signer. Install mode `UPDATE_EXISTING`; fresh install authorization is false.
+- **Build:** owner-private workflow run `51941991015` SUCCESS; artifact `17909622501`; source commit `482279db66740b63b6f79c2436c230be101b8754`. Artifact ZIP SHA-256 `7bee4c656a3430511b77b683535a66761a0577ed09c34a41aa22cdfef349511d`.
+- **CI:** source/prebuild owner check `51941991001` SUCCESS; A1-511 Android compile/JVM/protected-scope run `51941513164` SUCCESS; private build run `51941991015` SUCCESS. A1-495, A1-513, A1-530, GOLDEN and protected ID-A/audio checks passed.
+- **Runtime is NOT yet accepted:** Redroid guest runtime was not tested because of its APEX infrastructure failure. The user must install on HONOR 50 and send the new diagnostic.
+- **Next user test:** install the APK over 100.36. Do not uninstall the app and do not clear its data. Start «Мою волну», let the first random song play for about 60 seconds, then switch 10–15 songs and send the diagnostic. Do not ask the user for ADB or GitHub actions.
+- **No public release:** no Stable, OTA, Floki, approval, promotion or public release operation. This is a private UPDATE_EXISTING candidate only.
 
+## A1-562 result and hard boundaries
+
+- Implemented a bounded one-second read-only wake-up that rechecks the original signed Track object for up to 90 seconds without waiting for a new renderer callback.
+- Pending remains capped at 16 weak-reference records with a 90-second TTL. Every proof checks Source, Wrapper, Track, Album, actual DataSource, owner holder and setter epoch before and after the read.
+- The A1-512 join now stores the actual DataSource object and compares it again when the join is consumed. A different DataSource cannot consume the late proof.
+- Added reason-coded diagnostics for pending expiry, eviction, lost weak references and identity/owner/DataSource refusal.
+- No MediaSession snapshot, MediaItem, production FileInfo response or neighboring-song ID is an authority for the late proof.
+- **ID-A, GOLDEN 24025620, ExoPlayer/Media3, decoder/PCM/Cipher, playback/queue, Stop/Start, «Моя волна», production APIs, UI/server logic, OTA/Windows/extension/site/Floki and A1-514 first-install infrastructure remain untouched.**
+
+## Diagnostic context
+
+- In 100.35, the successful late signed Track read appeared about 10.606 seconds after the first positive read with the same Source/Wrapper/Track/Album/DataSource/holder/epoch tuple. The retained handoff does not preserve a reliable callback name; do not invent one.
+- In 100.36, «Минутная слабость» had a correct first Source/DataSource read but no signed ID. Its pending record expired because the retry depended on another exact renderer callback.
+- ID 75371594 belongs to the next song «Плачь и смотри», not to «Минутная слабость». Never transfer it between songs or DataSources.
+
+**Current decision:** implementation and private APK preparation are complete. Do not declare ID-B runtime acceptance until the new HONOR 50 diagnostic is reviewed.
 ---
 
 # ИСТОРИЧЕСКАЯ ПЕРЕДАЧА — A1-562 / 100.34 → 100.35 (SUPERSEDED) HONOR 50 → A1-562 ID-B FUNCTIONAL PRIVATE 100.35
