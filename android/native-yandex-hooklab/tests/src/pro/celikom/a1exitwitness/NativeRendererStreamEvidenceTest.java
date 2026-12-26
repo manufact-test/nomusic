@@ -1895,7 +1895,9 @@ public final class NativeRendererStreamEvidenceTest {
                 finally {stage.exitNativeTcaCreatorTrackScope();}
             } finally {stage.exitNativeTcaCreatorOwner();}
         }
-        check(stage.classifyNativeTrackAlbumForWrapper(wrapper)==20,
+        int nav48Status=stage.classifyNativeTrackAlbumForWrapper(wrapper);
+        System.out.println("NAV48_DEBUG_CLASSIFIER_STATUS="+nav48Status);
+        check(nav48Status==20,
             "NAV48_SAME_CREATOR_TRACK_ALBUM_AT_FLOW_BIRTH_SURVIVES_LINK_EVICTION");
         Object[] pair=stage.exactOriginalTrackAlbumForWrapper(wrapper);
         check(pair!=null && pair[0]==track && pair[1]==album,
