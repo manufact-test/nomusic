@@ -1,10 +1,10 @@
 > **SUPERSEDED — HISTORICAL ONLY (26.12.2026).** This file records the earlier 100.34 → 100.35 task. That stage has been completed and replaced by the 100.36 HONOR 50 diagnostic review. Do not execute this document as the current task. Read CELIKOM-A1-562-10036-DIAGNOSTIC-ANALYSIS-AND-10037-PRIVATE-APK-TASK-20261226.md instead.
 
-# CELIKOM Android — A1-562: authoritative handoff / точное ТЗ ID-B first-read → PRIVATE APK
+# HISTORICAL — CELIKOM Android — A1-562: 100.34 → 100.35 ID-B first-read handoff
 
-**Дата:** 2026-12-26. **Статус:** готовое ТЗ для СЛЕДУЮЩЕГО чата. **Не выполнено:** функциональное исправление первого трека. **Выполнено:** read-only диагностика 100.34 на HONOR 50.  
+**Дата:** 2026-12-26. **Статус:** ИСТОРИЧЕСКОЕ ТЗ, ЗАМЕНЕНО разбором диагностики 100.36. Этот документ описывает только прежний этап 100.34 → 100.35.  
 **Репозиторий:** `manufact-test/nomusic`; только `main`. **Зафиксированный HEAD исходников 100.34:** `94a0450a2668b39a00b956640d84ba534551c9db`; перед любыми изменениями перечитать АКТУАЛЬНЫЙ main HEAD.  
-**Никаких изменений кода/новых APK в рамках именно этого documentation handoff.** Эта инструкция заменяет верхний блок `docs/android/NEXT-CHAT.md` A1-559 и все старые указания ждать 100.32/100.33/100.34, использовать protected Stable approval или «искать Багаж».
+Это описание завершённого этапа. Текущее задание и актуальный порядок выдачи APK находятся в CELIKOM-A1-562-10036-DIAGNOSTIC-ANALYSIS-AND-10037-PRIVATE-APK-TASK-20261226.md.
 
 ## 0. Что это за проект и что делаем
 
