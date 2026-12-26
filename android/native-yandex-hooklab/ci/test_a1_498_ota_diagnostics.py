@@ -328,7 +328,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
 
     def test_a1_560_private_candidate_version_is_monotonic(self):
         self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025664'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025662',OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025663',OWNER_WORKFLOW)
         self.assertIn('A1-562',OWNER_WORKFLOW)
         self.assertIn('100.36',OWNER_WORKFLOW)
         self.assertIn('24025659',BUILDER)  # public 100.31 remains the previous Stable
