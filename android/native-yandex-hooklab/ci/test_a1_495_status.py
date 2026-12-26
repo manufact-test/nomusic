@@ -233,7 +233,9 @@ label="TCA constructor candidate call")
                             identity.wrapper,source));
                 retryA1562PendingReadForCurrentRendererSource(
                     period,source,identity,lateReadDataSource);
-""",label="A1-562 late pending-read retry")
+                // Publish the current-period join after any exact late A1-562
+                // proof so the same renderer read can consume the new ID-B join.
+""",label="A1-562 late pending-read retry and report order")
 
     text=replace_once(text,
 """            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe((period,source,selectedMediaItem) -> {
