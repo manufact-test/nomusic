@@ -133,10 +133,10 @@ jobs:
           grep -Fq "AVAILABLE = true" "$target"
           echo A1_557_SIGNED_TRACK_FIELD_TARGET_GENERATED_FOR_JVM_COMPILE
 
-      - name: Rehearse exact main 100.35 prebuild gate (no APK)
+      - name: Rehearse exact main 100.36 prebuild gate (no APK)
         env:
           CELIKOM_A1_EXPECTED_BRANCH: main
-          CELIKOM_A1_SOURCE_VERSION_CODE: '24025663'
+          CELIKOM_A1_SOURCE_VERSION_CODE: '24025664'
           CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
         run: python3 android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py
       - name: Run source contracts and JVM regressions (no APK)
