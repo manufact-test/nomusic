@@ -1,6 +1,6 @@
 # Track contribution state — API contract v2
 
-29 November 2026. Used by extension 0.4.100; Android/Windows code is unchanged.
+29 November 2026 original API v2 contract; updated client-status note on 26 December 2026. Extension 0.4.100 uses this API. Android A1-563 has prepared, **unreleased** source-only display integration by exact proven ID-B; Windows code is unchanged. No server/API/DB contract change in A1-563/A1-564.
 
 `GET /api/v1/tracks/version-status?service=yandex&track_id=ID` and the existing
 `upload-status` alias return the same global state. Authentication requirements

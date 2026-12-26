@@ -228,6 +228,15 @@ def main():
         ".github/workflows/android-a1-511-current-period-track-id-jvm.yml",
         "docs/android/NEXT-CHAT.md",
         "docs/android/CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md",
+        # A1-564 additive offline-only forensic probe. Fixed allowlist, not audio source.
+        ".github/workflows/android-a1-564-decoder-gap-probe.yml",
+        "android/native-yandex-hooklab/ci/a1_564_decoder_gap_probe.py",
+        "android/native-yandex-hooklab/ci/test_a1_564_decoder_gap_probe.py",
+        "docs/android/CELIKOM-A1-564-DECODER-BOUNDARY-TXT-PROBE-20261226.md",
+        # A1-565 docs-only handoff/release hold; existing API contract is unchanged.
+        "docs/android/CELIKOM-A1-565-IDB-UI-FORENSIC-READY-ADMIN-BRIEFING-WAIT-20261226.md",
+        "docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md",
+        "docs/api/TRACK-CONTRIBUTION-STATE.md",
     }
     unexpected = sorted(set(changed) - allowed)
     assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"

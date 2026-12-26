@@ -1,3 +1,13 @@
+## CURRENT HANDOFF — 26.12.2026 / A1-565: NO NEW APK, HOLD RELEASE UNTIL ADMIN INTEGRATION
+
+- **Public Stable Android:** 100.31 / 24025659. **Private HONOR 50:** 100.38 / 24025666. No new APK, versionCode, signed build, Stable, OTA, Floki, release or production update after 100.38.
+- **A1-563 source prepared:** shared Android informational contribution statuses by exact A1-512/A1-513 proof-backed ID-B for WebPanel/form/notification, preserving ID-A action gates. [Source-only CI 51974685009 — PASS](https://github.com/manufact-test/nomusic/actions/runs/51974685009); no post-change phone acceptance.
+- **A1-564 source prepared:** offline pre-existing TXT forensic correlation test; [CI 51977092683 — PASS](https://github.com/manufact-test/nomusic/actions/runs/51977092683). No runtime decoder hook; decoder/output remain UNPROVEN.
+- [A1-563 repeat run 51977092600](https://github.com/manufact-test/nomusic/actions/runs/51977092600) did compile/tests, but historical Python path allowlist rejected four additive A1-564 files. Scope-only false failure; not audio or ID-B code failure. CI allowlist maintenance is restricted to those approved paths plus handoff documentation.
+- **Owner instruction:** hold both changes in `main`; next chat reads [A1-565 handoff](CELIKOM-A1-565-IDB-UI-FORENSIC-READY-ADMIN-BRIEFING-WAIT-20261226.md), then waits for owner to explain admin integration/short wrong Track ID/Yandex link before doing anything. Only after admin work and explicit authorization plan one combined test APK and verification. Public Stable/OTA separately authorized.
+
+---
+
 ## CURRENT STATUS — 26.12.2026: A1-562 100.38 HONOR 50 FIRST-SONG ID-B PASS; DECODER FORENSIC SEPARATE
 
 - **PUBLIC STABLE remains 100.31 / 24025659.** No Stable promotion, public release, OTA, approval, Floki or public catalogue publication was run for 100.38.

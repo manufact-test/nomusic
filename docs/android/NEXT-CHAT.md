@@ -1,3 +1,18 @@
+# АКТУАЛЬНО — 26.12.2026 / A1-565: ДВЕ ПРАВКИ ГОТОВЫ, РЕЛИЗ ОТЛОЖЕН, ЖДЁМ ТЗ ПО АДМИНКЕ
+
+**ЕДИНСТВЕННЫЙ ТЕКУЩИЙ HANDOFF:** [CELIKOM-A1-565-IDB-UI-FORENSIC-READY-ADMIN-BRIEFING-WAIT-20261226.md](CELIKOM-A1-565-IDB-UI-FORENSIC-READY-ADMIN-BRIEFING-WAIT-20261226.md). Полностью прочитать его, A1-563, A1-564, A1-562 и `docs/api/TRACK-CONTRIBUTION-STATE.md`, затем **ОСТАНОВИТЬСЯ И ЖДАТЬ** объяснений владельца. Старые разделы ниже — исторические, а не новые поручения.
+
+- **`main` source HEAD перед этим handoff:** `4cb49b2a26c64bdf56aa0ffe57a1030d7409e6fe`; перепроверить актуальный HEAD после docs-коммита.
+- **A1-563:** общие server-backed display-only статусы предложений и версий по строго доказанному **ID-B** в Android WebPanel/формы/notification. Не изменять доступность действий и ID-A gates. Source-only CI [51974685009 — PASS](https://github.com/manufact-test/nomusic/actions/runs/51974685009). Реальный Android после правок не проверялся.
+- **A1-564:** offline анализатор уже существующих диагностических TXT и 6 тестов; [51977092683 — PASS](https://github.com/manufact-test/nomusic/actions/runs/51977092683). Новый decoder/runtime observer не добавлен. Source → Decoder → Audio Output **UNPROVEN**, не означает сбой звука.
+- **CI заметка:** повторный A1-563 run [51977092600](https://github.com/manufact-test/nomusic/actions/runs/51977092600) выполнил Java compile и тесты, но не принял новые A1-564 пути по историческому whitelist; это scope-only false failure, не продуктовый дефект. Исключения для известных A1-564 файлов учтены в документационной передаче/CI housekeeping.
+- **Состояние версий:** public Stable 100.31 / `24025659`; частная HONOR 50 100.38 / `24025666` остаётся последней. Первая песня ID-B 100.38 PASS в прежней диагностике. Нового APK, versionCode, OTA, Floki или публикации после A1-563/A1-564 **НЕТ**.
+- **Следующий этап — беседа с владельцем про админку:** неправильный короткий Track ID и ссылка Яндекс Музыки в admin request card. **Не начинать реализацию, даже исследование с правками, до рассказа и отдельного задания.** После окончания админки пользователь хочет проверить все правки **одним согласованным циклом**, а не выпускать их по отдельности.
+- **НЕ ТРОГАТЬ:** весь ID-A (детекция/кнопки/разрешения), GOLDEN/audio/decoder/PCM/DataSource/FileInfo, Start/Stop/My Wave, аккаунты/права, backend/API/DB/admin до ТЗ, first-install, OTA, signing, Floki, Windows, extension, сайт. Только `main`, без создания веток, force push и самовольных сборок.
+- **Режим следующего чата:** ознакомиться → кратко подтвердить понимание → **ждать пользователя**.
+
+---
+
 # АКТУАЛЬНО — 26.12.2026 / A1-564: offline decoder boundary gap test
 
 **Текущий диагностический документ:** [CELIKOM-A1-564-DECODER-BOUNDARY-TXT-PROBE-20261226.md](CELIKOM-A1-564-DECODER-BOUNDARY-TXT-PROBE-20261226.md). Прочитать вместе с handoff A1-563 ниже.
