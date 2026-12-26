@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A1-496 fail-closed scoped prebuild gate against OWNER GO 24025620 source."""
 from pathlib import Path
-import os,subprocess,sys,json,datetime as dt
+import os,subprocess,sys,json,datetime as dt,ast
 ROOT=Path(__file__).resolve().parents[3]
 BASE="912db04859785b414d94b40e32ced8d468d28e3a"
 BRANCH="main"
@@ -114,7 +114,10 @@ def main():
         path=J+name
         if git("rev-parse","HEAD:"+path)!=git("rev-parse",idb_approved+":"+path):
             raise SystemExit("A1_567_PROTECTED_IDB_SOURCE_DRIFT: "+path)
-    builder=(ROOT/"android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text()
+    builder_path=ROOT/"android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py"
+    builder=builder_path.read_text()
+    # Fail before the expensive build if the next private version guard is not valid Python.
+    ast.parse(builder,filename=str(builder_path))
     assert '(A1_496_BRANCH, 24025621),' in builder
     assert '(A1_496_BRANCH, 24025622),' in builder
     assert '(A1_496_BRANCH, 24025623),' in builder
