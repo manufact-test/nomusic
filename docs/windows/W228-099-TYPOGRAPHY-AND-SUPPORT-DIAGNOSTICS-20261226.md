@@ -76,3 +76,19 @@ duplicate dispatch or hand out a different/manual installer. After owner approva
 observe SAME publication until public HTTPS/full EXE/signature success, then ordinary
 in-app.98->.99. Website labels follow the accepted feed. Actual owner installation,
 visual check and a real user support ticket remain to be confirmed after release.
+
+## Existing protected review reached
+
+Dispatcher51938488207 SUCCESS from117440fa70ca41643a855458483c8fea2da081c8.
+Actual publication51938543924 is WAITING. Pending-deployments API confirms
+windows-stable-production and the owner's existing approval action.
+Review URL: https://github.com/manufact-test/nomusic/actions/runs/51938543924
+Exact owner51937747388/source dee071b339f2ca6479c4d84032784a7ae32fe853 reused.
+Do not rebuild, duplicate dispatch or approve on the owner's behalf. After owner
+clicks Approve and deploy, observe THIS SAME run until public HTTPS/full EXE
+checks pass and independently verify.99/46/exact5aa55e08... package. Until then
+public Windows remains.98; backend schema2 is already live and legacy-safe.
+Owner visual/real support-ticket acceptance is not yet claimed. Typography must
+be checked AFTER installing.99: the download screen in an installed.98 is still
+painted by the older executable. Both requested pending items are implemented;
+no additional product wording or audio/authorization/updater change.
