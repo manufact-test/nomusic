@@ -4272,8 +4272,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                         +";data_source_token="+currentPeriodObjectToken(idbRead[1])
                         +";setter_epoch="+(identity==null?-1L:identity.setterEpoch));
                 }
-                emitCurrentPeriodSourceTrackIdJoin(
-                    period,source,identity,relation,selectedMediaItem);
                 // A1-562 retry is woken by this exact live renderer read. Its proof
                 // must match the earlier positive DataSource.read by object identity;
                 // selectedMediaItem is deliberately not passed into the proof.
@@ -4283,6 +4281,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                             identity.wrapper,source));
                 retryA1562PendingReadForCurrentRendererSource(
                     period,source,identity,lateReadDataSource);
+                // Publish the current-period join after any exact late A1-562
+                // proof so the same renderer read can consume the new ID-B join.
+                emitCurrentPeriodSourceTrackIdJoin(
+                    period,source,identity,relation,selectedMediaItem);
             });
         installMediaItemSessionProducerWitness(loader);
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
