@@ -191,12 +191,8 @@ public sealed partial class MainWindow
 
     private int CompactUpdateStatusHeight(int width)
     {
-        var measured = TextRenderer.MeasureText(
-            _compactUpdateStatus.Text,
-            _compactUpdateStatus.Font,
-            new Size(Math.Max(110, width), 1000),
-            TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
-        return Math.Max(measured.Height + 4, 22);
+        return Math.Max(22, _compactUpdateStatus.GetPreferredSize(
+            new Size(Math.Max(110, width), 0)).Height + 4);
     }
 
     private int CompactCelikomUpdateBodyHeight()
@@ -213,9 +209,7 @@ public sealed partial class MainWindow
     private int CompactYandexUpdateBodyHeight()
     {
         var width = Math.Max(110, _compactScroll.ClientSize.Width - 60);
-        var measured = TextRenderer.MeasureText(_compactYandexUpdateStatus.Text,
-            _compactYandexUpdateStatus.Font, new Size(width, 500),
-            TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+        var measured = _compactYandexUpdateStatus.GetPreferredSize(new Size(width, 0));
         return measured.Height + 20 + (CurrentYandexUpdateView().Stage > 0 ? 20 : 0);
     }
 

@@ -983,6 +983,11 @@ public sealed partial class MainWindow
                     54 + CompactUpdateBodyHeight() : 35, 8, true),
                 (_staffPanel, 29, 8, _diagnosticsAllowed)
             };
+            var textWidth = Math.Max(190, _compactScroll.ClientSize.Width - 36);
+            rows = rows.Select(row => (row.item,
+                height: row.item is Label label ? Math.Max(row.height,
+                    label.GetPreferredSize(new Size(textWidth, 0)).Height) : row.height,
+                row.gap, row.visible)).ToArray();
             var contentHeight = 18 + rows.Where(r => r.visible).Sum(r => r.height + r.gap) + 20;
             _compactScrollMax = Math.Max(0, contentHeight - _compactScroll.ClientSize.Height);
             _compactScrollTop = Math.Clamp(_compactScrollTop, 0, _compactScrollMax);

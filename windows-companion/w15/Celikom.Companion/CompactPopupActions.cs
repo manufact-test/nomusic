@@ -792,7 +792,12 @@ public sealed partial class MainWindow
             await _api.SendSupportSubmissionAsync(request);
             DiagnosticLog.Record("SUPPORT_SENT");
             _compactSupportRequests.Complete(request);
-            _compactSupportText.Clear();
+            var current = _api.Settings;
+            var currentSong = _compactSupportKind.SelectedIndex == 1;
+            var currentCategory = currentSong ? categories[Math.Clamp(_compactSupportCategory.SelectedIndex, 0, categories.Length - 1)] : "";
+            if (current.Origin + "|" + current.InstallationId + "|" + current.Email == binding &&
+                _compactSupportText.Text.Trim() == message && currentSong == song && currentCategory == category)
+                _compactSupportText.Clear();
             _compactSupportMessage.Text = "Сообщение отправлено.";
         }
         catch (Exception ex)
