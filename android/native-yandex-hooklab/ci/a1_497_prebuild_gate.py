@@ -22,6 +22,11 @@ ALLOWED={
     J+"NativeCurrentSong.java",
     J+"NativeYandexTrackLink.java",
     J+"NativeCelikomNotification.java",
+    # A1-563/A1-566: audited account-scoped strict current ID-B
+    # administrative display and request binding; never ID-A or audio.
+    J+"NativeCelikomBackgroundPresence.java",
+    J+"NativeIdBCurrentSongIdentity.java",
+    J+"NativeTrackContributionPresence.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java",
@@ -38,6 +43,11 @@ ALLOWED={
     "android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py",
     "android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py",
     "android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py",
+    "android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py",
+    "android/native-yandex-hooklab/ci/a1_564_decoder_gap_probe.py",
+    "android/native-yandex-hooklab/ci/test_a1_564_decoder_gap_probe.py",
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java",
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java",
     "android/native-yandex-hooklab/ci/test_a1_495_status.py",
     "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts",
     "android/native-yandex-hooklab/ci/a1_496_update_install_manifest.py",
@@ -56,10 +66,10 @@ ALLOWED={
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
 def main():
-    # A1-562: exact same-read derived-child ID-B resolution fix; next UPDATE_EXISTING candidate 100.38 / versionCode 24025666 after public 100.31 / 24025659.
+    # A1-562: exact same-read derived-child ID-B resolution fix; next UPDATE_EXISTING candidate 100.39 / versionCode 24025667 after public 100.31 / 24025659.
     if os.getenv("CELIKOM_A1_EXPECTED_BRANCH",os.getenv("GITHUB_REF_NAME",""))!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
-    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025666":
+    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025667":
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
     if os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED","")!="1":
         raise SystemExit("A1_496_INSTALL_PERMISSION_DISABLED")
@@ -91,10 +101,19 @@ def main():
     if not {J+"NativeOwnerUpdateCenter.java",J+"NativeCelikomWebPanel.java"}<=touched:
         raise SystemExit("A1_496_UPDATE_CLIENT_MISSING")
     for name in ("NativeModeAudioCacheKeyScope.java",
-                 "CelikoFileInfoResponsePatcher.java","NativeCelikomBackgroundPresence.java"):
+                 "CelikoFileInfoResponsePatcher.java"):
         path=J+name
         if git("rev-parse","HEAD:"+path)!=git("rev-parse",BASE+":"+path):
-            raise SystemExit("A1_496_AUDIO_OR_STATUS_BASE_DRIFT: "+path)
+            raise SystemExit("A1_496_AUDIO_BASE_DRIFT: "+path)
+    # A1-563/A1-566 approved source-only by CI 52000554539.
+    # Pin complete Java blobs; unexpected future edits fail the release.
+    idb_approved="44a77f29b49dcd7e38be99b012387c664cf96844"
+    for name in ("NativeCelikomBackgroundPresence.java",
+                 "NativeIdBCurrentSongIdentity.java",
+                 "NativeTrackContributionPresence.java"):
+        path=J+name
+        if git("rev-parse","HEAD:"+path)!=git("rev-parse",idb_approved+":"+path):
+            raise SystemExit("A1_567_PROTECTED_IDB_SOURCE_DRIFT: "+path)
     builder=(ROOT/"android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text()
     assert '(A1_496_BRANCH, 24025621),' in builder
     assert '(A1_496_BRANCH, 24025622),' in builder
@@ -123,8 +142,10 @@ def main():
     assert '(A1_502_MAIN_BRANCH, 24025658),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025659),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025666),' in builder
+    assert '(A1_502_MAIN_BRANCH, 24025667),' in builder
     version_guard = next((line for line in builder.splitlines() if 'int(VERSION) in (' in line), '')
     assert '24025666' in version_guard
+    assert '24025667' in version_guard
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()
     assert "implementation(files(apksignerJar))" in app_gradle
@@ -143,7 +164,7 @@ def main():
         proof={"schema":1,"status":"PASS","source":git("rev-parse","HEAD"),
                "owner_accepted_source":BASE,
                "accepted_source_versionCode":24025620,
-               "candidate_versionCode":24025666,
+               "candidate_versionCode":24025667,
                "changed_android_paths":sorted(touched),
                "audit_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
         (folder/"A1-497-EXACT-SCOPE-PROOF.json").write_text(
