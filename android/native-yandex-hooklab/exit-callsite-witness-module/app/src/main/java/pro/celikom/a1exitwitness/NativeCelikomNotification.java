@@ -38,6 +38,8 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     private final NativeCurrentSong songState;
     private final Supplier<NativeOwnerControlPlane> ownerSupplier;
     private final NativeWindowSongPresence catalogue;
+    private NativeCelikomBackgroundPresence background;
+    private final Runnable contributionListener;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final NotificationManager manager;
     private final Icon smallIcon;
@@ -94,6 +96,10 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         manager=targetContext==null?null
             :(NotificationManager)targetContext.getSystemService(Context.NOTIFICATION_SERVICE);
         smallIcon=makeSmallIcon();
+        contributionListener=()->main.post(()->{
+            if(!closed)update(songState==null?null:songState.state());
+        });
+        ensureContributionBackground();
         if(songState!=null)songState.addObserver(this);
     }
 
@@ -128,6 +134,19 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         main.post(()->update(songState==null?null:songState.state()));
     }
 
+    private void ensureContributionBackground() {
+        if(targetContext==null||songState==null)return;
+        NativeOwnerControlPlane owner=currentOwner();
+        if(owner==null)return;
+        NativeCelikomBackgroundPresence next=
+            NativeCelikomBackgroundPresence.ensure(targetContext,owner,songState);
+        if(next!=background) {
+            if(background!=null)background.removeListener(contributionListener);
+            background=next;
+            if(background!=null)background.addListener(contributionListener);
+        }
+    }
+
     private NativeOwnerControlPlane currentOwner() {
         try {return ownerSupplier==null?null:ownerSupplier.get();}
         catch(RuntimeException unavailable) {return null;}
@@ -148,6 +167,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         if(closed||targetContext==null||manager==null||songState==null)return;
         state=songState.state();
         if(state==null)return;
+        ensureContributionBackground();
         // Keep the exact selected Yandex song visible even when CELIKOM is
         // disabled, so the owner can distinguish "Отключено" from "Пауза".
         // Yandex's own player notification stays under Yandex's control.
@@ -180,7 +200,11 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         ensureChannel();
 
         String content=state.song==null?"Текущая песня не определена":state.song.display();
-        // One song line; the OS controls notification font colors.
+        NativeTrackContributionPresence.View contributionView=
+            background==null?null:background.contributionViewFor(state);
+        String contributionLabel=contributionView==null?""
+            :contributionView.notificationLabel();
+        // Contribution state is separate from the playback/connection line.
         String header="Яндекс Музыка • CELIKOM";
 
         Notification.Builder builder=Build.VERSION.SDK_INT>=26
@@ -189,6 +213,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         builder.setSmallIcon(smallIcon)
             .setContentTitle(header)
             .setContentText(content)
+            .setContentInfo(contributionLabel.isEmpty()?null:contributionLabel)
             .setSubText(state.connectionLabel())
             .setContentIntent(activityIntent("open",state.song,REQUEST_OPEN))
             .setOnlyAlertOnce(true)
@@ -284,6 +309,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
 
     void close() {
         closed=true;
+        if(background!=null)background.removeListener(contributionListener);
         catalogue.close();
         if(songState!=null)songState.removeObserver(this);
         if(manager!=null)try {manager.cancel(NOTIFICATION_ID);}catch(Throwable ignored) {}

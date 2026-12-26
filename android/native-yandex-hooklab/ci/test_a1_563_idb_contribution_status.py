@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""A1-563 guards exact ID-B status binding and unchanged ID-A action gates."""
+
+from pathlib import Path
+import json
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[3]
+WEB = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java"
+EXIT = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java"
+IDENTITY = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentity.java"
+PRESENCE = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackContributionPresence.java"
+BACKGROUND = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
+NOTIFICATION = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java"
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def show(revision, path):
+    return subprocess.check_output(
+        ["git", "show", f"{revision}:{path}"], cwd=ROOT, text=True
+    )
+
+
+def between(source, start, end):
+    first = source.index(start)
+    last = source.index(end, first + len(start))
+    return source[first:last]
+
+
+def embedded_java_string(source, name):
+    match = re.search(
+        rf'private static final String {name} = ("(?:\\.|[^"\\])*");',
+        source,
+        re.S,
+    )
+    assert match, f"{name} Java string literal not found"
+    return json.loads(match.group(1))
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: test_a1_563_idb_contribution_status.py <protected-baseline-commit>")
+    baseline = sys.argv[1]
+    current_web = read(WEB)
+    baseline_web = show(baseline, WEB)
+
+    # Existing Java ID-A identity/action-gate methods remain byte-identical.
+    for start, end in [
+        ("private String publisherForAction(NativeCurrentSong.Snapshot pinned) {",
+         "private boolean matchesPublisherForAction("),
+        ("private boolean matchesPublisherForAction(NativeCurrentSong.Snapshot pinned,",
+         "private void publishSongState("),
+        ("private boolean canSuggestWindow(NativeCurrentSong.State state,String status,",
+         "private boolean canSuggestWindow(NativeCurrentSong.Snapshot pinned)"),
+        ("private boolean canSuggestWindow(NativeCurrentSong.Snapshot pinned)",
+         "private boolean canUploadWindow("),
+        ("private boolean canUploadWindow(NativeCurrentSong.Snapshot pinned)",
+         "private void snapshot()"),
+    ]:
+        assert between(current_web, start, end) == between(baseline_web, start, end), (
+            f"ID-A Java gate changed: {start}"
+        )
+
+    current_js = embedded_java_string(current_web, "NATIVE_JS")
+    assert "suggestionRequestState" not in current_js
+    assert 'send("suggest-presence")' in current_js
+    assert 'const canSuggest=!refreshing&&effectiveStatus==="none"&&!!currentSongState.canSuggest&&allowedSigned;' in current_js
+    assert 'const canUpload=!refreshing&&effectiveStatus==="none"&&!!currentSongState.canUpload&&allowedSigned;' in current_js
+    assert 'const approved=effectiveStatus==="approved";' in current_js
+    gate_block = between(
+        current_js,
+        'const canSuggest=!refreshing&&effectiveStatus==="none"',
+        'const track=q("[data-track]")'
+    )
+    assert "contribution" not in gate_block, "ID-B must not influence CTA availability"
+    assert 'submit.disabled=!canSuggest||suggestionSubmitting;' in current_js
+    assert 'currentSongState.versionStatus!=="none"||!currentSongState.canSuggest' in current_js
+
+    # The old WebPanel request-status GET used publisherTrackId/ID-A. It is
+    # replaced by a refresh of the shared exact-ID-B source.
+    assert 'tracks/version-status?service=yandex&track_id="+publisherId' not in current_web
+    assert 'case "suggest-presence":\n                background.refreshContributionStatus();' in current_web
+    assert 'case "upload-config":\n                background.refreshContributionStatus();' in current_web
+    assert '"contribution",contributionPayload' in current_web
+    assert "background.contributionViewFor(state)" in current_web
+
+    # Only the display block reads contribution fields. It is revision/epoch
+    # fenced and writes badge text/visibility, never action disabled/hidden.
+    render = between(
+        current_js,
+        "function renderCurrentSong(data) {",
+        "\nfunction accountView(screen) {"
+    )
+    badge_block = between(
+        render,
+        "const contribution=currentSongState.contribution||{};",
+        'if(data&&typeof data.modeEnabled==="boolean"){'
+    ) if 'if(data&&typeof data.modeEnabled==="boolean"){' in render else ""
+    assert "contribution.available===true" in render
+    assert "contribution.revision" in render and "contribution.ownerEpoch" in render
+    assert 'text("[data-contribution-suggest]"' in render
+    assert 'text("[data-contribution-upload]"' in render
+    assert 'text("[data-contribution-suggest-button]"' in render
+    assert 'text("[data-contribution-upload-button]"' in render
+    assert "contribution.canSuggest" not in render
+    assert "contribution.canUpload" not in render
+    assert "can_suggest" not in render and "can_upload" not in render
+
+    html = embedded_java_string(current_web, "ORIGINAL_HTML")
+    for marker in [
+        "data-contribution-suggest",
+        "data-contribution-upload",
+        "data-contribution-suggest-button",
+        "data-contribution-upload-button",
+    ]:
+        assert marker in html, f"missing WebPanel badge slot: {marker}"
+
+    # The current ID-B is the intersection of A1-512 signed same-read
+    # Source/DataSource evidence and the exact A1-513 selected MediaItem.
+    exit_source = read(EXIT)
+    capture = between(
+        exit_source,
+        "static NativeIdBCurrentSongIdentity.Proof captureCurrentIdBContributionProof(",
+        "static boolean isCurrentIdBContributionProof("
+    )
+    capture_code = re.sub(r"/\*.*?\*/|//[^\n]*", "", capture, flags=re.S)
+    assert "findA1562SignedReadJoin(owner, identity, dataSource)" in capture_code
+    assert "currentExactSourceMediaItemWitness()" in capture_code
+    assert "classifyA1513IdBCurrentPeriodItem" in capture_code
+    assert "isExactA1513IdBResolutionForCurrentPeriod" in capture_code
+    assert "resolution.dataSource != dataSource" in capture_code
+    assert "readJoin.idbId.equals(resolution.setterId)" in capture_code
+    assert "publisherTrackId" not in capture_code
+    assert "state.song.id" not in capture_code
+    assert "state.song.title" not in capture_code
+    assert "state.song.artist" not in capture_code
+    assert "setterEpoch != state.ownerEpoch" not in capture_code
+
+    identity_source = read(IDENTITY)
+    identity_code = re.sub(r"/\*.*?\*/|//[^\n]*", "", identity_source, flags=re.S)
+    assert "publisherTrackId" not in identity_code
+    assert "state.song.id" not in identity_code
+    assert "resolver.capture(state)" in identity_source
+    assert "resolver.isCurrent" in identity_source
+
+    presence_source = read(PRESENCE)
+    view_block = between(presence_source, "static final class View {",
+                          "private static final long FRESH_MS")
+    assert "canSuggest" not in view_block and "canUpload" not in view_block
+    assert 'data.get("can_suggest")' not in presence_source
+    assert 'data.get("can_upload")' not in presence_source
+    for label in ["Песня уже предложена", "Предложение рассмотрено",
+                  "Версия на проверке", "Версия доступна"]:
+        assert label in view_block
+    assert "invalidatePending()" in presence_source
+    assert "requestSequence++" in presence_source
+
+    background_source = read(BACKGROUND)
+    baseline_background = show(baseline, BACKGROUND)
+    def through(value, start, end):
+        first = value.index(start)
+        last = value.index(end, first + len(start)) + len(end)
+        return value[first:last]
+    current_ida_observer = through(
+        background_source,
+        "String exact=current.publisherTrackIdOwnerEpoch==current.ownerEpoch",
+        'windowPresence.view().refreshing?"PREFETCH_REQUESTED":"CACHED_STATUS");'
+    )
+    baseline_ida_observer = through(
+        baseline_background,
+        "String exact=current.publisherTrackIdOwnerEpoch==current.ownerEpoch",
+        'windowPresence.view().refreshing?"PREFETCH_REQUESTED":"CACHED_STATUS");'
+    )
+    assert current_ida_observer == baseline_ida_observer, "existing ID-A background observer changed"
+    assert "idbIdentity.currentId(" in background_source
+    assert '"tracks/version-status?service=yandex&track_id="+id' in background_source
+    assert "NativeTrackContributionPresence contributionPresence" in background_source
+    assert "contributionPresence.invalidatePending()" in background_source
+    assert "main.postDelayed(this,15_000L)" in background_source
+    assert "windowPresence.observe(" in background_source
+    assert "String currentId=idbIdentity.currentId(" in background_source
+    assert "!Objects.equals(scope,latestScope)" in background_source
+    assert "!id.equals(currentId)" in background_source
+
+    notification_source = read(NOTIFICATION)
+    baseline_notification = show(
+        baseline,
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java"
+    )
+    assert between(
+        notification_source,
+        "static boolean showActions(",
+        "private void update("
+    ) == between(
+        baseline_notification,
+        "static boolean showActions(",
+        "private void update("
+    ), "notification ID-A action gate changed"
+    assert "NativeCelikomBackgroundPresence.ensure(targetContext,owner,songState)" in notification_source
+    assert "background.contributionViewFor(state)" in notification_source
+    assert "contributionView.notificationLabel()" in notification_source
+    assert ".setContentInfo(contributionLabel.isEmpty()?null:contributionLabel)" in notification_source
+    action_block = between(
+        notification_source, "boolean actions=showActions(", "String content=state.song==null"
+    )
+    assert "contribution" not in action_block, "ID-B must not influence notification actions"
+
+    changed = subprocess.check_output(
+        ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True
+    ).splitlines()
+    allowed = {
+        WEB, EXIT, IDENTITY, PRESENCE, BACKGROUND, NOTIFICATION,
+        "android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java",
+        "android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py",
+        ".github/workflows/android-a1-511-current-period-track-id-jvm.yml",
+        "docs/android/NEXT-CHAT.md",
+        "docs/android/CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md",
+    }
+    unexpected = sorted(set(changed) - allowed)
+    assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"
+    print("A1_563_EXACT_IDB_BINDING_AND_UNCHANGED_IDA_GATES_PASS")
+
+
+if __name__ == "__main__":
+    main()

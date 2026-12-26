@@ -1,0 +1,342 @@
+package pro.celikom.a1exitwitness;
+
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.LongSupplier;
+
+/**
+ * One account/song-scoped view of the existing contribution API v2.
+ * Only a proven current ID-B may be queried. No action eligibility is exposed.
+ */
+final class NativeTrackContributionPresence {
+    interface Provider {
+        void query(
+                String idb,
+                long revision,
+                long ownerEpoch,
+                String accountScope,
+                Reply reply);
+    }
+
+    interface Reply {
+        void done(Map<String, Object> data, String error);
+    }
+
+    static final class View {
+        final boolean available;
+        final boolean refreshing;
+        final String requestStatus;
+        final String audioStatus;
+        final long revision;
+        final long ownerEpoch;
+        final String accountScope;
+
+        View(
+                boolean available,
+                boolean refreshing,
+                String requestStatus,
+                String audioStatus,
+                long revision,
+                long ownerEpoch,
+                String accountScope) {
+            this.available = available;
+            this.refreshing = refreshing;
+            this.requestStatus = requestStatus;
+            this.audioStatus = audioStatus;
+            this.revision = revision;
+            this.ownerEpoch = ownerEpoch;
+            this.accountScope = accountScope;
+        }
+
+        static View unknown(long revision, long ownerEpoch, String scope) {
+            return new View(false, false, "unknown", "unknown",
+                    revision, ownerEpoch, scope);
+        }
+
+        View withRefreshing(boolean value) {
+            return new View(available, value, requestStatus, audioStatus,
+                    revision, ownerEpoch, accountScope);
+        }
+
+        String suggestionLabel() {
+            if (!available) return "";
+            if ("pending".equals(requestStatus)) return "Песня уже предложена";
+            if ("reviewed".equals(requestStatus)) return "Предложение рассмотрено";
+            return "";
+        }
+
+        String uploadLabel() {
+            if (!available) return "";
+            if ("pending".equals(audioStatus)) return "Версия на проверке";
+            if ("approved".equals(audioStatus)) return "Версия доступна";
+            return "";
+        }
+
+        String notificationLabel() {
+            String suggestion = suggestionLabel();
+            String upload = uploadLabel();
+            if (suggestion.isEmpty()) return upload;
+            if (upload.isEmpty()) return suggestion;
+            return suggestion + " · " + upload;
+        }
+    }
+
+    private static final long FRESH_MS = 15_000L;
+
+    private static final class Parsed {
+        final String requestStatus;
+        final String audioStatus;
+
+        Parsed(String requestStatus, String audioStatus) {
+            this.requestStatus = requestStatus;
+            this.audioStatus = audioStatus;
+        }
+    }
+
+    private final Provider provider;
+    private final Runnable changed;
+    private final LongSupplier clock;
+
+    private String trackId;
+    private String accountScope;
+    private long revision = -1L;
+    private long ownerEpoch = -1L;
+    private long generation;
+    private long requestSequence;
+    private long lastAttemptAt;
+    private boolean refreshing;
+    private View view = View.unknown(-1L, -1L, null);
+
+    NativeTrackContributionPresence(
+            Provider provider,
+            Runnable changed,
+            LongSupplier clock) {
+        if (provider == null || clock == null) {
+            throw new IllegalArgumentException("provider/clock");
+        }
+        this.provider = provider;
+        this.changed = changed;
+        this.clock = clock;
+    }
+
+    /**
+     * A null ID-B is a real UNKNOWN identity for this current song, not a
+     * request key. It invalidates prior status but retains the song/account
+     * fence so repeated unresolved reads do not churn the generation.
+     */
+    boolean observe(
+            String idb,
+            long nextRevision,
+            long nextOwnerEpoch,
+            String nextAccountScope,
+            boolean signedIn) {
+        boolean validSession = signedIn
+                && nextRevision >= 0L
+                && nextOwnerEpoch >= 0L
+                && nextAccountScope != null
+                && !nextAccountScope.isEmpty();
+        String acceptedId = validSession && isExactId(idb) ? idb : null;
+        String acceptedScope = validSession ? nextAccountScope : null;
+        long acceptedRevision = validSession ? nextRevision : -1L;
+        long acceptedOwnerEpoch = validSession ? nextOwnerEpoch : -1L;
+
+        synchronized (this) {
+            boolean same = Objects.equals(trackId, acceptedId)
+                    && Objects.equals(accountScope, acceptedScope)
+                    && revision == acceptedRevision
+                    && ownerEpoch == acceptedOwnerEpoch;
+            if (same) return false;
+
+            generation++;
+            requestSequence++;
+            trackId = acceptedId;
+            accountScope = acceptedScope;
+            revision = acceptedRevision;
+            ownerEpoch = acceptedOwnerEpoch;
+            lastAttemptAt = 0L;
+            refreshing = false;
+            view = View.unknown(revision, ownerEpoch, accountScope);
+        }
+        notifyChanged();
+        return true;
+    }
+
+    boolean refresh(long nowElapsedMs) {
+        final String id;
+        final String scope;
+        final long expectedRevision;
+        final long expectedOwnerEpoch;
+        final long expectedGeneration;
+        final long expectedRequestSequence;
+
+        synchronized (this) {
+            if (trackId == null || accountScope == null) return false;
+            id = trackId;
+            scope = accountScope;
+            expectedRevision = revision;
+            expectedOwnerEpoch = ownerEpoch;
+            expectedGeneration = generation;
+            expectedRequestSequence = ++requestSequence;
+            lastAttemptAt = nowElapsedMs;
+            refreshing = true;
+            view = view.withRefreshing(true);
+        }
+        notifyChanged();
+
+        try {
+            provider.query(id, expectedRevision, expectedOwnerEpoch, scope,
+                    (data, error) -> finish(
+                        id,
+                        scope,
+                        expectedRevision,
+                        expectedOwnerEpoch,
+                        expectedGeneration,
+                        expectedRequestSequence,
+                        data,
+                        error));
+        } catch (RuntimeException error) {
+            finish(id, scope, expectedRevision, expectedOwnerEpoch,
+                    expectedGeneration, expectedRequestSequence, null, "request_failed");
+        }
+        return true;
+    }
+
+    boolean refreshIfStale(long nowElapsedMs) {
+        synchronized (this) {
+            if (trackId == null || refreshing
+                    || nowElapsedMs - lastAttemptAt < FRESH_MS) {
+                return false;
+            }
+        }
+        return refresh(nowElapsedMs);
+    }
+
+    /**
+     * A successful POST invalidates every older GET and hides its old result.
+     * The caller then refreshes only through the currently proven ID-B.
+     */
+    void invalidatePending() {
+        synchronized (this) {
+            requestSequence++;
+            refreshing = false;
+            lastAttemptAt = 0L;
+            view = View.unknown(revision, ownerEpoch, accountScope);
+        }
+        notifyChanged();
+    }
+
+    synchronized View viewFor(
+            long expectedRevision,
+            long expectedOwnerEpoch,
+            String expectedAccountScope) {
+        if (trackId == null
+                || revision != expectedRevision
+                || ownerEpoch != expectedOwnerEpoch
+                || !Objects.equals(accountScope, expectedAccountScope)) {
+            return View.unknown(expectedRevision, expectedOwnerEpoch, expectedAccountScope);
+        }
+        return view;
+    }
+
+    void clear() {
+        synchronized (this) {
+            generation++;
+            requestSequence++;
+            trackId = null;
+            accountScope = null;
+            revision = -1L;
+            ownerEpoch = -1L;
+            lastAttemptAt = 0L;
+            refreshing = false;
+            view = View.unknown(-1L, -1L, null);
+        }
+        notifyChanged();
+    }
+
+    private void finish(
+            String id,
+            String scope,
+            long expectedRevision,
+            long expectedOwnerEpoch,
+            long expectedGeneration,
+            long expectedRequestSequence,
+            Map<String, Object> data,
+            String error) {
+        synchronized (this) {
+            if (expectedGeneration != generation
+                    || expectedRequestSequence != requestSequence
+                    || !Objects.equals(id, trackId)
+                    || !Objects.equals(scope, accountScope)
+                    || expectedRevision != revision
+                    || expectedOwnerEpoch != ownerEpoch) {
+                return;
+            }
+
+            refreshing = false;
+            Parsed parsed = error == null ? parse(data) : null;
+            if (parsed == null) {
+                // Invalid payloads fail closed: do not leave a green mark behind.
+                view = View.unknown(revision, ownerEpoch, accountScope);
+            } else {
+                lastAttemptAt = clock.getAsLong();
+                view = new View(true, false, parsed.requestStatus, parsed.audioStatus,
+                        revision, ownerEpoch, accountScope);
+            }
+        }
+        notifyChanged();
+    }
+
+    private void notifyChanged() {
+        if (changed != null) {
+            try {
+                changed.run();
+            } catch (RuntimeException ignored) {
+                // A presentation listener must not affect status ownership.
+            }
+        }
+    }
+
+    private static Parsed parse(Map<String, Object> data) {
+        if (data == null) return null;
+
+        Object audioValue = data.get("status");
+        if (!(audioValue instanceof String)) return null;
+        String audio = ((String) audioValue).trim();
+        if (!"none".equals(audio)
+                && !"pending".equals(audio)
+                && !"approved".equals(audio)) {
+            return null;
+        }
+
+        Object requestValue = data.get("request_status");
+        if (!(requestValue instanceof String)) return null;
+        String request = ((String) requestValue).trim();
+        if (!"none".equals(request)
+                && !"pending".equals(request)
+                && !"reviewed".equals(request)) {
+            return null;
+        }
+
+        String expectedState;
+        if ("approved".equals(audio)) expectedState = "approved";
+        else if ("pending".equals(audio)) expectedState = "pending";
+        else if ("pending".equals(request)) expectedState = "requested";
+        else expectedState = request;
+
+        if (data.containsKey("state")) {
+            Object stateValue = data.get("state");
+            if (!(stateValue instanceof String)
+                    || !expectedState.equals(((String) stateValue).trim())) {
+                return null;
+            }
+        }
+
+        // can_suggest/can_upload are deliberately not consumed here.
+        // ID-B state is informational and never participates in action gates.
+        return new Parsed(request, audio);
+    }
+
+    private static boolean isExactId(String value) {
+        return value != null && value.matches("[1-9][0-9]{0,23}");
+    }
+}

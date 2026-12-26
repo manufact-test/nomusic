@@ -28,6 +28,16 @@ const suggestActionIndex = originalHtml.indexOf('data-action="suggest"');
 assert.ok(primaryActionsIndex >= 0 && uploadActionIndex > primaryActionsIndex
   && suggestActionIndex > uploadActionIndex,
   "100.2 order: primary controls, Upload, then Suggest");
+assert.match(originalHtml,/data-contribution-suggest/,
+  "suggest form exposes the independent ID-B proposal mark");
+assert.match(originalHtml,/data-contribution-upload/,
+  "upload form exposes the independent ID-B version mark");
+assert.match(originalHtml,/data-contribution-suggest-button/,
+  "main Suggest button exposes its ID-B badge");
+assert.match(originalHtml,/data-contribution-upload-button/,
+  "main Upload button exposes its ID-B badge");
+assert.equal(script.includes("suggestionRequestState"),false,
+  "the old separate suggest-presence result must not control action availability");
 assert.doesNotMatch(originalHtml, /data-action="restore"|Вернуть оригинал/,
   "the removed Restore Original button must not be visible");
 assert.doesNotMatch(script, /if\(a==="restore"\)/,
@@ -73,12 +83,11 @@ const buildRenderer = new Function([
   "let signed = true, enabled = false, uploading = false, chosen = false, checkingFile = false;",
   "let acceptedUploadIdentity=\"\", uploadingIdentity=\"\";",
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
-  "let suggestionRequestKey = \"\", suggestionRequestState = \"unknown\", suggestionSubmitting = false, suggestionFailure = \"\";",
+  "let suggestionSubmitting = false, suggestionFailure = \"\";",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   modeRendererSource,
   rendererSource,
   "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
-  "setSuggestionStatus(status) { suggestionRequestKey=suggestionIdentity();suggestionRequestState=status;renderCurrentSong(currentSongState); },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
   "get state() { return currentSongState; } };"
 ].join("\n"));
@@ -618,21 +627,25 @@ assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
 assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
 
 
-// A1-442: a submitted REQUEST only affects the proposal form. The original
-// audio/version label and ability to upload a NEW version remain unchanged.
+// A1-563: request_status is a display-only ID-B mark. It cannot change
+// either CTA or the existing ID-A/account/access action gates.
 const requestUi = buildRenderer();
 requestUi.q("[data-suggest-panel]").hidden=false;
 requestUi.q("[data-upload-panel]").hidden=true;
 requestUi.renderCurrentSong(payload({modeEnabled:false,connectionStatus:"original",
-  connectionLabel:"Играет оригинал",versionLabel:"Версия ещё не загружена"}));
-requestUi.setSuggestionStatus("pending");
+  connectionLabel:"Играет оригинал",versionLabel:"Версия ещё не загружена",
+  contribution:{available:true,requestStatus:"pending",audioStatus:"none",
+    revision:1,ownerEpoch:5}}));
 assert.equal(requestUi.q("[data-version-status]").textContent,"Версия ещё не загружена");
 assert.equal(requestUi.q("[data-action=add]").disabled,false,
-  "An already requested song must still accept a real audio upload");
-assert.equal(requestUi.q("[data-suggest-result]").hidden,false);
-assert.match(requestUi.q("[data-suggest-result-note]").textContent,/Повторно предлагать/);
-assert.equal(requestUi.q("[data-suggest-result-title]").textContent,"Эту песню уже предложили");
-assert.equal(requestUi.q("[data-suggest-submit]").hidden,true);
+  "ID-B request status must not disable the existing ID-A upload action");
+assert.equal(requestUi.q("[data-suggest-result]").hidden,true,
+  "request_status must not create an action-blocking duplicate result card");
+assert.equal(requestUi.q("[data-suggest-submit]").hidden,false,
+  "ID-B request status must not hide the existing ID-A Suggest submit");
+assert.equal(requestUi.q("[data-suggest-submit]").disabled,false);
+assert.equal(requestUi.q("[data-contribution-suggest]").textContent,
+  "Песня уже предложена");
 
 
 // A1-443: the actual embedded mobile UI must never show duplicate transient
@@ -650,27 +663,23 @@ assert.equal(script.includes("Спасибо! Предложение отпра�
 const silentUi = buildRenderer();
 silentUi.q("[data-suggest-panel]").hidden = false;
 silentUi.q("[data-upload-panel]").hidden = true;
-silentUi.renderCurrentSong(payload({modeEnabled: true, connectionStatus: "original"}));
+silentUi.renderCurrentSong(payload({modeEnabled: true, connectionStatus: "original",
+  contribution:{available:true,requestStatus:"reviewed",audioStatus:"none",
+    revision:1,ownerEpoch:5}}));
 assert.equal(silentUi.q("[data-suggest-note]").hidden,true);
-silentUi.setSuggestionStatus("pending");
-assert.equal(silentUi.q("[data-suggest-result]").hidden,false);
+assert.equal(silentUi.q("[data-suggest-result]").hidden,true);
 assert.equal(silentUi.q("[data-suggest-note]").hidden,true,
-  "A proposal confirmation must never render a second thank-you caption");
-assert.equal(silentUi.q("[data-suggest-submit]").hidden,true);
+  "ID-B status must use the dedicated badge, not a second confirmation caption");
+assert.equal(silentUi.q("[data-suggest-submit]").hidden,false);
+assert.equal(silentUi.q("[data-suggest-submit]").disabled,false);
+assert.equal(silentUi.q("[data-contribution-suggest]").textContent,
+  "Предложение рассмотрено");
 assert.match(script,/function clearSupportDraft\(\)/);
 assert.match(script,/\[data-support-description\]/);
 assert.match(script,/\[data-support-category\]/);
 assert.match(script,/addEventListener\("change",clearSupportDraft\)/);
 console.log("A1_443_MOBILE_TYPOGRAPHY_AND_SINGLE_CONFIRMATION_PASS");
 
-
-// Checking stays silent; genuine server errors persist until the next check.
-silentUi.setSuggestionStatus("checking");
-assert.equal(silentUi.q("[data-suggest-note]").hidden,true);
-assert.equal(silentUi.q("[data-suggest-submit]").disabled,true);
-silentUi.setSuggestionStatus("error");
-assert.equal(silentUi.q("[data-suggest-note]").hidden,false);
-assert.match(silentUi.q("[data-suggest-note]").textContent,/Не удалось проверить/);
 
 // Execute the exact support-selector change handler with a minimal DOM,
 // proving both selection types discard the old text and stale status.
@@ -840,3 +849,115 @@ assert.ok(script.includes("approved=effectiveStatus===\"approved\""));
 assert.ok(script.includes("currentSongState.versionStatus===\"pending\""));
 assert.ok(script.includes("у\\u00a0администраторов")||script.includes("у администраторов"),"NBSP keeps short preposition with the following word");
 console.log("A1_485_GOLDEN_STATUS_WINDOWS_CONTRIBUTION_AND_ACCEPTED_UPLOAD_CARD_PASS");
+
+
+// A1-563: ID-B contribution badges are independent of ID-A action gates.
+const contributionUi=buildRenderer();
+contributionUi.renderCurrentSong(payload({
+  id:"media-session-contribution",
+  revision:22,
+  ownerEpoch:5,
+  stateSequence:22,
+  versionStatus:"none",
+  canSuggest:true,
+  canUpload:true,
+  contribution:{
+    available:true,
+    requestStatus:"pending",
+    audioStatus:"pending",
+    revision:22,
+    can_suggest:false,
+    can_upload:false,
+    ownerEpoch:5
+  }
+}));
+assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
+  "Песня уже предложена");
+assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
+  "Версия на проверке");
+assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,
+  "Уже предложена");
+assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
+  "На проверке");
+assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,false);
+assert.equal(contributionUi.q("[data-contribution-upload]").hidden,false);
+// ID-B says both operations have state; the original ID-A gates still allow
+// the buttons exactly as before because the current ID-A status is NONE.
+assertButtons(false,false,"none",contributionUi);
+
+contributionUi.renderCurrentSong(payload({
+  id:"media-session-contribution",
+  revision:23,
+  ownerEpoch:5,
+  stateSequence:23,
+  versionStatus:"none",
+  canSuggest:true,
+  canUpload:true,
+  contribution:{
+    available:true,
+    requestStatus:"reviewed",
+    audioStatus:"approved",
+    revision:23,
+    can_suggest:false,
+    can_upload:false,
+    ownerEpoch:5
+  }
+}));
+assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
+  "Предложение рассмотрено");
+assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
+  "Версия доступна");
+assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,
+  "Рассмотрена");
+assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
+  "Доступна");
+assertButtons(false,false,"none",contributionUi);
+
+contributionUi.renderCurrentSong(payload({
+  id:"media-session-contribution",
+  revision:24,
+  ownerEpoch:5,
+  stateSequence:24,
+  versionStatus:"none",
+  canSuggest:true,
+  canUpload:true,
+  contribution:{
+    available:false,
+    requestStatus:"pending",
+    audioStatus:"approved",
+    revision:24,
+    ownerEpoch:5
+  }
+}));
+assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,true,
+  "unproven ID-B must not show a proposal mark");
+assert.equal(contributionUi.q("[data-contribution-upload]").hidden,true,
+  "unproven ID-B must not show an upload mark");
+assert.equal(contributionUi.q("[data-contribution-suggest-button]").hidden,true);
+assert.equal(contributionUi.q("[data-contribution-upload-button]").hidden,true);
+assertButtons(false,false,"none",contributionUi);
+
+contributionUi.renderCurrentSong(payload({
+  id:"media-session-contribution",
+  revision:25,
+  ownerEpoch:5,
+  stateSequence:25,
+  versionStatus:"none",
+  canSuggest:true,
+  canUpload:true,
+  contribution:{
+    available:true,
+    requestStatus:"pending",
+    audioStatus:"approved",
+    revision:24,
+    ownerEpoch:5
+  }
+}));
+assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,true,
+  "late prior-revision contribution state must be ignored");
+assert.equal(contributionUi.q("[data-contribution-upload]").hidden,true,
+  "late prior-revision upload state must be ignored");
+assert.equal(contributionUi.q("[data-contribution-suggest-button]").hidden,true);
+assert.equal(contributionUi.q("[data-contribution-upload-button]").hidden,true);
+assertButtons(false,false,"none",contributionUi);
+console.log("A1_563_IDB_BADGES_DISPLAY_ONLY_AND_INDEPENDENT_OF_ACTION_GATES_PASS");
