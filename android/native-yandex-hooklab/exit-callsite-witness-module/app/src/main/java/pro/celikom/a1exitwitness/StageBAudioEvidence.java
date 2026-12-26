@@ -1431,6 +1431,27 @@ final class StageBAudioEvidence {
             dataSource};
     }
 
+    synchronized A1513IdBReadOnlyWitness.PendingSourceRead recordA1562PendingSourceRead(
+            Object source,Object wrapper,Object track,Object album,Object dataSource,Object holder,
+            long epoch,String setterId,String readEvidence,long observedAtMs) {
+        return a1513IdbReadOnlyWitness.recordPendingSourceRead(
+            source,wrapper,track,album,dataSource,holder,epoch,setterId,readEvidence,observedAtMs);
+    }
+    synchronized A1513IdBReadOnlyWitness.PendingSourceRead findA1562PendingSourceRead(
+            Object source,Object wrapper,Object track,Object album,Object dataSource,Object holder,
+            long epoch,String currentSetterId,long now) {
+        return a1513IdbReadOnlyWitness.findPendingSourceRead(
+            source,wrapper,track,album,dataSource,holder,epoch,currentSetterId,now);
+    }
+    synchronized boolean consumeA1562PendingSourceRead(
+            A1513IdBReadOnlyWitness.PendingSourceRead pending) {
+        return a1513IdbReadOnlyWitness.consumePendingSourceRead(pending);
+    }
+    synchronized boolean discardA1562PendingSourceRead(
+            A1513IdBReadOnlyWitness.PendingSourceRead pending) {
+        return a1513IdbReadOnlyWitness.discardPendingSourceRead(pending);
+    }
+
     synchronized A1513IdBMediaItemIdentity classifyA1513IdBCurrentPeriodItem(Object period,Object source,
             Object selectedMediaItem,CurrentPeriodSourceTrackId identity) {
         if(identity==null)return idbMediaItemFailure("NO_CURRENT_PERIOD_SOURCE_IDENTITY");

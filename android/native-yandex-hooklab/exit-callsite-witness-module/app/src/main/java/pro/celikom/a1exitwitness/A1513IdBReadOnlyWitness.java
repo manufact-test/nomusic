@@ -47,6 +47,86 @@ final class A1513IdBReadOnlyWitness {
    Object track(){return track==null?null:track.get();}
   }
   private static final class ProducerItem {final WeakReference<Object> item;final long ownerEpoch,callSequence;ProducerItem(Object i,long e,long c){item=new WeakReference<>(i);ownerEpoch=e;callSequence=c;}}
+ static final class PendingSourceRead {
+  final WeakReference<Object> source,wrapper,track,album,dataSource,holder;
+  final long setterEpoch,observedAtMs;
+  final String setterId,readEvidence;
+  PendingSourceRead(Object s,Object w,Object t,Object a,Object d,Object h,long e,
+      String setter,long at,String evidence){
+   source=new WeakReference<>(s);wrapper=new WeakReference<>(w);track=new WeakReference<>(t);
+   album=new WeakReference<>(a);dataSource=new WeakReference<>(d);holder=new WeakReference<>(h);
+   setterEpoch=e;setterId=setter;observedAtMs=at;readEvidence=evidence;
+  }
+  boolean referencesAvailable(){
+   return source.get()!=null&&wrapper.get()!=null&&track.get()!=null
+       &&album.get()!=null&&dataSource.get()!=null&&holder.get()!=null;
+  }
+  boolean matches(Object s,Object w,Object t,Object a,Object d,Object h,long e){
+   return source.get()==s&&wrapper.get()==w&&track.get()==t&&album.get()==a
+       &&dataSource.get()==d&&holder.get()==h&&setterEpoch==e;
+  }
+ }
+ static final int MAX_PENDING_SOURCE_READS=16;
+ static final long PENDING_SOURCE_READ_MAX_AGE_MS=30_000L;
+ private final ArrayList<PendingSourceRead> pendingSourceReads=new ArrayList<>();
+ private long pendingSourceReadsObserved,pendingSourceReadsConsumed,
+     pendingSourceReadsExpired,pendingSourceReadsEvicted,pendingSourceReadsRejected;
+ synchronized PendingSourceRead recordPendingSourceRead(Object source,Object wrapper,
+     Object track,Object album,Object dataSource,Object holder,long epoch,String setterId,
+     String readEvidence,long now){
+  if(source==null||wrapper==null||track==null||album==null||dataSource==null
+      ||holder==null||epoch<0||now<0||readEvidence==null){
+   pendingSourceReadsRejected++;return null;
+  }
+  prunePendingSourceReads(now);
+  for(PendingSourceRead p:pendingSourceReads){
+   if(p.source.get()==source&&p.setterEpoch==epoch){
+    if(p.matches(source,wrapper,track,album,dataSource,holder,epoch))return p;
+    pendingSourceReadsRejected++;return null;
+   }
+  }
+  if(pendingSourceReads.size()>=MAX_PENDING_SOURCE_READS){
+   pendingSourceReads.remove(0);pendingSourceReadsEvicted++;
+  }
+  String evidence=readEvidence.length()>180?readEvidence.substring(0,180):readEvidence;
+  PendingSourceRead pending=new PendingSourceRead(source,wrapper,track,album,
+      dataSource,holder,epoch,setterId,now,evidence);
+  pendingSourceReads.add(pending);pendingSourceReadsObserved++;
+  return pending;
+ }
+ synchronized PendingSourceRead findPendingSourceRead(Object source,Object wrapper,
+     Object track,Object album,Object dataSource,Object holder,long epoch,
+     String currentSetterId,long now){
+  if(source==null||wrapper==null||track==null||album==null||dataSource==null
+      ||holder==null||epoch<0||now<0)return null;
+  prunePendingSourceReads(now);
+  for(PendingSourceRead p:pendingSourceReads){
+   if(p.matches(source,wrapper,track,album,dataSource,holder,epoch)
+       &&(p.setterId==null||p.setterId.equals(currentSetterId)))return p;
+  }
+  return null;
+ }
+ synchronized boolean consumePendingSourceRead(PendingSourceRead pending){
+  if(pending!=null&&pendingSourceReads.remove(pending)){
+   pendingSourceReadsConsumed++;return true;
+  }
+  return false;
+ }
+ synchronized boolean discardPendingSourceRead(PendingSourceRead pending){
+  if(pending!=null&&pendingSourceReads.remove(pending)){
+   pendingSourceReadsRejected++;return true;
+  }
+  return false;
+ }
+ private void prunePendingSourceReads(long now){
+  for(int i=pendingSourceReads.size()-1;i>=0;i--){
+   PendingSourceRead p=pendingSourceReads.get(i);
+   long age=now-p.observedAtMs;
+   if(!p.referencesAvailable()||age<0||age>PENDING_SOURCE_READ_MAX_AGE_MS){
+    pendingSourceReads.remove(i);pendingSourceReadsExpired++;
+   }
+  }
+ }
  private final ArrayList<ChildBirth> children=new ArrayList<>();private final ArrayList<PreparedPeriod> periods=new ArrayList<>();private final ArrayList<IssuerEvidence> issuers=new ArrayList<>();private final ArrayList<ProducerItem> producers=new ArrayList<>();
  private boolean childFull,periodFull,issuerFull,producerFull;
   private long childSeen,periodSeen,issuerSeen,producerSeen,conflicts,issuerTrackBoundSeen,issuerUnscopedSeen,issuerTrackConflicts,issuerUnscopedRejected;
@@ -205,7 +285,7 @@ final class A1513IdBReadOnlyWitness {
   }
   return result("EXACT",new ChildBirthSnapshot(child),new PreparedPeriodSnapshot(prepared),true,producer,is,ps);
  }
- synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";issuer_track_bound_observed="+issuerTrackBoundSeen+";issuer_unscoped_observed="+issuerUnscopedSeen+";issuer_unscoped_rejected="+issuerUnscopedRejected+";issuer_track_conflicts="+issuerTrackConflicts+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
+ synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";issuer_track_bound_observed="+issuerTrackBoundSeen+";issuer_unscoped_observed="+issuerUnscopedSeen+";issuer_unscoped_rejected="+issuerUnscopedRejected+";issuer_track_conflicts="+issuerTrackConflicts+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";pending_source_reads_observed="+pendingSourceReadsObserved+";pending_source_reads_retained="+pendingSourceReads.size()+";pending_source_reads_consumed="+pendingSourceReadsConsumed+";pending_source_reads_expired="+pendingSourceReadsExpired+";pending_source_reads_evicted="+pendingSourceReadsEvicted+";pending_source_reads_rejected="+pendingSourceReadsRejected+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
   static boolean isExactSameTrackIssuerEvidence(String status){
    return status!=null&&status.startsWith("EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE");
   }

@@ -161,6 +161,62 @@ public final class A1513IdBReadOnlyWitnessTest {
           "SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE",
           source,wrapper,track,album,ds,epoch+1),ds)),"stale epoch rejected");
  }
+
+ private static void pendingFirstPositiveReadRetryGate(){
+  A1513IdBReadOnlyWitness witness=new A1513IdBReadOnlyWitness();
+  Object source=new Object(),wrapper=new Object(),track=new Object(),album=new Object();
+  Object dataSource=new Object(),holder=new Object();
+  long epoch=77L,firstReadAt=1000L;
+  A1513IdBReadOnlyWitness.PendingSourceRead pending=
+      witness.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+          epoch,null,"SRC_FIRST_POSITIVE_READ",firstReadAt);
+  v(pending!=null,"unknown first-read creator ID is retained as a pending exact read");
+  v(witness.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch,null,"SRC_DUPLICATE",firstReadAt+10)==pending,
+      "same first-read tuple is deduplicated");
+  v(witness.findPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch,"123456789",firstReadAt+100)==pending,
+      "later signed creator ID may resolve the same pending source read");
+  v(witness.findPendingSourceRead(source,wrapper,track,album,new Object(),holder,
+      epoch,"123456789",firstReadAt+100)==null,
+      "different DataSource cannot inherit pending first-read evidence");
+  v(witness.recordPendingSourceRead(source,wrapper,new Object(),album,dataSource,holder,
+      epoch,null,"SRC_CONFLICT",firstReadAt+100)==null,
+      "same Source and generation cannot be rebound to a different Track");
+  v(witness.findPendingSourceRead(new Object(),wrapper,track,album,dataSource,holder,
+      epoch,"123456789",firstReadAt+100)==null,
+      "different Source cannot inherit pending first-read evidence");
+  v(witness.findPendingSourceRead(source,wrapper,track,album,dataSource,new Object(),
+      epoch,"123456789",firstReadAt+100)==null,
+      "different owner holder cannot inherit pending first-read evidence");
+  v(witness.findPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch+1,"123456789",firstReadAt+100)==null,
+      "different setter generation cannot inherit pending first-read evidence");
+  v(witness.consumePendingSourceRead(pending),"successful late proof consumes pending evidence");
+  v(witness.findPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch,"123456789",firstReadAt+200)==null,
+      "consumed first-read evidence cannot be reused");
+  A1513IdBReadOnlyWitness setterBound=new A1513IdBReadOnlyWitness();
+  A1513IdBReadOnlyWitness.PendingSourceRead fixed=
+      setterBound.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+          epoch,"123456789","SRC_FIXED_SETTER",2000L);
+  v(fixed!=null,"known setter ID may be retained");
+  v(setterBound.findPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch,null,2100L)==null,
+      "missing later setter cannot erase an original setter constraint");
+  v(setterBound.findPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch,"900000001",2100L)==null,
+      "conflicting later setter ID rejects pending proof");
+  v(setterBound.findPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch,"123456789",2100L)==fixed,
+      "same original setter ID retains pending proof");
+  A1513IdBReadOnlyWitness expiring=new A1513IdBReadOnlyWitness();
+  expiring.recordPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch,null,"SRC_EXPIRES",3000L);
+  v(expiring.findPendingSourceRead(source,wrapper,track,album,dataSource,holder,
+      epoch,"123456789",33001L)==null,
+      "pending first-read evidence expires after its bounded age");
+ }
  public static void main(String[] args){
   sameReadResolutionGate();
   v(A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(
@@ -385,6 +441,7 @@ public final class A1513IdBReadOnlyWitnessTest {
   v("MISSING".equals(A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameB)),
       "binding cannot leak to a different setter frame");
   currentSignedReadProofGate();
+  pendingFirstPositiveReadRetryGate();
   System.out.println("A1-513/A1-516 STRICT TRACK-BOUND ID-B READ-ONLY WITNESS TESTS PASS");
  }
 }
