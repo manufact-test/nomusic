@@ -276,7 +276,7 @@ label="TCA constructor candidate call")
                         +";setter_epoch="+(identity==null?-1L:identity.setterEpoch));
                 }
                 emitCurrentPeriodSourceTrackIdJoin(
-                    period,source,identity,relation,selectedMediaItem);
+                    period,source,identity,relation,selectedMediaItem,lateReadDataSource);
             });""",
 """            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe(source -> {
                 String relation=STAGE_B_AUDIO.classifyMode1CurrentPeriodSource(source);

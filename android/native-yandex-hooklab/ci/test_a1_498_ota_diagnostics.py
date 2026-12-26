@@ -1,3 +1,4 @@
+# A1-562: rerun CI after preserving the exact DataSource in the A1-512 late-join lookup.
 # A1-562: rerun CI after fixing the manual scheduler's task/delay pairing in the wake-up regression.
 # A1-562: source-only verification checkpoint after the 90-second pending-read expiry test correction.
 #!/usr/bin/env python3
