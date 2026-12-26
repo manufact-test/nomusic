@@ -1236,6 +1236,25 @@ final class StageBAudioEvidence {
             id,original.status,source,wrapper,track,album,justReadDataSource,ownerEpoch);
     }
 
+    /** A scope-12 creator birth waits for the same Track's later original Flow emission. */
+    static String a1562PendingCreatorFlowGate(boolean birthIdentityExact,int scopeAtBirth,
+            boolean laterFlowEmitted,boolean trackFlowObserved) {
+        if(!birthIdentityExact||(scopeAtBirth!=12&&scopeAtBirth!=14))
+            return "PENDING_SOURCE_CREATOR_BIRTH_NOT_EXACT";
+        if(scopeAtBirth==12&&!laterFlowEmitted)
+            return "PENDING_SOURCE_CREATOR_FLOW_NOT_YET_EMITTED";
+        if(!trackFlowObserved)
+            return "PENDING_SOURCE_CREATOR_FLOW_NOT_EXACT";
+        return "EXACT";
+    }
+
+    /** Only these proof states are transient; identity and owner conflicts remain terminal. */
+    static boolean isA1562PendingProofWaitStatus(String status) {
+        return status!=null&&(status.startsWith("PENDING_SIGNED_TRACK_ID_NOT_READY")
+            ||status.startsWith("PENDING_SIGNED_TRACK_METADATA_NOT_READY")
+            ||"PENDING_SOURCE_CREATOR_FLOW_NOT_YET_EMITTED".equals(status));
+    }
+
     /**
      * A1-562 pending retry: re-read only the original signed Track object retained
      * by the first positive Source read. A TCA constructor key is optional here;
@@ -1260,14 +1279,22 @@ final class StageBAudioEvidence {
         if(linkedSourceInstanceForCreatorOrBeta(wrapper,source)!=pendingDataSource)
             return a1562Rejected("PENDING_DATASOURCE_MISMATCH");
         WrapperBirth birth=uniqueWrapperBirth(wrapper);
-        if(birth==null||birth.conflicted||!birth.creatorOwnerAtBirth
-                ||(birth.scopeAtBirth!=12&&birth.scopeAtBirth!=14)
-                ||(birth.scopeAtBirth==12&&!birth.laterFlowEmitted)
-                ||birth.creatorTrack==null||birth.creatorTrack.get()!=track
-                ||birth.observedTrack==null||birth.observedTrack.get()!=track
-                ||birth.albumAtBirth==null||birth.albumAtBirth.get()!=album
-                ||!wasNativeTrackFlowItem(track))
-            return a1562Rejected("PENDING_SOURCE_CREATOR_BIRTH_NOT_EXACT");
+        boolean birthIdentityExact=birth!=null&&!birth.conflicted
+            &&birth.creatorOwnerAtBirth
+            &&(birth.scopeAtBirth==12||birth.scopeAtBirth==14)
+            &&birth.creatorTrack!=null&&birth.creatorTrack.get()==track
+            &&birth.observedTrack!=null&&birth.observedTrack.get()==track
+            &&birth.albumAtBirth!=null&&birth.albumAtBirth.get()==album;
+        boolean trackFlowObserved=birthIdentityExact&&wasNativeTrackFlowItem(track);
+        String creatorFlowStatus=a1562PendingCreatorFlowGate(
+            birthIdentityExact,birth==null?-1:birth.scopeAtBirth,
+            birth!=null&&birth.laterFlowEmitted,trackFlowObserved);
+        if("PENDING_SOURCE_CREATOR_FLOW_NOT_YET_EMITTED".equals(creatorFlowStatus))
+            return new A1562SourceReadProof(creatorFlowStatus,null,
+                "SAME_CREATOR_TRACK_FLOW_NOT_YET_EMITTED",
+                source,wrapper,track,album,pendingDataSource,ownerEpoch);
+        if(!"EXACT".equals(creatorFlowStatus))
+            return a1562Rejected(creatorFlowStatus);
         Object[] originalPair=exactOriginalTrackAlbumForWrapper(wrapper);
         if(originalPair==null||originalPair.length<2
                 ||originalPair[0]!=track||originalPair[1]!=album)

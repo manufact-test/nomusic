@@ -162,6 +162,36 @@ public final class A1513IdBReadOnlyWitnessTest {
           source,wrapper,track,album,ds,epoch+1),ds)),"stale epoch rejected");
  }
 
+ private static void pendingCreatorFlowGate(){
+  v("PENDING_SOURCE_CREATOR_FLOW_NOT_YET_EMITTED".equals(
+      StageBAudioEvidence.a1562PendingCreatorFlowGate(true,12,false,false)),
+      "exact scope-12 creator birth waits for the same Track Flow emission");
+  v("EXACT".equals(StageBAudioEvidence.a1562PendingCreatorFlowGate(true,12,true,true)),
+      "scope-12 creator birth becomes exact after the same Track enters Flow");
+  v("PENDING_SOURCE_CREATOR_FLOW_NOT_EXACT".equals(
+      StageBAudioEvidence.a1562PendingCreatorFlowGate(true,12,true,false)),
+      "a missing Flow item after the later-emission flag remains a hard rejection");
+  v("EXACT".equals(StageBAudioEvidence.a1562PendingCreatorFlowGate(true,14,false,true)),
+      "scope-14 birth keeps its existing already-in-Flow behavior");
+  v("PENDING_SOURCE_CREATOR_BIRTH_NOT_EXACT".equals(
+      StageBAudioEvidence.a1562PendingCreatorFlowGate(false,12,false,false)),
+      "conflicted or mismatched creator birth remains rejected");
+  v("PENDING_SOURCE_CREATOR_BIRTH_NOT_EXACT".equals(
+      StageBAudioEvidence.a1562PendingCreatorFlowGate(true,13,false,true)),
+      "unsupported creator scope remains rejected");
+  v(StageBAudioEvidence.isA1562PendingProofWaitStatus(
+      "PENDING_SOURCE_CREATOR_FLOW_NOT_YET_EMITTED"),
+      "only delayed same-Track Flow is classified as a transient proof state");
+  v(StageBAudioEvidence.isA1562PendingProofWaitStatus(
+      "PENDING_SIGNED_TRACK_ID_NOT_READY"),
+      "missing signed ID remains a transient proof state");
+  v(!StageBAudioEvidence.isA1562PendingProofWaitStatus(
+      "PENDING_SOURCE_CREATOR_FLOW_NOT_EXACT"),
+      "a broken Flow identity remains terminal");
+  v(!StageBAudioEvidence.isA1562PendingProofWaitStatus(
+      "PENDING_DATASOURCE_MISMATCH"),
+      "DataSource mismatch remains terminal");
+ }
  private static void pendingFirstPositiveReadRetryGate(){
   A1513IdBReadOnlyWitness witness=new A1513IdBReadOnlyWitness();
   Object source=new Object(),wrapper=new Object(),track=new Object(),album=new Object();
@@ -315,7 +345,7 @@ public final class A1513IdBReadOnlyWitnessTest {
   Object[] owner={"MATCH",source,wrapper,track,album,Long.valueOf(epoch),null,holder};
   ManualScheduler scheduler=new ManualScheduler();
   long[] clock={firstReadAt};
-  boolean[] signedIdReady={false};
+  boolean[] creatorFlowEmitted={false},signedIdReady={false};
   int[] rendererCallbacks={0},confirmed={0};
   A1562PendingSourceReadWakeup wakeup=new A1562PendingSourceReadWakeup(
       (task,delay)->scheduler.postDelayed(task,delay),
@@ -326,6 +356,16 @@ public final class A1513IdBReadOnlyWitnessTest {
            A1513IdBReadOnlyWitness.pendingSourceReadOwnerStatus(
                candidate,owner,dataSource,now))){
         witness.rejectPendingSourceRead(candidate,"PENDING_OWNER_CHANGED",now);
+        return;
+       }
+       String creatorFlowStatus=StageBAudioEvidence.a1562PendingCreatorFlowGate(
+           true,12,creatorFlowEmitted[0],creatorFlowEmitted[0]);
+       if(!"EXACT".equals(creatorFlowStatus)){
+        if(StageBAudioEvidence.isA1562PendingProofWaitStatus(creatorFlowStatus)){
+         candidate.shouldEmitDiagnostic(creatorFlowStatus,now);
+         return;
+        }
+        witness.rejectPendingSourceRead(candidate,creatorFlowStatus,now);
         return;
        }
        if(!signedIdReady[0]){
@@ -349,15 +389,20 @@ public final class A1513IdBReadOnlyWitnessTest {
       "pending tuple schedules a bounded read-only wake-up");
   scheduler.runNext();
   v(confirmed[0]==0&&witness.snapshotPendingSourceReads(clock[0]).length==1,
-      "first scheduled check keeps the tuple pending while signed ID is unavailable");
+      "first scheduled check keeps the exact tuple pending until the same Track enters Flow");
   v(scheduler.tasks.size()==1
       &&scheduler.delays.get(0)==A1562PendingSourceReadWakeup.DEFAULT_RECHECK_INTERVAL_MS,
       "bounded recheck reschedules at one-second intervals only while pending");
+  clock[0]=firstReadAt+1_000L;
+  creatorFlowEmitted[0]=true;
+  scheduler.runNext();
+  v(confirmed[0]==0&&witness.snapshotPendingSourceReads(clock[0]).length==1,
+      "same-Track Flow emission releases only the Flow gate; signed ID may still be pending");
   clock[0]=firstReadAt+60_001L;
   signedIdReady[0]=true;
   scheduler.runNext();
   v(confirmed[0]==1&&rendererCallbacks[0]==0,
-      "signed ID arriving after 60 seconds confirms without another renderer callback");
+      "late signed ID confirms the original pending tuple without another renderer callback");
   v(witness.snapshotPendingSourceReads(clock[0]).length==0,
       "successful scheduled proof consumes the original pending tuple");
  }
@@ -613,6 +658,7 @@ public final class A1513IdBReadOnlyWitnessTest {
   v("MISSING".equals(A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameB)),
       "binding cannot leak to a different setter frame");
   currentSignedReadProofGate();
+  pendingCreatorFlowGate();
   pendingFirstPositiveReadRetryGate();
   pendingSourceReadOwnerAndWakeupGates();
   pendingWakeupWithoutRendererCallback();

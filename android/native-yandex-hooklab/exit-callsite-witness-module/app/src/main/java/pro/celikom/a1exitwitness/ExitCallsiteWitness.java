@@ -12163,8 +12163,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 source,wrapper,track,album,dataSource,pending.setterEpoch,ownerSetterId);
         if(signed==null||!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(signed.status)) {
             String reason=signed==null?"NO_SIGNED_TRACK_READ":signed.status;
-            if(reason.startsWith("PENDING_SIGNED_TRACK_ID_NOT_READY")
-                    ||reason.startsWith("PENDING_SIGNED_TRACK_METADATA_NOT_READY")) {
+            if(STAGE_B_AUDIO.isA1562PendingProofWaitStatus(reason)) {
                 if(pending.shouldEmitDiagnostic(reason,now))
                     emitA1513IdBDiagnostic("A1_562_IDB_PENDING_WAKEUP",
                         "outcome=WAITING;reason="+safeDiagnosticToken(reason)
