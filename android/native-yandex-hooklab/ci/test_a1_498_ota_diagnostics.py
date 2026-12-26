@@ -356,4 +356,29 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn("8c72816a6b308842d5ed1f13e5826b69c567da4784f7238d7e800efa71fe54b1",OWNER_WORKFLOW)
         self.assertIn("OpenJDK21U-jdk_aarch64_linux_hotspot_21.0.13.1_2.tar.gz",OWNER_WORKFLOW)
 
+    def test_a1_562_late_signed_track_recheck_is_bounded_and_joins_a1512(self):
+        pending=(SRC/"A1513IdBReadOnlyWitness.java").read_text(encoding="utf-8")
+        for marker in ("MAX_PENDING_SOURCE_READS=16",
+                       "PENDING_SOURCE_READ_MAX_AGE_MS=90_000L",
+                       "final class A1562PendingSourceReadWakeup",
+                       "DEFAULT_RECHECK_INTERVAL_MS=1_000L"):
+            self.assertIn(marker,pending)
+        for marker in ("inspectA1562SignedPendingSourceRead",
+                       "exactSignedOriginalTrackMetadata(track,album)",
+                       "PENDING_DATASOURCE_MISMATCH",
+                       "PENDING_SIGNED_TRACK_OWNER_SETTER_ID_CONFLICT"):
+            self.assertIn(marker,STAGE)
+        for marker in ("A1_562_IDB_CURRENT_READ_LATE_PROOF",
+                       "recordA1562PendingSignedReadJoin(",
+                       "A1_562_IDB_CURRENT_READ_A1512_JOIN",
+                       "STAGE_B_AUDIO.consumeA1562PendingSourceRead(pending)",
+                       "proof.dataSource!=actualDataSource",
+                       "proof.epoch!=pending.setterEpoch"):
+            self.assertIn(marker,WITNESS+pending)
+        method=STAGE.split(
+            "synchronized A1562SourceReadProof inspectA1562SignedPendingSourceRead(",1)[1].split(
+            "synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(",1)[0]
+        self.assertNotIn("MediaSession",method)
+        self.assertNotIn("MediaItem",method)
+
 if __name__=="__main__":unittest.main()

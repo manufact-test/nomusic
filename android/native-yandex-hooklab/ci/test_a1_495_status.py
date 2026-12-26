@@ -14,13 +14,31 @@ def old(path,rev=SIGNED_A1494):
     return subprocess.check_output(["git","show",f"{rev}:{path}"],cwd=ROOT).decode()
 
 def without_a1_509_and_a1_511_diagnostic_additions(text):
-    """Remove only exact read-only A1-509/A1-511 diagnostics before the A1-495 golden comparison."""
+    """Remove only exact read-only A1-509/A1-511/A1-562 additions before the A1-495 golden comparison."""
     def replace_once(value,before,after="",label="A1-509 block"):
         count=value.count(before)
         if count!=1:
             raise AssertionError(f"{label}: expected one exact block, found {count}")
         return value.replace(before,after,1)
 
+    text=replace_once(text,
+"""    // A1-562: one bounded main-loop scheduler rechecks only weak pending ID-B tuples.
+    // It never observes or changes audio, and stops when the bounded pending set is empty.
+    private static final android.os.Handler A1562_PENDING_READ_HANDLER =
+        new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final A1562PendingSourceReadWakeup A1562_PENDING_READ_WAKEUP =
+        new A1562PendingSourceReadWakeup(
+            (task,delayMs)->A1562_PENDING_READ_HANDLER.postDelayed(task,delayMs),
+            ()->android.os.SystemClock.elapsedRealtime(),
+            now->{
+                A1513IdBReadOnlyWitness.PendingSourceRead[] pending=
+                    STAGE_B_AUDIO.snapshotA1562PendingSourceReads(now);
+                emitA1562PendingReadLedgerDiagnostics();
+                return pending;
+            },
+            (pending,now)->recheckA1562PendingSourceRead(
+                pending,now,"BOUNDED_HANDLER_RECHECK"));
+""",label="A1-562 bounded pending read scheduler")
     # A1-530 is diagnostics only. Remove its exact additive hook calls
     # before the historical A1-495 byte-for-byte Golden behavior audit.
     # This preserves the Golden assertion rather than weakening it.
