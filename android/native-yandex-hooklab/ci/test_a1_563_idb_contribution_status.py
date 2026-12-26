@@ -69,6 +69,12 @@ def main():
     current_js = embedded_java_string(current_web, "NATIVE_JS")
     assert "suggestionRequestState" not in current_js
     assert 'send("suggest-presence")' in current_js
+    suggestion_check = between(
+        current_js, "function checkSuggestionRequest(){", "let pendingModeIntent"
+    )
+    assert "suggestionSubmitting=false" not in suggestion_check
+    assert "const previousSuggestionIdentity=suggestionIdentity();" in current_js
+    assert "if(previousSuggestionIdentity!==suggestionIdentity())" in current_js
     assert 'const canSuggest=!refreshing&&effectiveStatus==="none"&&!!currentSongState.canSuggest&&allowedSigned;' in current_js
     assert 'const canUpload=!refreshing&&effectiveStatus==="none"&&!!currentSongState.canUpload&&allowedSigned;' in current_js
     assert 'const approved=effectiveStatus==="approved";' in current_js

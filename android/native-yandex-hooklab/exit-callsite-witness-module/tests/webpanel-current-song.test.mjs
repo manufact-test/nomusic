@@ -38,6 +38,15 @@ assert.match(originalHtml,/data-contribution-upload-button/,
   "main Upload button exposes its ID-B badge");
 assert.equal(script.includes("suggestionRequestState"),false,
   "the old separate suggest-presence result must not control action availability");
+const suggestionCheckStart=script.indexOf("function checkSuggestionRequest(){");
+const suggestionCheckEnd=script.indexOf("\n}",suggestionCheckStart)+2;
+assert.ok(suggestionCheckStart>=0&&suggestionCheckEnd>suggestionCheckStart,
+  "shared ID-B refresh handler exists");
+assert.equal(script.slice(suggestionCheckStart,suggestionCheckEnd)
+  .includes("suggestionSubmitting=false"),false,
+  "opening Suggest must not clear an in-flight proposal submission guard");
+assert.match(script,/const previousSuggestionIdentity=suggestionIdentity\(\);/,
+  "the proposal guard is reset only when the current song identity changes");
 assert.doesNotMatch(originalHtml, /data-action="restore"|Вернуть оригинал/,
   "the removed Restore Original button must not be visible");
 assert.doesNotMatch(script, /if\(a==="restore"\)/,
