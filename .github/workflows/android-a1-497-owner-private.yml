@@ -5,6 +5,7 @@
 # A1-562 validates A1-513's exact same-read resolution for the renderer-selected derived child; original parent remains distinct; same-Track issuer checks remain; ID-A, statuses and audio frozen.
 # CELIKOM 100.38 / 24025666 is the next UPDATE_EXISTING candidate after public 100.31 / 24025659.
 # Private owner-signed test build: verify the APK, download it from Actions, and deliver it directly for HONOR 50 UPDATE_EXISTING testing. No public release or Floki stage.
+# Owner approved the private 100.38 / 24025666 build on 2026-12-26; Actions artifact only, no Stable/OTA/Floki publication.
 name: CELIKOM A1-562 100.38 owner-only first-read signed original ID-B proof (UPDATE_EXISTING)
 env:
   CELIKOM_A1_SOURCE_VERSION_CODE: '24025666'
