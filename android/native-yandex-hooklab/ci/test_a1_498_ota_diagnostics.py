@@ -327,18 +327,20 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
     def test_a1_560_private_candidate_version_is_monotonic(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025664'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025663',OWNER_WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025665'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025664',OWNER_WORKFLOW)
         self.assertIn('A1-562',OWNER_WORKFLOW)
-        self.assertIn('100.36',OWNER_WORKFLOW)
+        self.assertIn('100.37',OWNER_WORKFLOW)
         self.assertIn('24025659',BUILDER)  # public 100.31 remains the previous Stable
-        self.assertIn('24025664',BUILDER)
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025664)',BUILDER)  # previous private candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025665)',BUILDER)  # new private candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025664',version_guard)
+        self.assertIn('24025665',version_guard)
         self.assertIn('24025659',GATE)
-        self.assertIn('24025664',GATE)
-        self.assertIn('candidate_versionCode":24025664',GATE)
-        self.assertIn('24025664-update-center-owner-test',OWNER_WORKFLOW)
+        self.assertIn('24025665',GATE)
+        self.assertIn('candidate_versionCode":24025665',GATE)
+        self.assertIn('24025665-update-center-owner-test',OWNER_WORKFLOW)
         self.assertIn('direct user download',OWNER_WORKFLOW)
         self.assertIn('manual UPDATE_EXISTING installation',OWNER_WORKFLOW)
         self.assertNotIn('Review deployments',OWNER_WORKFLOW)
