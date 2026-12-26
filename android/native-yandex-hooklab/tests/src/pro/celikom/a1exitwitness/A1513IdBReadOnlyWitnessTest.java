@@ -228,7 +228,9 @@ public final class A1513IdBReadOnlyWitnessTest {
   public void postDelayed(Runnable task,long delayMs){tasks.add(task);delays.add(delayMs);}
   void runNext(){
    if(tasks.isEmpty())throw new AssertionError("no scheduled pending-read wake-up");
-   tasks.remove(0).run();
+   Runnable task=tasks.remove(0);
+   if(!delays.isEmpty())delays.remove(0);
+   task.run();
   }
  }
  private static void pendingSourceReadOwnerAndWakeupGates(){
