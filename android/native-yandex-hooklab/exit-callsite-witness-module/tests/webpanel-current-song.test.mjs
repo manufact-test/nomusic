@@ -354,9 +354,10 @@ reviewedUi.q("[data-suggest-panel]").hidden=false;
 reviewedUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted",contribution:{
   available:true,requestStatus:"reviewed",audioStatus:"none",revision:1,ownerEpoch:5
 }}));
-assert.equal(reviewedUi.q("[data-suggest-result]").hidden,false);
-assert.equal(reviewedUi.q("[data-suggest-result-title]").textContent,"Предложение рассмотрено");
+assert.equal(reviewedUi.q("[data-suggest-result]").hidden,true);
 assert.equal(reviewedUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(reviewedUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(reviewedUi.q("[data-contribution-suggest]").textContent,"Предложение рассмотрено");
 
 const firstSongPendingUi=buildRenderer();
 firstSongPendingUi.q("[data-suggest-panel]").hidden=false;
@@ -1007,8 +1008,8 @@ assert.equal(silentUi.q("[data-suggest-note]").hidden,true);
 assert.equal(silentUi.q("[data-suggest-result]").hidden,true);
 assert.equal(silentUi.q("[data-suggest-note]").hidden,true,
   "ID-B status must use the dedicated badge, not a second confirmation caption");
-assert.equal(silentUi.q("[data-suggest-submit]").hidden,false);
-assert.equal(silentUi.q("[data-suggest-submit]").disabled,false);
+assert.equal(silentUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(silentUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(silentUi.q("[data-contribution-suggest]").textContent,
   "Предложение рассмотрено");
 assert.match(script,/function clearSupportDraft\(\)/);
