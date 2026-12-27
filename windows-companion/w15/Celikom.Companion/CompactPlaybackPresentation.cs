@@ -46,13 +46,15 @@ public static class CompactPlaybackPresentation
 
     // The current host reports NATIVE_CONNECTED/UNKNOWN for ordinary original
     // tracks. This caption fallback uses a confirmed no-published-version result
-    // for that exact playing track; it does not upgrade decoder evidence or color.
+    // for that exact playing track (fresh response or remembered catalog state).
+    // Contribution-submit revalidation is independent of this caption; decoder
+    // evidence and colors remain unchanged.
     public static bool OriginalCaptionWithoutReplacement(BridgeServer.PlaybackSnapshot playback,
-        string? presenceTrackId, string? presenceStatus, bool presenceConfirmed) =>
+        string? presenceTrackId, string? presenceStatus) =>
         playback.Enabled && playback.HeartbeatFresh && !playback.PlayerUnavailable &&
         playback.PlaybackState == "PLAYING" && playback.Status == "NATIVE_CONNECTED" &&
         playback.Source == "UNKNOWN" && GrantValidator.IsTrackId(playback.TrackId) &&
-        presenceConfirmed && presenceTrackId == playback.TrackId &&
+        presenceTrackId == playback.TrackId &&
         presenceStatus is ("none" or "requested" or "reviewed" or "pending");
 
     public static bool HasConfirmedPresence(string? status) =>

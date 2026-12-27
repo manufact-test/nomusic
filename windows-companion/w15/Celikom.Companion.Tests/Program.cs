@@ -3183,22 +3183,27 @@ try
              "W231 original-caption fixture follows the actual native heartbeat path");
         foreach (var absence in new[] { "none", "requested", "reviewed", "pending" })
             Test(CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
-                    ordinaryOriginal, ordinaryOriginal.TrackId, absence, true),
+                    ordinaryOriginal, ordinaryOriginal.TrackId, absence),
                  "W231 ordinary original retains its existing caption for " + absence);
         foreach (var other in new[] { "approved", "checking", "error", "" })
             Test(!CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
-                    ordinaryOriginal, ordinaryOriginal.TrackId, other, true),
+                    ordinaryOriginal, ordinaryOriginal.TrackId, other),
                  "W231 an available or unconfirmed catalog result is not absence");
         foreach (var state in new[] { "PAUSED", "STOPPED", "UNKNOWN" })
             Test(!CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
                     ordinaryOriginal with { PlaybackState = state },
-                    ordinaryOriginal.TrackId, "none", true),
+                    ordinaryOriginal.TrackId, "none"),
                  "W231 original caption is not shown while " + state);
         Test(!CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
-                 ordinaryOriginal, "999", "none", true) &&
-             !CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
-                 ordinaryOriginal, ordinaryOriginal.TrackId, "none", false),
-             "W231 another track or an unconfirmed read cannot supply the caption");
+                 ordinaryOriginal, "999", "none"),
+             "W231 another track cannot supply the caption");
+        var rememberedOriginal = new CompactContributionMemory();
+        rememberedOriginal.EnsureAccount("caption-install", "owner@example.test");
+        rememberedOriginal.RememberVersion(ordinaryOriginal.TrackId, "none", DateTimeOffset.UtcNow);
+        Test(rememberedOriginal.TryGetVersion(ordinaryOriginal.TrackId, out var rememberedCaption) &&
+             CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
+                 ordinaryOriginal, ordinaryOriginal.TrackId, rememberedCaption.Status),
+             "W231 returning to a cached original does not require contribution-submit revalidation");
         foreach (var captionGuardSnapshot in new[] {
             ordinaryOriginal with { Enabled = false },
             ordinaryOriginal with { HeartbeatFresh = false },
@@ -3211,7 +3216,7 @@ try
             ordinaryOriginal with { Source = "ACTIVE_REPLACEMENT", Status = "NATIVE_SOURCE_VERIFIED" }
         })
             Test(!CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
-                    captionGuardSnapshot, captionGuardSnapshot.TrackId, "none", true),
+                    captionGuardSnapshot, captionGuardSnapshot.TrackId, "none"),
                  "W231 stale, recovering, mapped and CELIKOM playback keep their existing status");
 
         using (var unverifiedOriginal = await SendW141Heartbeat(new {

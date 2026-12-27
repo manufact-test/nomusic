@@ -889,8 +889,7 @@ public sealed partial class MainWindow
             !_api.IsLoggedIn ? "Войди, чтобы проверить версию" :
             activelyReplacing ? CompactPlaybackPresentation.ActiveVersionMessage :
             originalPlaying || CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
-                playback, _compactPresenceTrack, _compactPresenceStatus,
-                _compactPresenceReadConfirmed) ? "Играет оригинал" :
+                playback, _compactPresenceTrack, _compactPresenceStatus) ? "Играет оригинал" :
             mappingOnly ? CompactPlaybackPresentation.VersionAvailableMessage :
             paused ? "Пауза" :
             stopped ? "" :
