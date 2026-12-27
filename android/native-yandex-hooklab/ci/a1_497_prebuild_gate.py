@@ -107,9 +107,9 @@ def main():
         path=J+name
         if git("rev-parse","HEAD:"+path)!=git("rev-parse",BASE+":"+path):
             raise SystemExit("A1_496_AUDIO_BASE_DRIFT: "+path)
-    # A1-563/A1-566/A1-569 approved source-only integration baseline.
-    # Pin complete Java blobs; unexpected future edits fail the release.
-    idb_approved="56f35fb5fd38869b3868dbbb2dba6211503e2332"
+    # A1-571 approved source-only transient ID-B proof latch baseline.
+    # Pin complete Java blobs; any later unreviewed change still fails closed.
+    idb_approved="54f0cb4a8fbc80a86211cc407431502dab52b380"
     for name in ("NativeCelikomBackgroundPresence.java",
                  "NativeIdBCurrentSongIdentity.java",
                  "NativeIdBSubmissionWait.java",
