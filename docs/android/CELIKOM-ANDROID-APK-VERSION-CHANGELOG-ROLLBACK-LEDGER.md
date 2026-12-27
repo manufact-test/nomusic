@@ -1,10 +1,24 @@
+## АКТУАЛЬНО — 27.12.2026 / A1-573: SOURCE-ONLY SUGGEST RECEIPT FIX; APK НЕ СОБИРАЛАСЬ
+
+- Новая HONOR 50 диагностика: `CELIKOM-A1-Diagnostics-1798372634084.txt`; скриншот показывает success card на «Нахуй» — Зануда.
+- Первая попытка **Can You Feel My Heart** (revision 1): `ADMIN_IDB_RESOLUTION` завершился `STALE_IDENTITY` через 14,568 мс после смены текущей песни на «Нахуй» (revision 2). Точный ID-B proof `1944608` принадлежал новой песне; первый POST не запускался. Stale guard не ослаблять.
+- Вторая попытка **«Нахуй» — Зануда**: exact ID-B `1944608`, `EXACT_IDB_READY` за 8 мс; после возврата на эту песню proof восстановился за 9 мс. Владелец подтвердил поступление заявки в admin; TXT не содержит отдельного POST/HTTP event.
+- Корень повторного появления Suggest: JS result state жил только в WebView и исчезал при закрытии. A1-563 requestStatus остаётся display-only, не используется как CTA/action gate.
+- A1-573 source commit: `ecbd23719a4909890422b22566a3af5cc391d638`. В `NativeCelikomWebPanel.java` добавлен локальный server-confirmed receipt в private SharedPreferences, scoped по SHA-256(account-session scope + существующий ID-A); UI восстанавливает result card после WebView/revision recreation. Receipt удаляется после server `requestStatus=reviewed`. Никаких сырых ID/токенов/email в preferences.
+- Также: visible cancellation message при смене песни во время ID-B wait; non-breaking space в русской фразе «на рассмотрение». Только Android WebPanel + Node UI regression test изменены.
+- A1-506 `52106496653` — PASS; A1-562 `52106496671` — PASS; A1-563 `52106496660` — PASS; A1-571 `52106496628` — SUCCESS, `build-and-deliver=SKIPPED`.
+- **Новой APK нет.** Приватная 100.40 / `24025668` на телефоне — предыдущий source snapshot. Public Stable остаётся 100.31 / 24025659. Новую APK/OTA/публикацию не запускать без отдельного распоряжения владельца.
+- Upload не менялся и не проверялся; отдельный тест после Suggest runtime.
+
+---
+
 ## АКТУАЛЬНО — 27.12.2026 / A1-572: ПРИВАТНАЯ CELIKOM 100.40 / 24025668 СОБРАНА И ВЫДАНА
 
 - **Runtime evidence:** владелец прислал screenshot и `CELIKOM-A1-Diagnostics-1798370354330.txt` после установки A1-571 100.40 / `24025668`.
 - **Фактический отказ:** `ADMIN_IDB_RESOLUTION STARTED / BOUNDED_WAIT` → `FAILED / STALE_IDENTITY` примерно через 19.864 секунды; административный POST не был достигнут.
 - **Точный ID-B существовал:** A1-562 signed same-read и A1-513 exact selected MediaItem доказали ID `114056472` для «А мы на любовь гадали». Затем ID-A snapshot перешёл на другую песню/revision; stale guard корректно не позволил отправить устаревшую заявку.
 - **Корень дефекта A1-571 latch:** A1-562 join хранит owner-selected SLOT_B holder, а A1-513 resolution хранит renderer Period. Код ошибочно сравнивал `owner[7]` / read-join с renderer Period. Из-за разных объектов proof latch не принимал уже существующее доказательство.
-- **Исправление source-only в main:** commit `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. В `A1512IdBJoin` поле уточнено как `periodOrHolder`; A1-562 holder сравнивается с holder, A1-513 renderer Period остаётся отдельной привязкой.
+- **Исправление source-only в main:** commit `a4bac0dbba128e5cee214d049282e48c656ab979`. В `A1512IdBJoin` поле уточнено как `periodOrHolder`; A1-562 holder сравнивается с holder, A1-513 renderer Period остаётся отдельной привязкой. Коммит `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a` — последующая корректировка двух regression tests, не сам source fix.
 - **Suggest UI:** убрана отдельная плашка «Проверяем публичный ID песни…»; ожидание отображается на кнопке «Отправляем…». При подтверждённом `track_request_submitted` показывается карточка «Предложение отправлено»; callback старой песни игнорируется после смены song identity.
 - **Новая приватная APK:** [Actions run 52102718436 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52102718436), artifact ID `17972984096`, ZIP size **52 752 166 байт**. APK `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, internal **100.40**, `versionCode=24025668`, size **72 630 310 байт**, SHA-256 `4ee7dc209f259e08b4d6e7734b9695e5b51a19453362a3b6bdcd70a9b7c2c1ee`.
 - **Подпись:** прежний owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `owner_signer_verified=true`. Mode `UPDATE_EXISTING`, `first_install_authorized=false`, `product_release=false`.

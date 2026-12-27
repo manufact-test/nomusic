@@ -14,7 +14,7 @@
 - Package: `pro.celikom.yandex.nativeclonelab`; size **72 630 310 bytes**; SHA-256 `4ee7dc209f259e08b4d6e7734b9695e5b51a19453362a3b6bdcd70a9b7c2c1ee`.
 - Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `owner_signer_verified=true`.
 - Build mode: `UPDATE_EXISTING`; `first_install_authorized=false`; `product_release=false`.
-- Source fix commit: `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. Build source snapshot: `5c7fb5fa9cfef24a4a836e83f61773e9bfdb2f11`. Текущий docs HEAD намеренно не фиксируется в этом документе: при входе получить актуальный HEAD `main` через GitHub и не использовать старые SHA как текущую вершину.
+- Source fix commit: `a4bac0dbba128e5cee214d049282e48c656ab979`. Test-only follow-up: `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. Build source snapshot: `5c7fb5fa9cfef24a4a836e83f61773e9bfdb2f11`. Текущий docs HEAD намеренно не фиксируется в этом документе: при входе получить актуальный HEAD `main` через GitHub и не использовать старые SHA как текущую вершину.
 - Public Stable remains **100.31 / 24025659**. No OTA, Floki, website, production or public publication was performed.
 
 ## 2. Предыдущая HONOR 50 диагностика и причина отказа A1-571
