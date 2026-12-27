@@ -96,8 +96,8 @@ def main():
     assert '"contribution",contributionPayload' in current_web
     assert "background.contributionViewFor(state)" in current_web
 
-    # Only the display block reads contribution fields. It is revision/epoch
-    # fenced and writes badge text/visibility, never action disabled/hidden.
+    # Exact current ID-B pending status may suppress duplicate submit inside
+    # the Suggest panel; it never changes the main CTA or Upload action gates.
     render = between(
         current_js,
         "function renderCurrentSong(data) {",
@@ -114,6 +114,8 @@ def main():
     assert 'text("[data-contribution-upload]"' in render
     assert 'text("[data-contribution-suggest-button]"' in render
     assert 'text("[data-contribution-upload-button]"' in render
+    assert 'const serverRequestPending=contributionCurrent&&contribution.requestStatus==="pending";' in render
+    assert "serverRequestPending" in render
     assert "contribution.canSuggest" not in render
     assert "contribution.canUpload" not in render
     assert "can_suggest" not in render and "can_upload" not in render
@@ -300,6 +302,7 @@ def main():
         'const uploadPanel=q("[data-upload-panel]");'
     )
     assert 'suggestionSubmittedIdentity===suggestionIdentity()' in suggest_render
+    assert "||serverRequestPending;" in suggest_render
     assert 'suggestionSubmittedIdentity=requestIdentity' in current_js
     assert 'submit.textContent=suggestionSubmitting?(suggestionStage==="post"?"Отправляем…":"Проверяем песню…"):"Отправить предложение"' in suggest_render
     assert 'Проверяем публичный ID песни' not in suggest_render

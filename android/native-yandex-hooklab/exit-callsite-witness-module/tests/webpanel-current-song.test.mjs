@@ -295,13 +295,17 @@ assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,true,
 assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
 
 
- // A1-573: server-confirmed receipt survives WebView destruction/recreation
- // and revision changes. ID-B request_status alone remains display-only below.
+ // A1-576: server-confirmed receipt survives WebView destruction/recreation
+ // and revision changes; exact current ID-B pending status also blocks resubmission.
  const persistedReceiptUi=buildRenderer();
  persistedReceiptUi.q("[data-suggest-panel]").hidden=false;
  persistedReceiptUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted"}));
  assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,false,
    "persisted server-confirmed receipt restores the Suggest result card");
+ assert.equal(persistedReceiptUi.q("[data-contribution-suggest-button]").textContent,
+   "Уже отправлена");
+ assert.equal(persistedReceiptUi.q("[data-contribution-suggest-button]").hidden,false,
+   "persisted receipt must be visible inside the primary Suggest button");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
    "Песня передана администраторам на\u00a0рассмотрение.");
@@ -860,8 +864,9 @@ assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
 assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
 
 
-// A1-563: request_status is a display-only ID-B mark. It cannot change
-// either CTA or the existing ID-A/account/access action gates.
+// A1-576: an exact current ID-B pending request is shown on the primary
+// Suggest button and suppresses duplicate submission inside the open panel.
+// It cannot change the main CTA or the independent Upload action gate.
 const requestUi = buildRenderer();
 requestUi.q("[data-suggest-panel]").hidden=false;
 requestUi.q("[data-upload-panel]").hidden=true;
@@ -872,11 +877,16 @@ requestUi.renderCurrentSong(payload({modeEnabled:false,connectionStatus:"origina
 assert.equal(requestUi.q("[data-version-status]").textContent,"Версия ещё не загружена");
 assert.equal(requestUi.q("[data-action=add]").disabled,false,
   "ID-B request status must not disable the existing ID-A upload action");
-assert.equal(requestUi.q("[data-suggest-result]").hidden,true,
-  "request_status must not create an action-blocking duplicate result card");
-assert.equal(requestUi.q("[data-suggest-submit]").hidden,false,
-  "ID-B request status must not hide the existing ID-A Suggest submit");
-assert.equal(requestUi.q("[data-suggest-submit]").disabled,false);
+assert.equal(requestUi.q("[data-suggest-result]").hidden,false,
+  "a verified pending ID-B request must show the existing result card");
+assert.equal(requestUi.q("[data-suggest-result-title]").textContent,
+  "Предложение уже на проверке");
+assert.equal(requestUi.q("[data-suggest-submit]").hidden,true,
+  "a verified pending ID-B request must prevent a duplicate submission");
+assert.equal(requestUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(requestUi.q("[data-contribution-suggest-button]").textContent,
+  "Уже предложена");
+assert.equal(requestUi.q("[data-contribution-suggest-button]").hidden,false);
 assert.equal(requestUi.q("[data-contribution-suggest]").textContent,
   "Песня уже предложена");
 
@@ -1191,4 +1201,4 @@ assert.equal(contributionUi.q("[data-contribution-upload]").hidden,true,
   "late prior-revision upload state must be ignored");
 assert.equal(contributionUi.q("[data-contribution-upload-button]").hidden,true);
 assertButtons(false,false,"none",contributionUi);
-console.log("A1_563_IDB_BADGES_DISPLAY_ONLY_AND_INDEPENDENT_OF_ACTION_GATES_PASS");
+console.log("A1_576_IDB_PENDING_BADGE_AND_DUPLICATE_SUBMIT_GUARD_PASS");
