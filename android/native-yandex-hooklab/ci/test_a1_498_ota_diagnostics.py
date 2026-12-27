@@ -330,15 +330,15 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertLessEqual(len("INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
-    def test_a1_579_private_higher_code_build_is_monotonic_and_not_public(self):
+    def test_a1_581_private_higher_code_build_is_monotonic_and_not_public(self):
         self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025675'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025673',OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025674',OWNER_WORKFLOW)
         self.assertIn('A1-581',OWNER_WORKFLOW)
         self.assertIn('higher-versionCode private UPDATE_EXISTING build',OWNER_WORKFLOW)
         self.assertNotIn('same-versionCode rebuild',OWNER_WORKFLOW)
         self.assertIn('не публикуется в Stable, OTA, Floki',OWNER_WORKFLOW)
         self.assertIn('100.47',OWNER_WORKFLOW)
-        self.assertIn('100.45',OWNER_WORKFLOW)
+        self.assertIn('100.46',OWNER_WORKFLOW)
         self.assertIn('24025659',BUILDER)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025664)',BUILDER)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025665)',BUILDER)
