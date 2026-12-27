@@ -50,11 +50,11 @@ assert.match(originalHtml,/data-contribution-suggest/,
 assert.match(originalHtml,/data-contribution-upload/,
   "upload form exposes the independent ID-B version mark");
 assert.match(originalHtml,/data-contribution-suggest-button/,
-  "legacy HTML asset remains unchanged; additive CSS hides the extra badge");
+  "legacy HTML retains the primary Suggest CTA badge slot");
 assert.match(originalHtml,/data-contribution-upload-button/,
   "main Upload button exposes its ID-B badge");
-assert.match(javaSource,/SUGGESTION_CSS = "\[data-contribution-suggest-button\]\{display:none!important\}"/,
-  "the extra CTA badge is hidden without editing the frozen HTML or JavaScript");
+assert.match(javaSource,/SUGGESTION_CSS = "\[data-contribution-suggest\]\{display:none!important\}"/,
+  "the duplicate panel status is hidden while the primary Suggest button badge remains visible");
 assert.match(javaSource,/private final SuggestionRequestGate suggestionRequests/,
   "native Suggest requests are scoped to a song identity");
 assert.match(javaSource,/static final class SuggestionRequestGate/,
@@ -1106,6 +1106,10 @@ contributionUi.renderCurrentSong(payload({
 }));
 assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
   "Песня уже предложена");
+assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,
+  "Уже предложена");
+assert.equal(contributionUi.q("[data-contribution-suggest-button]").hidden,false,
+  "the primary Suggest CTA must visibly show the pending ID-B mark");
 assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
   "Версия на проверке");
 assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
