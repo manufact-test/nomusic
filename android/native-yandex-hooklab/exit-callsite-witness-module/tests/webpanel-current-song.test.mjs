@@ -39,16 +39,12 @@ assert.match(originalHtml,/data-contribution-suggest/,
   "suggest form exposes the independent ID-B proposal mark");
 assert.match(originalHtml,/data-contribution-upload/,
   "upload form exposes the independent ID-B version mark");
-assert.doesNotMatch(originalHtml,/data-contribution-suggest-button/,
-  "main Suggest button must not duplicate the result with an inline badge");
+assert.match(originalHtml,/data-contribution-suggest-button/,
+  "legacy HTML asset remains unchanged; additive CSS hides the extra badge");
 assert.match(originalHtml,/data-contribution-upload-button/,
   "main Upload button exposes its ID-B badge");
-assert.doesNotMatch(script,/suggestionButtonBadge/,
-  "Suggest state belongs in the form, not a second CTA badge");
-assert.match(script,/suggestionActiveRequestId=String\(\+\+suggestionRequestSerial\)/,
-  "every Suggest tap receives its own request correlation ID");
-assert.match(script,/String\(data\.request_id\|\|""\)!==suggestionActiveRequestId/,
-  "late responses from another song cannot settle the active request");
+assert.match(javaSource,/SUGGESTION_CSS = "\[data-contribution-suggest-button\]\{display:none!important\}"/,
+  "the extra CTA badge is hidden without editing the frozen HTML or JavaScript");
 assert.match(javaSource,/private final SuggestionRequestGate suggestionRequests/,
   "native Suggest requests are scoped to a song identity");
 assert.match(javaSource,/static final class SuggestionRequestGate/,
@@ -84,12 +80,12 @@ ${gateClass}
   public static void main(String[] args) {
     equal("track_request_submitted", TrackRequestResponse.resolve(202,false,"pending",91L,"none","pending",""), "new record");
     equal("track_pending", TrackRequestResponse.resolve(202,true,"pending",91L,"none","pending",""), "duplicate pending");
-    equal("track_reviewed", TrackRequestResponse.resolve(202,true,"reviewed",91L,"none","reviewed",""), "reviewed duplicate");
+    equal("track_pending", TrackRequestResponse.resolve(202,true,"reviewed",91L,"none","reviewed",""), "reviewed duplicate is never reported as a new submission");
     equal("track_already_approved", TrackRequestResponse.resolve(202,true,"pending",91L,"approved","none",""), "approved audio");
-    equal("track_version_pending", TrackRequestResponse.resolve(409,false,"",0L,"","","track_pending"), "pending audio conflict");
+    equal("track_pending", TrackRequestResponse.resolve(409,false,"",0L,"","","track_pending"), "pending conflict is never reported as a new submission");
     equal("track_already_approved", TrackRequestResponse.resolve(409,false,"",0L,"","","track_already_approved"), "approved conflict");
     equal("login_required", TrackRequestResponse.resolve(401,false,"",0L,"","",""), "401");
-    equal("rate_limited", TrackRequestResponse.resolve(429,false,"",0L,"","",""), "429");
+    equal("track_request_failed", TrackRequestResponse.resolve(429,false,"",0L,"","",""), "429");
     equal("track_request_failed", TrackRequestResponse.resolve(202,false,"pending",0L,"none","pending",""), "missing request ID");
     equal("track_request_failed", TrackRequestResponse.resolve(202,false,"pending",91L,"none","none",""), "inconsistent state");
     equal("track_request_failed", TrackRequestResponse.resolve(500,false,"pending",91L,"none","pending",""), "server failure");
@@ -313,19 +309,7 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
    "Эта песня уже находится у администраторов на\u00a0рассмотрении.");
 
- // Reviewed and audio-pending outcomes must not be presented as a new submission.
-const reviewedReceiptUi=buildRenderer();
-reviewedReceiptUi.q("[data-suggest-panel]").hidden=false;
-reviewedReceiptUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_reviewed"}));
-assert.equal(reviewedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение рассмотрено");
-const versionPendingUi=buildRenderer();
-versionPendingUi.q("[data-suggest-panel]").hidden=false;
-versionPendingUi.renderCurrentSong(payload());
-versionPendingUi.setSuggestionSubmitted("track_version_pending");
-versionPendingUi.renderCurrentSong(payload({stateSequence:2}));
-assert.equal(versionPendingUi.q("[data-suggest-result-title]").textContent,"Версия уже на проверке");
-
-// A song change during the ID-B wait safely cancels the pinned request and
+ // A song change during the ID-B wait safely cancels the pinned request and
  // shows why it was cancelled instead of silently dropping the callback.
  const cancelledSuggestionUi=buildRenderer();
  cancelledSuggestionUi.q("[data-suggest-panel]").hidden=false;

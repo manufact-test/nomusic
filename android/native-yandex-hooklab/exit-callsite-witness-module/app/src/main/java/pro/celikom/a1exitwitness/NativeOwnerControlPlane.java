@@ -1433,19 +1433,19 @@ final class NativeOwnerControlPlane {
             String request=requestStatus==null?"":requestStatus;
             String failure=error==null?"":error;
             if(httpStatus==401)return "login_required";
-            if(httpStatus==429)return "rate_limited";
+            if(httpStatus==429)return "track_request_failed";
             if(httpStatus==409) {
                 if("track_already_approved".equals(failure)
                         ||"already_approved".equals(failure))return "track_already_approved";
-                if("track_pending".equals(failure))return "track_version_pending";
+                if("track_pending".equals(failure))return "track_pending";
                 return "track_request_failed";
             }
             if(httpStatus!=202||requestId<=0L)return "track_request_failed";
             if(duplicate) {
                 if("approved".equals(audio))return "track_already_approved";
-                if("pending".equals(audio))return "track_version_pending";
-                if("pending".equals(request)||"pending".equals(result))return "track_pending";
-                if("reviewed".equals(request)||"reviewed".equals(result))return "track_reviewed";
+                if("pending".equals(audio))return "track_pending";
+                if("pending".equals(request)||"pending".equals(result)
+                        ||"reviewed".equals(request)||"reviewed".equals(result))return "track_pending";
                 return "track_request_failed";
             }
             if("pending".equals(result)&&"none".equals(audio)&&"pending".equals(request))
