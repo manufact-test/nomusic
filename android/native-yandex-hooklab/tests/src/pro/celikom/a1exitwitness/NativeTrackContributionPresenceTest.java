@@ -5,6 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class NativeTrackContributionPresenceTest {
     private static final class Pending {
@@ -32,6 +35,9 @@ public final class NativeTrackContributionPresenceTest {
         lateGetAfterSongSwitchIsIgnored();
         successfulPostInvalidatesOlderGet();
         failedReadRemainsUnknown();
+        emptyErrorStringIsSuccessfulResponse();
+        exactProofSurvivesMediaItemLossAndDrivesPendingCard();
+        unlatchedNumericCandidateNeverStartsGet();
         accountAndOwnerChangesDropOldResponses();
         inconsistentPayloadFailsClosed();
     }
@@ -167,6 +173,105 @@ public final class NativeTrackContributionPresenceTest {
         equal(false,view.refreshing,"failed read is no longer in progress");
         equal("unknown",view.requestStatus,"failed read does not become request none");
         equal("",view.suggestionLabel(),"failed read cannot show a proposal state");
+    }
+
+    private static void emptyErrorStringIsSuccessfulResponse() {
+        Harness h=new Harness();
+        h.presence.observe("1944608",3L,1L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(
+            state("none","pending","pending",false,false),"");
+        NativeTrackContributionPresence.View view=
+            h.presence.viewFor(3L,1L,"account-A");
+        equal(true,view.available,
+            "customerGet uses an empty error string for a successful JSON response");
+        equal("pending",view.requestStatus,"empty error must allow payload parsing");
+        equal("Песня уже предложена",view.suggestionLabel(),
+            "successful pending response reaches the contribution view");
+    }
+
+    private static void exactProofSurvivesMediaItemLossAndDrivesPendingCard() {
+        NativeCurrentSong.State song=currentSongState(
+            "media-session-23","publisher-A",23L,1L);
+        Object period=new Object(),source=new Object(),track=new Object();
+        Object wrapper=new Object(),album=new Object(),mediaItem=new Object();
+        Object dataSource=new Object();
+        NativeIdBCurrentSongIdentity.Proof proof=
+            new NativeIdBCurrentSongIdentity.Proof(
+                "1944608",song.song,song.revision,song.ownerEpoch,
+                period,source,track,wrapper,album,mediaItem,dataSource,3L);
+        AtomicBoolean sourceTupleCurrent=new AtomicBoolean(true);
+        AtomicInteger captures=new AtomicInteger();
+        NativeIdBCurrentSongIdentity identity=new NativeIdBCurrentSongIdentity(
+            new NativeIdBCurrentSongIdentity.Resolver() {
+                @Override public NativeIdBCurrentSongIdentity.Proof capture(
+                        NativeCurrentSong.State state) {
+                    captures.incrementAndGet();
+                    return proof;
+                }
+                @Override public boolean isCurrent(
+                        NativeIdBCurrentSongIdentity.Proof candidate,
+                        NativeCurrentSong.State state) {
+                    return sourceTupleCurrent.get()&&candidate.matches(state);
+                }
+            });
+
+        String idb=identity.currentId(song,"account-A",100L);
+        equal("1944608",idb,"exact same-song proof authorizes the status lookup");
+        proof.mediaItem.clear();
+        equal("1944608",identity.currentId(song,"account-A",200L),
+            "latched proof remains usable after selected MediaItem becomes unavailable");
+        equal(1,captures.get(),"MediaItem loss must not trigger a fresh proof capture");
+
+        Harness h=new Harness();
+        h.presence.observe(idb,song.revision,song.ownerEpoch,"account-A",true);
+        equal(true,h.presence.refresh(h.now.get()),
+            "opening Suggest with a still-current exact proof starts GET");
+        equal("1944608",h.requests.get(0).id,"GET uses the exact ID-B, not ID-A");
+        h.requests.get(0).reply.done(
+            state("none","pending","pending",false,false),"");
+        NativeTrackContributionPresence.View view=
+            h.presence.viewFor(song.revision,song.ownerEpoch,"account-A");
+        equal(true,view.available,"pending response is accepted");
+        equal("Песня уже предложена",view.suggestionLabel(),
+            "pending response reaches the read-only status card model");
+    }
+
+    private static void unlatchedNumericCandidateNeverStartsGet() {
+        NativeCurrentSong.State song=currentSongState(
+            "1944608","1944608",3L,1L);
+        NativeIdBCurrentSongIdentity identity=new NativeIdBCurrentSongIdentity(
+            new NativeIdBCurrentSongIdentity.Resolver() {
+                @Override public NativeIdBCurrentSongIdentity.Proof capture(
+                        NativeCurrentSong.State state) {
+                    return null;
+                }
+                @Override public boolean isCurrent(
+                        NativeIdBCurrentSongIdentity.Proof proof,
+                        NativeCurrentSong.State state) {
+                    return false;
+                }
+            });
+        String idb=identity.currentId(song,"account-A",100L);
+        equal(null,idb,
+            "a numeric diagnostic candidate without the complete proof is not ID-B");
+
+        Harness h=new Harness();
+        h.presence.observe(idb,song.revision,song.ownerEpoch,"account-A",true);
+        equal(false,h.presence.refresh(h.now.get()),
+            "unknown exact ID-B must skip GET");
+        equal(0,h.requests.size(),"no request may use an unlatched candidate");
+        NativeTrackContributionPresence.View view=
+            h.presence.viewFor(song.revision,song.ownerEpoch,"account-A");
+        equal(false,view.available,"unlatched candidate cannot display server state");
+    }
+
+    private static NativeCurrentSong.State currentSongState(
+            String snapshotId,String publisherId,long revision,long ownerEpoch) {
+        NativeCurrentSong.Snapshot snapshot=new NativeCurrentSong.Snapshot(
+            snapshotId,"Нахуй","Зануда","Папиросы",180_000L,revision);
+        return new NativeCurrentSong.State(snapshot,publisherId,"none","",
+            "working","playing",true,false,revision,ownerEpoch,1L,-1L);
     }
 
     private static void accountAndOwnerChangesDropOldResponses() {

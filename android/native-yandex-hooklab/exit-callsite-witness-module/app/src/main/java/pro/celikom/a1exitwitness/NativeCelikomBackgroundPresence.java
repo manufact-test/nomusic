@@ -93,41 +93,85 @@ final class NativeCelikomBackgroundPresence {
         this.identityThread.start();
         this.identityHandler=new Handler(identityThread.getLooper());
         this.contributionPresence=new NativeTrackContributionPresence(
-            (id,revision,ownerEpoch,scope,reply)->this.control.customerGet(
-                "tracks/version-status?service=yandex&track_id="+id,
-                (data,error)->{
-                    if(closed)return;
-                    NativeCurrentSong.State responseState=this.songState.state();
-                    String responseScope=sessionScope(appContext,control);
-                    if(responseState==null
-                            ||responseState.revision!=revision
-                            ||responseState.ownerEpoch!=ownerEpoch
-                            ||control.ownerEpoch()!=ownerEpoch
-                            ||!Objects.equals(scope,responseScope)) {
-                        reply.done(null,"stale_identity");
-                        return;
-                    }
-                    boolean queued=identityHandler.post(()->{
-                        String currentId=idbIdentity.currentId(
-                            responseState,scope,SystemClock.elapsedRealtime());
-                        main.post(()->{
-                            if(closed)return;
-                            NativeCurrentSong.State latest=this.songState.state();
-                            String latestScope=sessionScope(appContext,control);
-                            if(!sameIdentitySnapshot(responseState,latest)
-                                    ||latest.revision!=revision
-                                    ||latest.ownerEpoch!=ownerEpoch
-                                    ||control.ownerEpoch()!=ownerEpoch
-                                    ||!Objects.equals(scope,latestScope)
-                                    ||!id.equals(currentId)) {
-                                reply.done(null,"stale_identity");
-                            } else {
-                                reply.done(jsonMap(data),error);
-                            }
+            (id,revision,ownerEpoch,scope,reply)->{
+                NativeCurrentSongStatusTrace.Context trace=traceContext(id);
+                traceContributionStatus(trace,"IDB_PRESENCE_PROVIDER","STARTED","EXACT_IDB_PROOF");
+                this.control.customerGet(
+                    "tracks/version-status?service=yandex&track_id="+id,
+                    (data,error)->{
+                        if(closed) {
+                            traceContributionStatus(trace,"IDB_PRESENCE_PROVIDER",
+                                "STALE_DROP","BACKGROUND_CLOSED");
+                            return;
+                        }
+                        traceContributionStatus(trace,"IDB_PRESENCE_RESPONSE",
+                            contributionRequestStatus(data,error),
+                            error==null||error.isEmpty()?"JSON_RESPONSE":
+                                error.toUpperCase(java.util.Locale.ROOT));
+                        NativeCurrentSong.State responseState=this.songState.state();
+                        String responseScope=sessionScope(appContext,control);
+                        if(responseState==null
+                                ||responseState.revision!=revision
+                                ||responseState.ownerEpoch!=ownerEpoch
+                                ||control.ownerEpoch()!=ownerEpoch
+                                ||!Objects.equals(scope,responseScope)) {
+                            traceContributionStatus(trace,"IDB_PRESENCE_IDENTITY_CHECK",
+                                "STALE_DROP","SONG_OR_ACCOUNT_CHANGED");
+                            reply.done(null,"stale_identity");
+                            return;
+                        }
+                        boolean queued=identityHandler.post(()->{
+                            String currentId=idbIdentity.currentId(
+                                responseState,scope,SystemClock.elapsedRealtime());
+                            boolean posted=main.post(()->{
+                                if(closed) {
+                                    traceContributionStatus(trace,"IDB_PRESENCE_IDENTITY_CHECK",
+                                        "STALE_DROP","BACKGROUND_CLOSED");
+                                    return;
+                                }
+                                NativeCurrentSong.State latest=this.songState.state();
+                                String latestScope=sessionScope(appContext,control);
+                                boolean sameSongAndAccount=sameIdentitySnapshot(
+                                    responseState,latest)
+                                    &&latest.revision==revision
+                                    &&latest.ownerEpoch==ownerEpoch
+                                    &&control.ownerEpoch()==ownerEpoch
+                                    &&Objects.equals(scope,latestScope);
+                                if(!sameSongAndAccount||!id.equals(currentId)) {
+                                    String reason=!sameSongAndAccount
+                                        ?"SONG_OR_ACCOUNT_CHANGED"
+                                        :currentId==null
+                                            ?"CURRENT_IDB_PROOF_UNAVAILABLE"
+                                            :"CURRENT_IDB_PROOF_MISMATCH";
+                                    traceContributionStatus(trace,"IDB_PRESENCE_IDENTITY_CHECK",
+                                        "STALE_DROP",reason);
+                                    reply.done(null,"stale_identity");
+                                } else {
+                                    traceContributionStatus(trace,"IDB_PRESENCE_IDENTITY_CHECK",
+                                        "ACCEPTED","SAME_SONG_OWNER_ACCOUNT_AND_IDB");
+                                    reply.done(jsonMap(data),error);
+                                    NativeTrackContributionPresence.View stored=
+                                        contributionPresence.viewFor(revision,ownerEpoch,scope);
+                                    traceContributionStatus(trace,"IDB_PRESENCE_STORE",
+                                        stored.available?"APPLIED":"NOT_AVAILABLE",
+                                        stored.available
+                                            ?stored.requestStatus.toUpperCase(java.util.Locale.ROOT)
+                                            :error==null||error.isEmpty()
+                                                ?"INVALID_OR_STALE_PAYLOAD"
+                                                :error.toUpperCase(java.util.Locale.ROOT));
+                                }
+                            });
+                            if(!posted)traceContributionStatus(trace,
+                                "IDB_PRESENCE_IDENTITY_CHECK","STALE_DROP",
+                                "MAIN_HANDLER_REJECTED");
                         });
-                    });
-                    if(!queued)reply.done(null,"stale_identity");
-                }),
+                        if(!queued) {
+                            traceContributionStatus(trace,"IDB_PRESENCE_IDENTITY_CHECK",
+                                "STALE_DROP","IDENTITY_HANDLER_REJECTED");
+                            reply.done(null,"stale_identity");
+                        }
+                    },trace);
+            },
             this::notifyListeners,
             SystemClock::elapsedRealtime);
         this.windowPresence=new NativeWindowSongPresence(
@@ -256,22 +300,33 @@ final class NativeCelikomBackgroundPresence {
 
     private void scheduleContributionWarm(NativeCurrentSong.State pinned) {
         if(closed||pinned==null)return;
+        NativeCurrentSongStatusTrace.Context trace=traceContext(pinned,null);
+        traceContributionStatus(trace,"IDB_PRESENCE_WARM","STARTED","BACKGROUND_WARM");
         String scope=sessionScope(appContext,control);
         boolean signedIn=pinned.signedIn&&control.hasSession()
                 &&scope!=null&&!scope.isEmpty()
                 &&pinned.song!=null&&pinned.revision==pinned.song.revision
                 &&pinned.ownerEpoch==control.ownerEpoch();
         if(!signedIn) {
+            traceContributionStatus(trace,"IDB_PRESENCE_ID_RESOLVE",
+                "SKIPPED","SESSION_OR_SONG_NOT_CURRENT");
             identityHandler.post(idbIdentity::clear);
             contributionPresence.observe(null,pinned.revision,pinned.ownerEpoch,scope,false);
             main.removeCallbacks(contributionRetry);
             return;
         }
 
-        if(!identityWorkQueued.compareAndSet(false,true))return;
+        if(!identityWorkQueued.compareAndSet(false,true)) {
+            traceContributionStatus(trace,"IDB_PRESENCE_ID_RESOLVE",
+                "DEFERRED","IDENTITY_WORK_ALREADY_QUEUED");
+            return;
+        }
         identityHandler.post(()->{
             String idb=idbIdentity.currentId(
                 pinned,scope,SystemClock.elapsedRealtime());
+            traceContributionStatus(trace,"IDB_PRESENCE_ID_RESOLVE",
+                idb==null?"UNAVAILABLE":"READY",
+                idb==null?"NO_EXACT_IDB_PROOF":"EXACT_IDB_PROOF");
             main.post(()->{
                 identityWorkQueued.set(false);
                 if(closed)return;
@@ -280,6 +335,8 @@ final class NativeCelikomBackgroundPresence {
                 if(!sameIdentitySnapshot(pinned,latest)
                         ||control.ownerEpoch()!=pinned.ownerEpoch
                         ||!Objects.equals(scope,latestScope)) {
+                    traceContributionStatus(trace,"IDB_PRESENCE_ID_RESOLVE",
+                        "STALE_DROP","SONG_OR_ACCOUNT_CHANGED");
                     scheduleWarm();
                     return;
                 }
@@ -287,18 +344,24 @@ final class NativeCelikomBackgroundPresence {
                 boolean changed=contributionPresence.observe(
                     idb,pinned.revision,pinned.ownerEpoch,scope,true);
                 if(idb==null) {
+                    traceContributionStatus(trace,"IDB_PRESENCE_GET",
+                        "SKIPPED","CURRENT_IDB_NULL");
                     main.removeCallbacks(contributionRetry);
                     main.postDelayed(contributionRetry,1_000L);
                     return;
                 }
 
                 main.removeCallbacks(contributionRetry);
+                boolean requested;
                 if(forceContributionRefresh||changed) {
                     forceContributionRefresh=false;
-                    contributionPresence.refresh(SystemClock.elapsedRealtime());
+                    requested=contributionPresence.refresh(SystemClock.elapsedRealtime());
                 } else {
-                    contributionPresence.refreshIfStale(SystemClock.elapsedRealtime());
+                    requested=contributionPresence.refreshIfStale(SystemClock.elapsedRealtime());
                 }
+                traceContributionStatus(trace,"IDB_PRESENCE_GET",
+                    requested?"STARTED":"SKIPPED",
+                    requested?"EXACT_IDB_PROOF":"STATUS_FRESH_OR_IN_FLIGHT");
             });
         });
     }
@@ -323,9 +386,13 @@ final class NativeCelikomBackgroundPresence {
 
     void refreshContributionStatus() {
         if(closed)return;
+        NativeCurrentSong.State current=songState.state();
+        NativeCurrentSongStatusTrace.Context trace=traceContext(current,null);
+        traceContributionStatus(trace,"IDB_PRESENCE_REFRESH","STARTED","SUGGEST_FORM_OPEN");
         contributionPresence.invalidatePending();
+        traceContributionStatus(trace,"IDB_PRESENCE_REFRESH","INVALIDATED","PREVIOUS_RESULT_CLEARED");
         forceContributionRefresh=true;
-        scheduleContributionWarm(songState.state());
+        scheduleContributionWarm(current);
     }
 
     /**
@@ -435,10 +502,33 @@ final class NativeCelikomBackgroundPresence {
     }
 
     private NativeCurrentSongStatusTrace.Context traceContext(String publisherId) {
-        NativeCurrentSong.State current=songState.state();
+        return traceContext(songState.state(),publisherId);
+    }
+
+    private NativeCurrentSongStatusTrace.Context traceContext(
+            NativeCurrentSong.State current,String publisherId) {
+        if(current==null)return null;
         return ExitCallsiteWitness.customerSongStatusTraceContext(
             current.stateSequence,current.song,current.ownerEpoch,current.stateSequence,
             null,0L,0L,0L,publisherId,false,SystemClock.elapsedRealtime());
+    }
+
+    private void traceContributionStatus(
+            NativeCurrentSongStatusTrace.Context trace,
+            String stage,String outcome,String reason) {
+        if(trace==null)return;
+        ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,stage,outcome,
+            Math.max(0L,SystemClock.elapsedRealtime()-trace.startedAtElapsedMs),reason);
+    }
+
+    private static String contributionRequestStatus(JSONObject data,String error) {
+        if(error!=null&&!error.isEmpty())return "FAILED";
+        if(data==null)return "UNKNOWN";
+        String status=data.optString("request_status","").trim();
+        if("pending".equalsIgnoreCase(status))return "PENDING";
+        if("reviewed".equalsIgnoreCase(status))return "REVIEWED";
+        if("none".equalsIgnoreCase(status))return "NONE";
+        return "UNKNOWN";
     }
 
     private void traceReply(NativeCurrentSongStatusTrace.Context trace,

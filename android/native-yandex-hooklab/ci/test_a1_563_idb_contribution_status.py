@@ -98,7 +98,9 @@ def main():
     # The old WebPanel request-status GET used publisherTrackId/ID-A. It is
     # replaced by a refresh of the shared exact-ID-B source.
     assert 'tracks/version-status?service=yandex&track_id="+publisherId' not in current_web
-    assert 'case "suggest-presence":\n                background.refreshContributionStatus();' in current_web
+    assert 'case "suggest-presence":\n                traceSuggestion("SUGGEST_PRESENCE_FORM","OPENED","REQUEST_STATUS_READ");\n                background.refreshContributionStatus();' in current_web
+    assert "IDB_PRESENCE_WEBVIEW_PAYLOAD" in current_web
+    assert 'if(!p.hidden){checkSuggestionRequest();renderCurrentSong(currentSongState);}' in current_js
     assert 'case "upload-config":\n                background.refreshContributionStatus();' in current_web
     assert '"contribution",contributionPayload' in current_web
     assert 'contributionPayload.put("refreshing",contribution.refreshing);' in current_web
@@ -246,6 +248,17 @@ def main():
     assert '"tracks/version-status?service=yandex&track_id="+id' in background_source
     assert "NativeTrackContributionPresence contributionPresence" in background_source
     assert "contributionPresence.invalidatePending()" in background_source
+    assert "IDB_PRESENCE_ID_RESOLVE" in background_source
+    assert "IDB_PRESENCE_GET" in background_source
+    assert "NO_EXACT_IDB_PROOF" in background_source
+    assert "CURRENT_IDB_NULL" in background_source
+    assert "IDB_PRESENCE_PROVIDER" in background_source
+    assert "IDB_PRESENCE_RESPONSE" in background_source
+    assert "IDB_PRESENCE_IDENTITY_CHECK" in background_source
+    assert "IDB_PRESENCE_STORE" in background_source
+    assert "this.control.customerGet(" in background_source
+    assert "},trace);" in background_source
+    assert "error.isEmpty()" in presence_source
     assert "main.postDelayed(this,15_000L)" in background_source
     assert "if(idb==null)" in background_source
     assert "main.postDelayed(contributionRetry,1_000L)" in background_source

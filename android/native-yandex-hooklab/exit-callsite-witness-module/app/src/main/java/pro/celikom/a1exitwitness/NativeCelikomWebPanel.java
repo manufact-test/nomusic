@@ -140,6 +140,7 @@ final class NativeCelikomWebPanel {
 
     private boolean pageReady;
     private String lastWindowStatusTraceKey;
+    private String lastContributionStatusTraceKey;
     private boolean initialHydrationInProgress;
     private boolean initialActionDispatchAllowed;
     private boolean initialActionSent;
@@ -573,6 +574,19 @@ final class NativeCelikomWebPanel {
                 song.id,state.revision,state.ownerEpoch);
         NativeWindowSongPresence.View presence=windowPresence.view();
         NativeTrackContributionPresence.View contribution=background.contributionViewFor(state);
+        String contributionStatusTraceKey=state.ownerEpoch+"|"+state.revision+"|"
+            +contribution.available+"|"+contribution.refreshing+"|"
+            +contribution.requestStatus+"|"+contribution.audioStatus;
+        if(!contributionStatusTraceKey.equals(lastContributionStatusTraceKey)) {
+            lastContributionStatusTraceKey=contributionStatusTraceKey;
+            String outcome=contribution.available
+                ?contribution.requestStatus.toUpperCase(java.util.Locale.ROOT)
+                :contribution.refreshing?"REFRESHING":"UNKNOWN";
+            String reason=contribution.available?"VERIFIED_SERVER_STATUS":
+                contribution.refreshing?"REQUEST_IN_PROGRESS":"NO_VERIFIED_IDB_STATUS";
+            ExitCallsiteWitness.emitCurrentSongStatusTrace(
+                state,"IDB_PRESENCE_WEBVIEW_PAYLOAD",outcome,0L,reason);
+        }
         String suggestionReceiptStatus=suggestionReceiptStatusFor(
             publisherTrackId,song,exactPublisherTrackId!=null);
         if(contribution.available&&"reviewed".equals(contribution.requestStatus)) {
@@ -1096,6 +1110,7 @@ final class NativeCelikomWebPanel {
                 });
                 return;
             case "suggest-presence":
+                traceSuggestion("SUGGEST_PRESENCE_FORM","OPENED","REQUEST_STATUS_READ");
                 background.refreshContributionStatus();
                 return;
             case "suggest": {

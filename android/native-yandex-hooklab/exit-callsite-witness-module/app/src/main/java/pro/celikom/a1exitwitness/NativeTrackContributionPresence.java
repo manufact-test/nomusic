@@ -273,7 +273,7 @@ final class NativeTrackContributionPresence {
             }
 
             refreshing = false;
-            Parsed parsed = error == null ? parse(data) : null;
+            Parsed parsed = error == null || error.isEmpty() ? parse(data) : null;
             if (parsed == null) {
                 // Invalid payloads fail closed: do not leave a green mark behind.
                 view = View.unknown(revision, ownerEpoch, accountScope);
