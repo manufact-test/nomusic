@@ -86,7 +86,7 @@ const buildRenderer = new Function([
   "  hasTrack: false, title: \"\", artist: \"\", duration: \"\", trackId: \"\",",
   "  publisherTrackIdOwnerEpoch: -1, revision: 0, ownerEpoch: 0, stateSequence: 0,",
   "  signed: false, versionStatus: \"unknown\", connectionStatus: \"original\",",
-  "  playbackStatus: \"unknown\", connectionLabel: \"Отключено\", versionLabel: \"\",",
+  "  playbackStatus: \"unknown\", connectionLabel: \"Отключено\", versionLabel: \"\", suggestionReceiptStatus: \"\",",
   "  canSuggest: false, canUpload: false",
   "};",
   "let signed = true, enabled = false, uploading = false, chosen = false, checkingFile = false;",
@@ -99,7 +99,7 @@ const buildRenderer = new Function([
   rendererSource,
   "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
-  "setSuggestionSubmitting(value) { suggestionSubmitting=value; },",
+  "setSuggestionSubmitting(value) { suggestionSubmitting=value; if(value) suggestionRequestIdentity=suggestionIdentity(); },",
   "setSuggestionSubmitted(status) { suggestionSubmittedIdentity=suggestionIdentity(); suggestionResultStatus=status; },",
   "get state() { return currentSongState; } };"
 ].join("\n"));
@@ -123,6 +123,7 @@ const payload = (overrides = {}) => Object.assign({
   versionStatus: "none",
   versionStatusRefreshing: false,
   versionLabel: "Версии нет",
+  suggestionReceiptStatus: "",
   connectionStatus: "working",
   playbackStatus: "playing",
   connectionLabel: "Работает",
@@ -184,7 +185,7 @@ assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,false,
   "a confirmed server submission must open the existing result card");
 assert.equal(suggestionResultUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
 assert.equal(suggestionResultUi.q("[data-suggest-result-note]").textContent,
-  "Песня передана администраторам на рассмотрение.");
+  "Песня передана администраторам на\u00a0рассмотрение.");
 assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,true,
   "a submitted song cannot be sent twice from the same identity");
 suggestionResultUi.renderCurrentSong(payload({
@@ -193,6 +194,67 @@ suggestionResultUi.renderCurrentSong(payload({
 assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,true,
   "a result from the previous song must not leak into a new song identity");
 assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
+
+
+ // A1-573: server-confirmed receipt survives WebView destruction/recreation
+ // and revision changes. ID-B request_status alone remains display-only below.
+ const persistedReceiptUi=buildRenderer();
+ persistedReceiptUi.q("[data-suggest-panel]").hidden=false;
+ persistedReceiptUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted"}));
+ assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,false,
+   "persisted server-confirmed receipt restores the Suggest result card");
+ assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
+ assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
+   "Песня передана администраторам на\u00a0рассмотрение.");
+ assert.equal(persistedReceiptUi.q("[data-suggest-submit]").hidden,true);
+ assert.equal(persistedReceiptUi.q("[data-contribution-suggest-button]").textContent,"Уже отправлена");
+ persistedReceiptUi.renderCurrentSong(payload({
+   id:"new-media-session-for-same-track",revision:9,stateSequence:10,
+   suggestionReceiptStatus:"track_request_submitted"
+ }));
+ assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,false,
+   "receipt survives a new WebView and revision for the same ID-A");
+ assert.equal(persistedReceiptUi.q("[data-suggest-submit]").hidden,true);
+ persistedReceiptUi.renderCurrentSong(payload({
+   id:"new-media-session-for-another-track",trackId:"222222222",revision:10,stateSequence:11,
+   suggestionReceiptStatus:""
+ }));
+ assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,true);
+ assert.equal(persistedReceiptUi.q("[data-suggest-submit]").hidden,false);
+ persistedReceiptUi.renderCurrentSong(payload({
+   id:"new-media-session-for-same-track",trackId:"111111111",revision:12,stateSequence:13,
+   suggestionReceiptStatus:"track_pending"
+ }));
+ assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение уже на проверке");
+ assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
+   "Эта песня уже находится у администраторов на\u00a0рассмотрении.");
+
+ // A song change during the ID-B wait safely cancels the pinned request and
+ // shows why it was cancelled instead of silently dropping the callback.
+ const cancelledSuggestionUi=buildRenderer();
+ cancelledSuggestionUi.q("[data-suggest-panel]").hidden=false;
+ cancelledSuggestionUi.renderCurrentSong(payload());
+ cancelledSuggestionUi.setSuggestionSubmitting(true);
+ cancelledSuggestionUi.renderCurrentSong(payload({
+   id:"media-session-B",title:"Песня B",trackId:"222222222",revision:2,stateSequence:2
+ }));
+ assert.equal(cancelledSuggestionUi.q("[data-suggest-submit]").textContent,"Отправить предложение");
+ assert.equal(cancelledSuggestionUi.q("[data-suggest-submit]").disabled,false);
+ assert.equal(cancelledSuggestionUi.q("[data-suggest-note]").hidden,false);
+ assert.equal(cancelledSuggestionUi.q("[data-suggest-note]").textContent,
+   "Текущая песня изменилась во время проверки. Предложение не отправлено.");
+
+ // Native receipt storage is separate from ID-B status and stores only an
+ // account-scoped hash key plus an allowlisted server response status.
+ assert.match(javaSource,/rememberSuggestionReceipt\(suggestionPublisherId,status\)/);
+ assert.match(javaSource,/suggestionReceiptStatusFor\(publisherTrackId\)/);
+ assert.match(javaSource,/"suggestionReceiptStatus",suggestionReceiptStatus/);
+ assert.match(javaSource,/clearSuggestionReceipt\(publisherTrackId\)/);
+ assert.match(javaSource,/getSharedPreferences\(SUGGESTION_RECEIPTS_PREFS,0\)/);
+ assert.match(javaSource,/SHA-256/);
+ assert.match(javaSource,/contribution\.available&&"reviewed"\.equals\(contribution\.requestStatus\)/);
+ assert.match(javaSource,/private static boolean isAcceptedSuggestionStatus\(String status\)/);
+
 
 assert.match(script,/if\(suggestionSubmitting\|\|suggestionSubmittedIdentity===suggestionIdentity\(\)\)return;/,
   "repeated Suggest clicks must be ignored while the first request is active");
