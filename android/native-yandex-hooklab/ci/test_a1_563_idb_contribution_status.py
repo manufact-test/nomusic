@@ -319,7 +319,7 @@ def main():
         'const uploadPanel=q("[data-upload-panel]");'
     )
     assert 'suggestionSubmittedIdentity===suggestionIdentity()' in suggest_render
-    assert "||serverRequestPending;" in suggest_render
+    assert "||serverRequestPending||serverRequestReviewed;" in suggest_render
     assert 'suggestionSubmittedIdentity=requestIdentity' in current_js
     assert 'submit.textContent=suggestionSubmitting?(suggestionStage==="post"?"Отправляем…":"Проверяем песню…"):"Отправить предложение"' in suggest_render
     assert 'Проверяем публичный ID песни' not in suggest_render
