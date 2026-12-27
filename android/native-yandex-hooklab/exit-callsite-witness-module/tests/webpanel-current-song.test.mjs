@@ -184,7 +184,7 @@ const buildRenderer = new Function([
   "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
   "setSuggestionSubmitting(value) { suggestionSubmitting=value; suggestionStage=value?\"idb_wait\":\"\"; if(value) suggestionRequestIdentity=suggestionIdentity(); },",
-  "setSuggestionStage(stage) { suggestionStage=stage; },
+  "setSuggestionStage(stage) { suggestionStage=stage; },",
   "setSuggestionSubmitted(status) { suggestionSubmittedIdentity=suggestionIdentity(); suggestionResultStatus=status; },",
   "get state() { return currentSongState; } };"
 ].join("\n"));
