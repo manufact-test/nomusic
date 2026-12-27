@@ -119,6 +119,14 @@ public final class NativeSuggestionReceiptScopeTest {
                         &&!prefs.values.containsKey(legacyKey),
                 "legacy receipt must migrate only after stable song-bound persistence");
 
+        expect(NativeSuggestionReceiptScope.isAcceptedStatus("track_request_submitted")
+                        &&NativeSuggestionReceiptScope.isAcceptedStatus("track_pending")
+                        &&NativeSuggestionReceiptScope.isAcceptedStatus("track_reviewed"),
+                "new, pending and reviewed server proposal states are persistent receipts");
+        expect(!NativeSuggestionReceiptScope.isAcceptedStatus("track_audio_pending")
+                        &&!NativeSuggestionReceiptScope.isAcceptedStatus("track_already_approved")
+                        &&!NativeSuggestionReceiptScope.isAcceptedStatus("unknown"),
+                "audio moderation/approval and unknown states are never persisted as proposals");
         expect(!NativeSuggestionReceiptScope.remember(
                 prefs,accountA,oldScopeTwo,new String[0],
                 publisherTwo,songTwo,"unknown"),

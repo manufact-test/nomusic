@@ -65,6 +65,9 @@ assert.match(ownerSource,/TrackRequestResponse\.resolve\(/,
   "native Suggest outcome must be parsed from the server response body");
 assert.match(ownerSource,/connection\.getErrorStream\(\)/,
   "HTTP 409 duplicate/approval responses must be read");
+assert.match(javaSource,/expectedSuggestionIdentity/);
+assert.match(javaSource,/clientSuggestionIdentity\.equals\(expectedSuggestionIdentity\)/);
+assert.match(script,/applySuggestionResult\(data\.status\|\|"",data\.requestToken\|\|"",data\.requestIdentity\|\|""\)/);
 assert.doesNotMatch(javaSource,/if\(!control\.hasSession\(\)\|\|suggestionBusy\)return;/,
   "native Suggest must never silently drop a click while another song is resolving");
 assert.match(javaSource,/background\.resolveContributionIdForSubmit\(suggested/,
@@ -96,9 +99,10 @@ ${gateClass}
   public static void main(String[] args) {
     equal("track_request_submitted", TrackRequestResponse.resolve(202,false,"pending",91L,"none","pending",""), "new record");
     equal("track_pending", TrackRequestResponse.resolve(202,true,"pending",91L,"none","pending",""), "duplicate pending");
-    equal("track_pending", TrackRequestResponse.resolve(202,true,"reviewed",91L,"none","reviewed",""), "reviewed duplicate is not new");
+    equal("track_reviewed", TrackRequestResponse.resolve(202,true,"reviewed",91L,"none","reviewed",""), "reviewed duplicate is closed");
     equal("track_already_approved", TrackRequestResponse.resolve(202,true,"pending",91L,"approved","none",""), "approved audio");
-    equal("track_pending", TrackRequestResponse.resolve(409,false,"",0L,"","","track_pending"), "pending conflict");
+    equal("track_audio_pending", TrackRequestResponse.resolve(202,true,"pending",91L,"pending","none",""), "pending audio duplicate");
+    equal("track_audio_pending", TrackRequestResponse.resolve(409,false,"",0L,"","","track_pending"), "pending audio conflict");
     equal("track_already_approved", TrackRequestResponse.resolve(409,false,"",0L,"","","track_already_approved"), "approved conflict");
     equal("login_required", TrackRequestResponse.resolve(401,false,"",0L,"","",""), "401");
     equal("track_request_failed", TrackRequestResponse.resolve(429,false,"",0L,"","",""), "429");
@@ -189,13 +193,18 @@ const buildRenderer = new Function([
   "let acceptedUploadIdentity=\"\", uploadingIdentity=\"\";",
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
   "let suggestionSubmitting = false, suggestionStage = \"\", suggestionFailure = \"\";",
-  "let suggestionRequestIdentity = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
+  "let suggestionRequestIdentity = \"\", suggestionRequestToken = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
+  "let suggestionTestRequestSerial = 0;",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   modeRendererSource,
   rendererSource,
   "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
-  "setSuggestionSubmitting(value) { suggestionSubmitting=value; suggestionStage=value?\"idb_wait\":\"\"; if(value) suggestionRequestIdentity=suggestionIdentity(); },",
+  "setSuggestionSubmitting(value) { suggestionSubmitting=value; suggestionStage=value?\"idb_wait\":\"\"; if(value) { suggestionRequestIdentity=suggestionIdentity(); suggestionRequestToken=\"test-\"+(++suggestionTestRequestSerial); } else { suggestionRequestIdentity=\"\"; suggestionRequestToken=\"\"; } },",
+  "setSuggestionStage(stage) { suggestionStage=stage; },",
+  "get suggestionRequestToken() { return suggestionRequestToken; },",
+  "get suggestionRequestIdentity() { return suggestionRequestIdentity; },",
+  "get suggestionSubmitting() { return suggestionSubmitting; },",
   "setSuggestionStage(stage) { suggestionStage=stage; },",
   "applySuggestionResult,",
   "get state() { return currentSongState; } };"
@@ -281,7 +290,7 @@ const suggestionResultUi=buildRenderer();
 suggestionResultUi.q("[data-suggest-panel]").hidden=false;
 suggestionResultUi.renderCurrentSong(payload());
 suggestionResultUi.setSuggestionSubmitting(true);
-suggestionResultUi.applySuggestionResult("track_request_submitted");
+suggestionResultUi.applySuggestionResult("track_request_submitted",suggestionResultUi.suggestionRequestToken,suggestionResultUi.suggestionRequestIdentity);
 suggestionResultUi.renderCurrentSong(payload({stateSequence:2}));
 assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,false,
   "a confirmed server submission must open the existing result card");
@@ -297,8 +306,49 @@ assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,true,
   "a result from the previous song must not leak into a new song identity");
 assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
 
+// A late result from song A must not clear or mark a newer request for song B.
+const staleSuggestionUi=buildRenderer();
+staleSuggestionUi.q("[data-suggest-panel]").hidden=false;
+staleSuggestionUi.renderCurrentSong(payload({id:"stale-A",trackId:"111111111",revision:1}));
+staleSuggestionUi.setSuggestionSubmitting(true);
+const oldToken=staleSuggestionUi.suggestionRequestToken;
+const oldIdentity=staleSuggestionUi.suggestionRequestIdentity;
+staleSuggestionUi.renderCurrentSong(payload({id:"current-B",trackId:"222222222",revision:2,stateSequence:2}));
+staleSuggestionUi.setSuggestionSubmitting(true);
+const newToken=staleSuggestionUi.suggestionRequestToken;
+const newIdentity=staleSuggestionUi.suggestionRequestIdentity;
+staleSuggestionUi.applySuggestionResult("track_request_submitted",oldToken,oldIdentity);
+assert.equal(staleSuggestionUi.suggestionSubmitting,true,
+  "late A result must not clear B submission state");
+assert.equal(staleSuggestionUi.suggestionRequestToken,newToken,
+  "late A result must not consume B request token");
+assert.equal(staleSuggestionUi.q("[data-suggest-result]").hidden,true,
+  "late A result must not mark B as submitted");
+staleSuggestionUi.applySuggestionResult("track_request_submitted",newToken,newIdentity);
+assert.equal(staleSuggestionUi.suggestionSubmitting,false);
+assert.equal(staleSuggestionUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
 
+// Audio moderation is not a submitted proposal and must not create a receipt.
+const audioPendingUi=buildRenderer();
+audioPendingUi.q("[data-suggest-panel]").hidden=false;
+audioPendingUi.renderCurrentSong(payload());
+audioPendingUi.setSuggestionSubmitting(true);
+audioPendingUi.applySuggestionResult("track_audio_pending",
+  audioPendingUi.suggestionRequestToken,audioPendingUi.suggestionRequestIdentity);
+assert.equal(audioPendingUi.q("[data-suggest-result]").hidden,true);
+assert.equal(audioPendingUi.q("[data-suggest-submit]").hidden,false);
+assert.equal(audioPendingUi.q("[data-suggest-note]").textContent,
+  "Версия этой песни уже находится на проверке. Предложение не отправлено.");
 
+// A reviewed proposal is terminal and blocks a second submission.
+const reviewedUi=buildRenderer();
+reviewedUi.q("[data-suggest-panel]").hidden=false;
+reviewedUi.renderCurrentSong(payload({contribution:{
+  available:true,requestStatus:"reviewed",audioStatus:"none",revision:1,ownerEpoch:5
+}}));
+assert.equal(reviewedUi.q("[data-suggest-result]").hidden,false);
+assert.equal(reviewedUi.q("[data-suggest-result-title]").textContent,"Предложение рассмотрено");
+assert.equal(reviewedUi.q("[data-suggest-submit]").hidden,true);
 
 const firstSongPendingUi=buildRenderer();
 firstSongPendingUi.q("[data-suggest-panel]").hidden=false;
@@ -306,7 +356,7 @@ firstSongPendingUi.renderCurrentSong(payload({
   id:"first-song-session",title:"Нахуй",artist:"Зануда",trackId:"1944608"
 }));
 firstSongPendingUi.setSuggestionSubmitting(true);
-firstSongPendingUi.applySuggestionResult("track_pending");
+firstSongPendingUi.applySuggestionResult("track_pending",firstSongPendingUi.suggestionRequestToken,firstSongPendingUi.suggestionRequestIdentity);
 assert.equal(firstSongPendingUi.q("[data-suggest-result]").hidden,false,
   "the first song's TRACK_PENDING response must be shown as an existing request");
 assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
@@ -327,7 +377,7 @@ const failedSuggestionUi=buildRenderer();
 failedSuggestionUi.q("[data-suggest-panel]").hidden=false;
 failedSuggestionUi.renderCurrentSong(payload());
 failedSuggestionUi.setSuggestionSubmitting(true);
-failedSuggestionUi.applySuggestionResult("track_changed");
+failedSuggestionUi.applySuggestionResult("track_changed",failedSuggestionUi.suggestionRequestToken,failedSuggestionUi.suggestionRequestIdentity);
 assert.equal(failedSuggestionUi.q("[data-suggest-result]").hidden,true,
   "TRACK_CHANGED must never render as a successful submission");
 assert.equal(failedSuggestionUi.q("[data-suggest-submit]").hidden,false,

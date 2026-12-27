@@ -32,7 +32,7 @@ final class NativeSuggestionReceiptScope {
     static boolean isAcceptedStatus(String status) {
         return "track_request_submitted".equals(status)
                 || "track_pending".equals(status)
-                || "track_already_approved".equals(status);
+                || "track_reviewed".equals(status);
     }
 
     static String songFingerprint(String title,String artist,long durationMs) {
