@@ -73,10 +73,10 @@ ALLOWED={
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
 def main():
-    # A1-574: exact ID-B proof remains protected; private UPDATE_EXISTING 100.41 / versionCode 24025669 adds server POST result parsing and per-song request isolation.
+    # A1-575: exact ID-B proof remains protected; private UPDATE_EXISTING 100.42 / versionCode 24025670 adds stable account-scoped receipts and honest ID-B wait/POST progress.
     if os.getenv("CELIKOM_A1_EXPECTED_BRANCH",os.getenv("GITHUB_REF_NAME",""))!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
-    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025669":
+    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025670":
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
     if os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED","")!="1":
         raise SystemExit("A1_496_INSTALL_PERMISSION_DISABLED")
@@ -156,10 +156,12 @@ def main():
     assert '(A1_502_MAIN_BRANCH, 24025666),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025668),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025669),' in builder
+    assert '(A1_502_MAIN_BRANCH, 24025670),' in builder
     version_guard = next((line for line in builder.splitlines() if 'int(VERSION) in (' in line), '')
     assert '24025666' in version_guard
     assert '24025668' in version_guard
     assert '24025669' in version_guard
+    assert '24025670' in version_guard
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()
     assert "implementation(files(apksignerJar))" in app_gradle
@@ -178,7 +180,7 @@ def main():
         proof={"schema":1,"status":"PASS","source":git("rev-parse","HEAD"),
                "owner_accepted_source":BASE,
                "accepted_source_versionCode":24025620,
-               "candidate_versionCode":24025669,
+               "candidate_versionCode":24025670,
                "changed_android_paths":sorted(touched),
                "audit_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
         (folder/"A1-497-EXACT-SCOPE-PROOF.json").write_text(
