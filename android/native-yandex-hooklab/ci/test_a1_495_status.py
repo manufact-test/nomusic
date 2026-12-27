@@ -484,7 +484,8 @@ class A1495(unittest.TestCase):
             "A1513IdBReadOnlyWitness","NativeExoFactoryProductWitness",
             "A1530IdBSessionAudit","NativeCelikomBackgroundPresence",
             "NativeIdBCurrentSongIdentity","NativeIdBSubmissionWait",
-            "NativeTrackContributionPresence")}
+            "NativeTrackContributionPresence","NativeOwnerSession",
+            "NativeSuggestionReceiptScope")}
         self.assertEqual(java,expected)
         # A1-571 approves the exact account-scoped transient-proof submission integration.
         # The contribution store and bounded wait remain pinned to their prior approved sources.
