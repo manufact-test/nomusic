@@ -348,6 +348,7 @@ def main():
         "docs/android/CELIKOM-A1-566-ANDROID-ADMIN-EXACT-IDB-SUBMISSION-SOURCE-ONLY-20261226.md",
         "docs/android/CELIKOM-A1-569-BOUNDED-IDB-ADMIN-SUBMISSION-WAIT-20261227.md",
         "docs/android/CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md",
+        "docs/android/CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md",
         "docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md",
         # A1-570 owner-approved packaging preparation only. Protected ID-A,
         # audio, exact ID-B source and signing remain checked separately.

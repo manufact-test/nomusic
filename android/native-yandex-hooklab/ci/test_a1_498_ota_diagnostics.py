@@ -330,29 +330,33 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertLessEqual(len("INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
-    def test_a1_571_private_same_code_rebuild_is_monotonic_and_not_public(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025668'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025667',OWNER_WORKFLOW)
-        self.assertIn('A1-571',OWNER_WORKFLOW)
-        self.assertIn('same-versionCode rebuild',OWNER_WORKFLOW)
+    def test_a1_574_private_higher_code_build_is_monotonic_and_not_public(self):
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025669'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025668',OWNER_WORKFLOW)
+        self.assertIn('A1-574',OWNER_WORKFLOW)
+        self.assertIn('higher-versionCode private UPDATE_EXISTING build',OWNER_WORKFLOW)
+        self.assertNotIn('same-versionCode rebuild',OWNER_WORKFLOW)
         self.assertIn('не публикуется в Stable, OTA, Floki',OWNER_WORKFLOW)
+        self.assertIn('100.41',OWNER_WORKFLOW)
         self.assertIn('100.40',OWNER_WORKFLOW)
-        self.assertIn('24025659',BUILDER)  # public 100.31 remains the previous Stable
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025664)',BUILDER)  # previous private candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025665)',BUILDER)  # previous private candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025666)',BUILDER)  # previous private candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025667)',BUILDER)  # previous private candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025668)',BUILDER)  # next private candidate
+        self.assertIn('24025659',BUILDER)
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025664)',BUILDER)
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025665)',BUILDER)
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025666)',BUILDER)
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025667)',BUILDER)
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025668)',BUILDER)  # previous private candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025669)',BUILDER)  # next private candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025664',version_guard)
         self.assertIn('24025665',version_guard)
         self.assertIn('24025666',version_guard)
         self.assertIn('24025667',version_guard)
         self.assertIn('24025668',version_guard)
+        self.assertIn('24025669',version_guard)
         self.assertIn('24025659',GATE)
-        self.assertIn('24025668',GATE)
-        self.assertIn('candidate_versionCode":24025668',GATE)
-        self.assertIn('24025668-update-center-owner-test',OWNER_WORKFLOW)
+        self.assertIn('24025669',GATE)
+        self.assertIn('candidate_versionCode":24025669',GATE)
+        self.assertIn('24025669-update-center-owner-test',OWNER_WORKFLOW)
         self.assertIn('direct user download',OWNER_WORKFLOW)
         self.assertIn('manual UPDATE_EXISTING installation',OWNER_WORKFLOW)
         self.assertNotIn('Review deployments',OWNER_WORKFLOW)
