@@ -2,8 +2,8 @@
 
 **Date:** 27 December 2026  
 **Repository:** `manufact-test/nomusic`  
-**Work branch:** `fix/android-a1-577-suggest-receipt-identity-20261227`  
-**Release status:** source-only; no APK, Stable, OTA or public publication.
+**Merged to:** `main` via [PR #176](https://github.com/manufact-test/nomusic/pull/176); source/build commit `220af7c610578eae9b0b65e23e2aa6e69614155b`  
+**Release status:** private owner-signed APK 100.44 / 24025672 built; no Stable, OTA or public publication; HONOR 50 runtime pending.
 
 ## Scope
 
@@ -48,8 +48,16 @@ Do not change:
 
 No backend/API contract changes are part of this task.
 
-## Validation and release hold
+## Validation and private APK 100.44
 
-Run source-only Android Java compilation and the existing WebPanel, ID-A and ID-B regressions.
-Do not build an APK, change versionCode, merge to public Stable, run OTA or publish.
-Runtime confirmation on HONOR 50 remains required before declaring the problems fixed.
+Owner-private build [52158702279 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52158702279); both required jobs succeeded. Source/JVM, Android module compile, WebPanel/current-song, ID-A/ID-B, Upload source contracts, GOLDEN integrity and signed package/provenance checks passed.
+
+- APK: `CELIKOM-A1-497-24025672-UPDATE-CENTER-OWNER-CANDIDATE.apk`
+- versionCode: `24025672`; internal version: **100.44**
+- APK SHA-256: `f6c23f76d35673af4e93f176c2c1e85629acfb1f662cdae14ecd3e07dd1bd385`
+- Size: **72,638,502 bytes**
+- Owner signer fingerprint: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`
+- Install mode: `UPDATE_EXISTING` over 100.43; `first_install_authorized=false`; `product_release=false`.
+- Artifact ID: `17995613039`.
+
+This is package-only. `native_runtime_tested=false` and `audio_tested=false`; no HONOR 50 runtime or playback test has occurred. Install over 100.43 without uninstalling or clearing data, exercise the Suggest cases described in the README, and return the full diagnostic TXT. Do not call the issues fixed until runtime evidence confirms them. No Stable, OTA, Floki or public publication.

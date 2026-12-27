@@ -1,3 +1,19 @@
+## ГОТОВО — 27.12.2026 / A1-578: ПРИВАТНАЯ CELIKOM 100.44 / 24025672 СОБРАНА
+
+- A1-577/A1-578 исправления Suggest объединены в `main` через PR #176. Source/build commit: `220af7c610578eae9b0b65e23e2aa6e69614155b`.
+- A1-577: receipt scoped by authenticated account + Publisher ID + exact song fingerprint; legacy ID-only receipt migration requires exact source-bound ID-A; duplicate CTA label removed.
+- A1-578: per-click request token + song identity carried through native dispatch, ID-B wait stage, POST stage and final result; stale callbacks ignored; server proposal `pending/reviewed` separated from audio `pending/approved`; only real proposal states are persisted as receipts. Exact ID-B proof remains mandatory.
+- Owner-private build [52158702279 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52158702279); both `validate-private-target-generators` and `build-and-deliver` jobs SUCCESS. Artifact ID `17995613039`.
+- APK: `CELIKOM-A1-497-24025672-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode **24025672** (internal label **100.44**); upstream versionName `2025.10.4 #120.1gpr`; size **72,638,502 bytes**; SHA-256 `f6c23f76d35673af4e93f176c2c1e85629acfb1f662cdae14ecd3e07dd1bd385`.
+- Bundle: `celikom-a1-497-24025672-update-center-owner-test-private.zip`; size **52,760,063 bytes**; SHA-256 `84554a0563a3f396fb09fafaab2f80230f88c7ec5f98ae9624f9d9ae1b2523ac`. Contains one APK, README, BUILD-PROVENANCE, SHA256SUMS and exact-scope proof.
+- Owner signer v3 verified; one persistent signer; fingerprint `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, matches the previously installed owner signer. Extracted APK hash independently matches the embedded provenance and checksum manifest.
+- Install mode strictly `UPDATE_EXISTING` over **100.43**; `first_install_authorized=false`, `product_release=false`. Public Stable remains **100.31 / 24025659**. No Stable/OTA/Floki/site/public-catalogue publication.
+- Validation: prebuild source-scope gate PASS; module build PASS; current-song/status/identity regressions PASS; account-specific Java/Python/static gates PASS; Upload source contract PASS; GOLDEN core integrity PASS; signed helper/DEX/source provenance PASS; one-APK package and owner signer verification PASS.
+- **Runtime caveat:** `native_runtime_tested=false`, `audio_tested=false`; this is a private package-only candidate, not HONOR 50 runtime acceptance. Do not mark Suggest issues closed until a full fresh device diagnostic confirms first-song ID-B/POST, per-song request correlation, no false success, receipt persistence after navigation/lock/reopen, correct server statuses and CTA cleanup.
+- Install 100.44 over 100.43 without uninstalling or clearing data. Owner sends full HONOR 50 diagnostic TXT after testing.
+
+---
+
 ## ГОТОВО — 27.12.2026 / A1-576: ПРИВАТНАЯ CELIKOM 100.43 / 24025671 СОБРАНА
 
 - Владелец сообщил, что 100.42 после блокировки/выхода теряет отметки Suggest, уже предложенные песни снова выглядят доступными для предложения. 100.42 не считать runtime-принятой.

@@ -3,7 +3,7 @@
 **Date:** 2026-12-27  
 **Base:** A1-576 / Android 100.43 source  
 **Branch:** `fix/android-a1-577-suggest-receipt-identity-20261227`  
-**Status:** source changes staged for source-only validation; no APK built.
+**Status:** merged into `main` via [PR #176](https://github.com/manufact-test/nomusic/pull/176); included in private owner-signed 100.44 / 24025672; HONOR 50 runtime pending.
 
 ## Scope
 
@@ -29,6 +29,10 @@ The receipt lookup previously accepted the status resolver's fallback Publisher 
 - ID-A detection/action gates, ID-B resolver/proof latch, GOLDEN audio, Upload, backend and admin panel are not changed.
 - No public release, OTA, Stable update or APK build is included in this package.
 
-## Validation
+## Validation and private APK
 
-The source-only A1-563 workflow is configured for this temporary branch. It runs Java/JVM and protected-scope tests without producing a CELIKOM APK. The branch is held out of `main` because a push to `main` triggers the owner-private APK workflow. Merge to `main` and APK creation remain on hold until explicit approval.
+The A1-577 source changes were merged with A1-578 into `main` via PR #176 and included in the private owner-signed CELIKOM 100.44 / 24025672 package. Owner-private build [52158702279 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52158702279); artifact ID `17995613039`.
+
+APK SHA-256: `f6c23f76d35673af4e93f176c2c1e85629acfb1f662cdae14ecd3e07dd1bd385`; size **72,638,502 bytes**; install mode `UPDATE_EXISTING` over 100.43. Owner signer remains `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Public Stable, OTA and Floki were not changed.
+
+HONOR 50 runtime acceptance is still pending. Install without uninstalling or clearing data, test the receipt identity and CTA behavior together with the A1-578 cases, then send the full diagnostic TXT.
