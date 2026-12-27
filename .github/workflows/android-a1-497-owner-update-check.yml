@@ -173,6 +173,19 @@ jobs:
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeCurrentSongTest
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+          # A1-580: exercise Suggest form -> exact ID-B -> GET response -> pending view.
+          python3 -B "$ci/test_a1_563_idb_contribution_status.py" "a3227f5c3929a4ba537f7d96c6485490d44c8fbf"
+          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+          status_out="$RUNNER_TEMP/a1-580-suggest-presence-jvm"
+          mkdir -p "$status_out"
+          javac --release 17 -encoding UTF-8 \
+            -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -sourcepath "$module_src:$native_src:$test_src" \
+            -d "$status_out" \
+            "$test_src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java"
+          java -cp "$status_out:$ANDROID_HOME/platforms/android-35/android.jar" pro.celikom.a1exitwitness.NativeIdBCurrentSongIdentityTest
+          java -cp "$status_out:$ANDROID_HOME/platforms/android-35/android.jar" pro.celikom.a1exitwitness.NativeTrackContributionPresenceTest
 
       - name: A1-513 ID-B read-only witness compile and JVM regressions (no APK)
         shell: bash
