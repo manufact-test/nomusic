@@ -288,7 +288,7 @@ test("Stage 7 on another Track ID remains eligible and rejects unconfirmed right
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(find("[data-status]").textContent, "Включён · играет оригинал");
     const text = find("[data-version-status]").textContent;
-    assert.equal(text, 'Играет оригинал');
+    assert.equal(text, 'Версия песни CELIKOM ещё не загружена');
   }
   version="none";
   current = {track: null}; intervals[0]();
@@ -382,7 +382,7 @@ test('active replacement label is stable across polls even when original audio i
   assert.deepEqual(writes,['Подмена активна · версия CELIKOM'],'no intermediate availability or pause label on repeated polls');
   chrome.runtime.sendMessage=send;
   intervals[0]();await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(node.textContent,'Играет оригинал');
+  assert.equal(node.textContent,'Версия песни CELIKOM ещё не загружена');
  } finally {
   chrome.runtime.sendMessage=send;
   Object.defineProperty(node,'textContent',{configurable:true,writable:true,value:text});
@@ -763,14 +763,14 @@ test('proposal survives closing and reopening, permits audio upload and then bec
  find('[data-suggest-panel]').hidden=true;await find("[data-action='suggest']").fire('click');
  const before=suggestionPosts.length;await find('[data-suggest-submit]').fire('click');
  assert.equal(suggestionPosts.length,before+1);assert.equal(find('[data-suggest-submit]').hidden,true);
- assert.match(find('[data-version-status]').textContent,/Играет оригинал/);
+ assert.match(find('[data-version-status]').textContent,/Версия песни CELIKOM ещё не загружена/);
  await find("[data-action='suggest']").fire('click');await find("[data-action='suggest']").fire('click');
  assert.equal(find('[data-suggest-submit]').hidden,true);assert.match(find('[data-suggest-result-title]').textContent,/уже предложена/);
  await find('[data-suggest-submit]').fire('click');assert.equal(suggestionPosts.length,before+1,'hidden button cannot repeat POST');
  find('[data-upload-panel]').hidden=true;await find("[data-action='add']").fire('click');
  assert.equal(form().hidden,false,'proposal is not an uploaded audio file');
  selection();await form().fire('submit');await new Promise(r=>setImmediate(r));
- assert.equal(pendingTracks.has(id),true);assert.match(find('[data-version-status]').textContent,/Играет оригинал/);
+ assert.equal(pendingTracks.has(id),true);assert.match(find('[data-version-status]').textContent,/Версия песни CELIKOM ещё не загружена/);
  find('[data-suggest-panel]').hidden=true;await find("[data-action='suggest']").fire('click');
  assert.match(find('[data-suggest-result-title]').textContent,/на проверке/);
  assert.equal(suggestionPosts.length,before+1);
@@ -783,7 +783,7 @@ test('reviewed proposals remain closed while own audio upload remains available'
   find('[data-suggest-panel]').hidden=true;const before=suggestionPosts.length;
   await find("[data-action='suggest']").fire('click');
   assert.equal(find('[data-suggest-submit]').hidden,true);assert.equal(suggestionPosts.length,before);
-  assert.match(find('[data-version-status]').textContent,/Играет оригинал/);
+  assert.match(find('[data-version-status]').textContent,/Версия песни CELIKOM ещё не загружена/);
   assert.match(find('[data-suggest-result-title]').textContent,/рассмотрено/);
   find('[data-upload-panel]').hidden=true;await find("[data-action='add']").fire('click');assert.equal(form().hidden,false);
  }
@@ -795,8 +795,8 @@ test('rejection clears all contribution UI and permits a fresh proposal followed
  find('[data-suggest-panel]').hidden=true;await find("[data-action='suggest']").fire('click');
  assert.equal(find('[data-suggest-result]').hidden,true);assert.equal(find('[data-suggest-submit]').hidden,false);
  assert.equal(find('[data-suggest-submit]').disabled,false);
- assert.match(find('[data-version-status]').textContent,/Играет оригинал/);assert.doesNotMatch(find('[data-version-status]').textContent,/отклонено/);
+ assert.match(find('[data-version-status]').textContent,/Версия песни CELIKOM ещё не загружена/);assert.doesNotMatch(find('[data-version-status]').textContent,/отклонено/);
  const before=suggestionPosts.length;await find('[data-suggest-submit]').fire('click');
- assert.equal(suggestionPosts.length,before+1);assert.match(find('[data-version-status]').textContent,/Играет оригинал/);
+ assert.equal(suggestionPosts.length,before+1);assert.match(find('[data-version-status]').textContent,/Версия песни CELIKOM ещё не загружена/);
  find('[data-upload-panel]').hidden=true;await find("[data-action='add']").fire('click');assert.equal(form().hidden,false);
 });

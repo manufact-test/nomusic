@@ -16,7 +16,7 @@ export function initVersionStatus(transport) {
     const hasTrack=Boolean(latestState?.track?.id&&!latestState.track.playbackMismatch);
     if(node)node.hidden=!hasTrack;
     const replacement=latestState?.phase==='REPLACEMENT_ACTIVE'&&latestState.enabled!==false&&!latestState.suspended&&!latestState.manualBypass;
-    stableText(node,hasTrack?(replacement?'Подмена активна · версия CELIKOM':'Играет оригинал'):'',false);
+    stableText(node,hasTrack?(replacement?'Подмена активна · версия CELIKOM':'Версия песни CELIKOM ещё не загружена'):'',false);
   }
   const FRESH_FOR_MS=15000;
   if(node)node.hidden=true;

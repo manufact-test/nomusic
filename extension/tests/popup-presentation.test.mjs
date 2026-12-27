@@ -23,7 +23,7 @@ test('known absence of a song collapses the version row immediately on reopen an
   assert.equal(fx.version.textContent,'','old song cannot reserve an empty row');
   await refresh({phase:'STOPPED',track:null});assert.equal(fx.version.hidden,true);
   await refresh(state('144530503'));assert.equal(fx.version.hidden,false);
-  assert.equal(fx.version.textContent,'Играет оригинал');
+  assert.equal(fx.version.textContent,'Версия песни CELIKOM ещё не загружена');
   await refresh({phase:'STOPPED',track:null});assert.equal(fx.version.hidden,true);
  }finally{globalThis.document=oldDocument;globalThis.localStorage=oldStorage}
 });
@@ -57,10 +57,10 @@ test('a changed track cannot borrow the old approved version and delayed old res
  try {
   const pending=new Map(),refresh=initVersionStatus(m=>new Promise(r=>pending.set(m.track_id,r)));
   const old=refresh(state('144530503')),fresh=refresh(state('38436680'));
-  assert.equal(fx.version.textContent,'Играет оригинал');
+  assert.equal(fx.version.textContent,'Версия песни CELIKOM ещё не загружена');
   pending.get('38436680')({ok:true,status:'pending'});await fresh;
   pending.get('144530503')({ok:true,status:'approved'});await old;
-  assert.equal(fx.version.textContent,'Играет оригинал');
+  assert.equal(fx.version.textContent,'Версия песни CELIKOM ещё не загружена');
   assert.equal(await refresh.lookup('38436680'),'pending');
  }finally{globalThis.document=oldDocument;globalThis.localStorage=oldStorage}
 });
@@ -87,18 +87,18 @@ test('sign-in refreshes the current song immediately and ignores a late signed-o
   const replies=[];let calls=0;
   const refresh=initVersionStatus(()=>{calls++;return new Promise(resolve=>replies.push(resolve))});
   const first=refresh(state('144530503'));replies.shift()({ok:false,error:'invalid_session'});await first;
-  assert.equal(fx.version.textContent,'Играет оригинал');
+  assert.equal(fx.version.textContent,'Версия песни CELIKOM ещё не загружена');
   fx.listeners['celikom-account-login']();
   assert.equal(calls,2,'login bypasses the 15-second cache without a reload');
   replies.shift()({ok:true,status:'approved'});await tick();
-  assert.equal(fx.version.textContent,'Играет оригинал');
+  assert.equal(fx.version.textContent,'Версия песни CELIKOM ещё не загружена');
   fx.listeners['celikom-account-logout']();
   const stale=refresh(state('144530503'));
   const oldReply=replies.shift();
   fx.listeners['celikom-account-login']();
   replies.shift()({ok:true,status:'pending'});await tick();
   oldReply({ok:false,error:'invalid_session'});await stale;
-  assert.equal(fx.version.textContent,'Играет оригинал');
+  assert.equal(fx.version.textContent,'Версия песни CELIKOM ещё не загружена');
   assert.equal(await refresh.lookup('144530503'),'pending','old account response cannot overwrite sign-in');
  } finally {globalThis.document=oldDocument;globalThis.localStorage=oldStorage}
 });
@@ -113,10 +113,10 @@ test('stalled version and access checks time out, release their flags and recove
   const v=initVersionStatus(transport),a=initAccessStatus(transport);
   const version=v(state('1944599')),auth=a();
   t.mock.timers.tick(30000);await Promise.all([version,auth]);
-  assert.equal(fx.version.textContent,'Играет оригинал');assert.match(fx.access.textContent,/Нет связи/);
+  assert.equal(fx.version.textContent,'Версия песни CELIKOM ещё не загружена');assert.match(fx.access.textContent,/Нет связи/);
   stalled=false;t.mock.timers.tick(15000);await v(state('1944599'));await a();
-  assert.equal(fx.version.textContent,'Играет оригинал');assert.match(fx.access.textContent,/Пробный период/);
-  finishOld?.({ok:true,status:'approved'});await Promise.resolve();assert.equal(fx.version.textContent,'Играет оригинал');
+  assert.equal(fx.version.textContent,'Версия песни CELIKOM ещё не загружена');assert.match(fx.access.textContent,/Пробный период/);
+  finishOld?.({ok:true,status:'approved'});await Promise.resolve();assert.equal(fx.version.textContent,'Версия песни CELIKOM ещё не загружена');
   assert.equal(await v.lookup('1944599'),'none');
  }finally{globalThis.document=oldDocument;globalThis.localStorage=oldStorage}
 });

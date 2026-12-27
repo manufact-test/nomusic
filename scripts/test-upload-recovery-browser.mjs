@@ -98,8 +98,8 @@ try{
   q('[data-action=start]').click();await until(()=>state.phase==='READY'&&q('[data-status]').textContent==='Включён · играет оригинал','manual retry takes effect');
   q('[data-action=stop]').click();await wait(20);
   document.body.dataset.recoveryStep='version timeout';const beforeStall=versionReads;blockVersion=true;state.track.id='1944612';await until(()=>versionReads>beforeStall,'version request starts');
-  await wait(600);check(q('[data-version-status]').textContent==='Играет оригинал','stalled catalog request never replaces playback-source label');
-  const beforeFresh=versionReads;blockVersion=false;state.track.id='1944613';await until(()=>versionReads>beforeFresh&&q('[data-version-status]').textContent==='Играет оригинал','fresh version request resumes with source label preserved');
+  await wait(600);check(q('[data-version-status]').textContent==='Версия песни CELIKOM ещё не загружена','stalled catalog request never replaces playback-source label');
+  const beforeFresh=versionReads;blockVersion=false;state.track.id='1944613';await until(()=>versionReads>beforeFresh&&q('[data-version-status]').textContent==='Версия песни CELIKOM ещё не загружена','fresh version request resumes with source label preserved');
   check(posts===0,'no unintended POST');
   document.body.dataset.recoveryStep='native connection return';
   const storageListeners=new Set(),runtimeListeners=new Set(),hints=[],stored={enabled:true,testTrackId:''};
