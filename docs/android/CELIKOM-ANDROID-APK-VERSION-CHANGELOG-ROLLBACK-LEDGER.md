@@ -1,3 +1,12 @@
+## АКТУАЛЬНО — 27.12.2026 / A1-568: OWNER TEST PRIVATE 100.39, WAIT FOR HONOR 50
+
+- **Текущий строгий handoff:** [A1-568](CELIKOM-A1-568-10039-HONOR50-DIAGNOSTIC-WAIT-STRICT-HANDOFF-20261227.md). Private **100.39 / 24025667** подписана и передана владельцу, установку/функциональный результат ещё не подтвердили. Public Stable **100.31 / 24025659**, никаких OTA/Floki/promote.
+- Source commit `561725ca17105b79bec5b695218ec15baa5dcf2b`, [signed CI 52025234424 SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52025234424), artifact ID `17942895690`; APK **72 626 214 байт**, SHA-256 `5ada9368521e453c830a07edf23d8b400fb5406d92297ad7bebf974cbb4207ac`, persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING` only.
+- **NO CODE / NO BUILD:** next chat should read A1-568, wait for HONOR 50 diagnostics, then perform read-only acceptance for A1-563 information statuses, A1-564 offline TXT evidence, A1-566 exact ID-B admin proposals/uploads and link. Do not touch ID-A/audio/Windows/extension/backend/OTA.
+- Historical docs-only [CI 52026285191](https://github.com/manufact-test/nomusic/actions/runs/52026285191) failed on new A1-567 markdown not added to `HEAD^..HEAD` path allowlist; signed 100.39 and source tests from its build commit were SUCCESS. This is not device failure.
+
+---
+
 ## CURRENT HANDOFF — 27.12.2026 / A1-567: SIGNED PRIVATE CELIKOM 100.39 ISSUED; HONOR 50 TEST PENDING
 
 - **Private 100.39 / 24025667 READY:** signed APK owner-only, run [52025234424](https://github.com/manufact-test/nomusic/actions/runs/52025234424) **SUCCESS**, build commit `561725ca17105b79bec5b695218ec15baa5dcf2b`. Artifact `17942895690`.

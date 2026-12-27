@@ -1,3 +1,11 @@
+# ВАЖНО — 27.12.2026 / A1-568: 100.39 ВЫДАНА, ЖДЁМ ОТЧЁТ HONOR 50; ТОЛЬКО ЧТЕНИЕ
+
+**ПЕРВЫМ прочитать:** [CELIKOM-A1-568-10039-HONOR50-DIAGNOSTIC-WAIT-STRICT-HANDOFF-20261227.md](CELIKOM-A1-568-10039-HONOR50-DIAGNOSTIC-WAIT-STRICT-HANDOFF-20261227.md). Это **актуальное поручение**, а все предыдущие «100.38 — последняя» / «админка ещё не сделана» — исторические разделы. Только `main`, новый HEAD перепроверить. Private **100.39 / 24025667** собрана/подписана, выдана владельцу, **device acceptance ещё не подтверждён**. Source build `561725ca17105b79bec5b695218ec15baa5dcf2b`, [final private CI 52025234424 SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52025234424), artifact `17942895690`. Stable **100.31 / 24025659** без изменений. Чек-лист проверок и строгое описание ID-A/ID-B, A1-563/564/566, сборочного ритуала и запретов — в A1-568.
+
+**СЕЙЧАС:** ничего не менять, не запускать сборки/релизы. Ответить «ознакомился» и **ждать от пользователя результатов HONOR 50 и диагностического TXT**; после получения — read-only разбор и отчёт без коммитов. Неверный CI [52026285191](https://github.com/manufact-test/nomusic/actions/runs/52026285191) связан только с новой docs-записью вне исторического allowlist, не трактовать как повреждение аудио/ID-B.
+
+---
+
 # АКТУАЛЬНО — 27.12.2026 / A1-567: ПРИВАТНАЯ APK 100.39 ВЫДАНА; ЖДЁМ HONOR 50
 
 **Current handoff:** [CELIKOM-A1-567-10039-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261227.md](CELIKOM-A1-567-10039-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261227.md). Private 100.39 / `24025667` successfully owner-signed at [run 52025234424](https://github.com/manufact-test/nomusic/actions/runs/52025234424), direct APK already delivered in chat. Source commit `561725ca17105b79bec5b695218ec15baa5dcf2b`. No Stable/OTA/Floki; Public Stable 100.31 / `24025659`. HONOR 50 runtime **not yet tested**. Next action: analyze owner-supplied 100.39 diagnostic and validate admin ID-B/link/statuses; leave ID-A/audio/windows/extension/backend/OTA untouched. No new APK before separate owner instruction.
