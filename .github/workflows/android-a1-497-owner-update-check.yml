@@ -176,6 +176,9 @@ jobs:
           # A1-580: exercise Suggest form -> exact ID-B -> GET response -> pending view.
           python3 -B "$ci/test_a1_563_idb_contribution_status.py" "a3227f5c3929a4ba537f7d96c6485490d44c8fbf"
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+          module_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java"
+          native_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/app/src/main/java"
+          test_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/tests/src"
           status_out="$RUNNER_TEMP/a1-580-suggest-presence-jvm"
           mkdir -p "$status_out"
           javac --release 17 -encoding UTF-8 \
