@@ -361,7 +361,7 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
  assert.ok(javaSource.includes('getSharedPreferences(SUGGESTION_RECEIPTS_PREFS,0)'));
  assert.ok(receiptScopeSource.includes("static boolean remember("));
  assert.ok(receiptScopeSource.includes("static String read("));
- assert.ok(receiptScopeSource.includes("preferenceKeyForScope(currentSessionScope,publisherId)"));
+ assert.ok(receiptScopeSource.includes("preferenceKeyForScope(currentSessionScope, publisherId)"));
  assert.ok(ownerSessionSource.includes("NativeSuggestionReceiptScope.fromUserId(nextUserId)"));
  assert.ok(ownerSessionSource.includes("rememberLegacyScope(p,previousScope,previousEncrypted)"));
  assert.ok(ownerSessionSource.includes('putString("suggestion_receipt_account_scope",nextScope)'));
