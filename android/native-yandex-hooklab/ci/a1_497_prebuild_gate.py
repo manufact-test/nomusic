@@ -116,10 +116,18 @@ def main():
     # test_a1_495_status.py pins the reviewed ExitCallsiteWitness, background, and identity blobs.
     # Pin complete Java blobs; any later unreviewed change still fails closed.
     idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"
-    for name in ("NativeCelikomBackgroundPresence.java",
-                 "NativeIdBCurrentSongIdentity.java",
-                 "NativeIdBSubmissionWait.java",
-                 "NativeTrackContributionPresence.java"):
+    # A1-580 approves only the read-only Suggest status consumer and store:
+    # explicit resolution/GET/response/WebView trace plus empty-success normalization.
+    # The ID-B proof resolver and one-shot submission wait remain pinned to A1-571.
+    approved_status_blobs={
+        "NativeCelikomBackgroundPresence.java":"9fcfb3df31ee20e5b94b1f8b40164a9d6f5f0f7c",
+        "NativeTrackContributionPresence.java":"c47adf66ff9dac73819691a032abbee0cc2d5c89",
+    }
+    for name,blob in approved_status_blobs.items():
+        path=J+name
+        if git("rev-parse","HEAD:"+path)!=blob:
+            raise SystemExit("A1_580_STATUS_READ_SOURCE_DRIFT: "+path)
+    for name in ("NativeIdBCurrentSongIdentity.java","NativeIdBSubmissionWait.java"):
         path=J+name
         if git("rev-parse","HEAD:"+path)!=git("rev-parse",idb_approved+":"+path):
             raise SystemExit("A1_567_PROTECTED_IDB_SOURCE_DRIFT: "+path)
