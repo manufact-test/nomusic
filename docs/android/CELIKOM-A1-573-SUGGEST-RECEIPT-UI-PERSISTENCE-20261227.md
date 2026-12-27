@@ -65,17 +65,23 @@
 
 ## 5. CI and package state
 
-- A1-506 UI/source regression: run `52106496653` — SUCCESS. Node test for actual embedded Suggest/Upload UI and pure-Java identity regressions passed.
+- A1-506 UI/source regression: run `52106496653` — SUCCESS.
 - A1-562 source-only same-read checks: run `52106496671` — SUCCESS.
-- A1-563 source-only/JVM workflow: run `52106496660` — SUCCESS. Android diagnostic Java source compilation, ID-A/WebPanel/ID-B contribution regressions, pure-Java suites and protected-scope checks passed. No APK build in this workflow.
-- A1-571 owner-private workflow: run `52106496628` — SUCCESS; `validate-private-target-generators` passed, `build-and-deliver` was SKIPPED because no build authorization marker was present.
-- No APK was built, no versionCode changed, no OTA/first-install/Stable/Floki/publication was started.
-- Installed private CELIKOM 100.40 / `24025668` remains the pre-A1-573 build. Public Stable remains `100.31 / 24025659`.
+- A1-563 source-only/JVM baseline: run `52106496660` — SUCCESS. The later auxiliary run `52107876642` failed only at the legacy assertion `"A1-571 100.40" in owner_workflow` after the workflow was renamed to A1-573. A compatibility anchor has been restored; rerun is pending.
+- A1-573 private owner workflow: run `52107876621` — **SUCCESS**; `validate-private-target-generators` and `build-and-deliver` both passed.
+- Build source snapshot: `f54d4de199b33689e468b4979d4b5f582b2914a3`; source fix remains `ecbd23719a4909890422b22566a3af5cc391d638`.
+- Built APK: `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025668`; mode `UPDATE_EXISTING`; size 72,630,310 bytes.
+- APK SHA-256: `55b4a1b0192f7cb752753da071c3481defc0ccf62674701aa994b73524ae01ef`.
+- Owner signer verified: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- GitHub artifact: `celikom-a1-497-24025668-update-center-owner-test-private`, ID `17976465006`; [workflow run](https://github.com/manufact-test/nomusic/actions/runs/52107876621). APK and complete ZIP were downloaded and checksum-verified.
+- Source-scope, Android module build, current-song/ID-A/ID-B/UI regression, account/signing/static, final signed helper+DEX/provenance and APK archive/signature checks passed.
+- **Package-only, not runtime-tested:** no Redroid guest or HONOR 50 acceptance was performed in this workflow. Public Stable remains `100.31 / 24025659`; no OTA, Floki, first-install or public release was started.
 
 ## 6. Next steps
 
-1. Wait for the owner's separate authorization before building a new private `UPDATE_EXISTING` 100.40 APK. Do not build or publish autonomously.
-2. After authorized installation, test Suggest: successful POST, card after closing/reopening WebView, same song after revision change, no receipt leakage to another song/account, and receipt clearing after admin review.
-3. Test Upload separately. Upload was not changed and is not runtime-validated by A1-573.
+1. Install the private APK over the existing CELIKOM 100.40 on HONOR 50. Do not uninstall CELIKOM or clear its data.
+2. Test Suggest POST, then close and reopen CELIKOM on the same song. The success card must return and duplicate submission must remain unavailable.
+3. Verify that another song/account does not inherit the receipt and that admin `reviewed` clears it.
+4. Test Upload separately; Upload was not changed by A1-573. Send the resulting diagnostic TXT.
 
 **Do not change any protected scope listed above.**

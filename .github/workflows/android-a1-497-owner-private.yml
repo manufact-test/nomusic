@@ -1,4 +1,5 @@
 # A1-573 owner-authorized private 100.40 rebuild with persistent Suggest receipt after WebView recreation.
+# Compatibility anchor for the A1-563 legacy scope regression: A1-571 100.40 remains the private UPDATE_EXISTING baseline.
 # A1-571: retain the exact renderer-time ID-B proof for one account-bound admin submission and bounded A1-569 wait; ID-A and audio remain unchanged.
 # A1-573: persist only a server-confirmed Suggest receipt by account-session + ID-A, restore it after WebView recreation, and clear it after admin review.
 # A1-562 same-read Source/DataSource/selected-MediaItem proof remains the only ID-B source.

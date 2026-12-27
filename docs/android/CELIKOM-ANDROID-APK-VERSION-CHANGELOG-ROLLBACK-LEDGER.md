@@ -1,14 +1,15 @@
-## АКТУАЛЬНО — 27.12.2026 / A1-573: SOURCE-ONLY SUGGEST RECEIPT FIX; APK НЕ СОБИРАЛАСЬ
+## АКТУАЛЬНО — 27.12.2026 / A1-573: ПРИВАТНАЯ 100.40 / 24025668 СОБРАНА И ВЫДАНА
 
-- Новая HONOR 50 диагностика: `CELIKOM-A1-Diagnostics-1798372634084.txt`; скриншот показывает success card на «Нахуй» — Зануда.
-- Первая попытка **Can You Feel My Heart** (revision 1): `ADMIN_IDB_RESOLUTION` завершился `STALE_IDENTITY` через 14,568 мс после смены текущей песни на «Нахуй» (revision 2). Точный ID-B proof `1944608` принадлежал новой песне; первый POST не запускался. Stale guard не ослаблять.
-- Вторая попытка **«Нахуй» — Зануда**: exact ID-B `1944608`, `EXACT_IDB_READY` за 8 мс; после возврата на эту песню proof восстановился за 9 мс. Владелец подтвердил поступление заявки в admin; TXT не содержит отдельного POST/HTTP event.
-- Корень повторного появления Suggest: JS result state жил только в WebView и исчезал при закрытии. A1-563 requestStatus остаётся display-only, не используется как CTA/action gate.
-- A1-573 source commit: `ecbd23719a4909890422b22566a3af5cc391d638`. В `NativeCelikomWebPanel.java` добавлен локальный server-confirmed receipt в private SharedPreferences, scoped по SHA-256(account-session scope + существующий ID-A); UI восстанавливает result card после WebView/revision recreation. Receipt удаляется после server `requestStatus=reviewed`. Никаких сырых ID/токенов/email в preferences.
-- Также: visible cancellation message при смене песни во время ID-B wait; non-breaking space в русской фразе «на рассмотрение». Только Android WebPanel + Node UI regression test изменены.
-- A1-506 `52106496653` — PASS; A1-562 `52106496671` — PASS; A1-563 `52106496660` — PASS; A1-571 `52106496628` — SUCCESS, `build-and-deliver=SKIPPED`.
-- **Новой APK нет.** Приватная 100.40 / `24025668` на телефоне — предыдущий source snapshot. Public Stable остаётся 100.31 / 24025659. Новую APK/OTA/публикацию не запускать без отдельного распоряжения владельца.
-- Upload не менялся и не проверялся; отдельный тест после Suggest runtime.
+- A1-573 source fix: `ecbd23719a4909890422b22566a3af5cc391d638`; server-confirmed Suggest receipt persists across WebView recreation, scoped by account session + ID-A, and clears after admin `reviewed`.
+- Private owner-signed workflow `52107876621` — SUCCESS; validation and `build-and-deliver` both passed. Android source snapshot: `f54d4de199b33689e468b4979d4b5f582b2914a3`.
+- Built one APK: `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025668`; `UPDATE_EXISTING`; size 72,630,310 bytes.
+- APK SHA-256: `55b4a1b0192f7cb752753da071c3481defc0ccf62674701aa994b73524ae01ef`. Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` — verified.
+- Artifact `celikom-a1-497-24025668-update-center-owner-test-private`, ID `17976465006`; [workflow run](https://github.com/manufact-test/nomusic/actions/runs/52107876621). APK and full ZIP delivered to owner in chat.
+- Source-scope, module build, current-song/ID-A/ID-B/UI, account/signing/static, final signed helper+DEX/provenance and APK integrity gates all PASS. Artifact uploaded successfully.
+- Package-only: no Redroid or HONOR 50 runtime test in this build. Runtime acceptance remains pending.
+- Public Stable stays `100.31 / 24025659`; no Stable/OTA/Floki/first-install/public release was run. Install over existing CELIKOM 100.40; do not uninstall or clear app data.
+- A1-563 auxiliary run `52107876642` hit one stale workflow-name assertion (`A1-571 100.40`); compatibility anchor was added for its rerun.
+- Next: HONOR 50 Suggest submit → close/reopen CELIKOM → verify persistent result card and disabled repeat submission; verify isolation on another song/account and receipt clear after admin review. Test Upload separately.
 
 ---
 

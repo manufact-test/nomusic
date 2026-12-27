@@ -1,18 +1,18 @@
-# АКТУАЛЬНО — 27.12.2026 / A1-573: SUGGEST RECEIPT FIX В MAIN; НОВАЯ APK НЕ СОБИРАЛАСЬ
+# АКТУАЛЬНО — 27.12.2026 / A1-573: ПРИВАТНАЯ APK 100.40 СОБРАНА; ЖДЁМ HONOR 50 RUNTIME TEST
 
 **Сначала прочитать:** [A1-573 runtime и source handoff](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), затем [A1-572 runtime handoff](CELIKOM-A1-572-10040-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md), исторический [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md) и Android version/rollback ledger. Единственная рабочая ветка — `main`.
 
-- Новая диагностика: `CELIKOM-A1-Diagnostics-1798372634084.txt` и скриншот успешной карточки Suggest.
-- Первая попытка, **Can You Feel My Heart**: `ADMIN_IDB_RESOLUTION` для revision 1 завершился `STALE_IDENTITY` через 14,568 мс. До этого текущая песня сменилась на **«Нахуй» — Зануда**, revision 2. Точный ID-B proof `1944608` относился уже к новой песне. Первый POST не запускался; stale guard сработал правильно. Не ослаблять его.
-- Вторая попытка, **«Нахуй» — Зануда**: ID-B `1944608` подтверждён, `EXACT_IDB_READY` за 8 мс. При повторном появлении этой песни proof также восстановился. Владелец подтвердил поступление предложения в админку. Скриншот показывает success card; сам TXT не содержит отдельного POST/HTTP event.
-- Причина потери карточки после повторного открытия: состояние Suggest хранилось только в JS-переменных уничтожаемого WebView. ID-B `requestStatus` по A1-563 остаётся информационным и не меняет action gates.
-- Source-only fix A1-573: commit `ecbd23719a4909890422b22566a3af5cc391d638`. Сервер-подтверждённый результат Suggest теперь сохраняется локально в private SharedPreferences, ключ — SHA-256 от account-session scope + существующего ID-A. Сохраняются только allowlisted response statuses; сырой ID, токен и email не сохраняются. После `requestStatus=reviewed` receipt очищается.
-- WebPanel восстанавливает карточку и бейдж «Уже отправлена» при повторном открытии того же ID-A, в том числе после смены WebView/revision. Другой ID-A не наследует карточку. При смене песни во время проверки теперь показывается понятное сообщение об отмене.
-- Исправлена типографика: неразрывный пробел между «на» и «рассмотрение/рассмотрении».
-- Изменены только `NativeCelikomWebPanel.java` и `webpanel-current-song.test.mjs`. Upload, backend/API/БД/admin, ID-A gates, ID-B proof, GOLDEN audio и остальные платформы не менялись.
-- Проверки: A1-506 run `52106496653` — SUCCESS; A1-562 source-only run `52106496671` — SUCCESS; A1-563 source-only/JVM run `52106496660` — SUCCESS. A1-571 owner-private run `52106496628` — SUCCESS, но job `build-and-deliver` **SKIPPED**.
-- **APK не собиралась и не публиковалась.** Установленная приватная 100.40 / `24025668` не содержит A1-573. Public Stable остаётся **100.31 / 24025659**. Не менять versionCode, не запускать private APK, OTA, first-install, Stable, Floki или публикацию без отдельного распоряжения владельца.
-- Следующий шаг: ждать отдельного разрешения владельца на приватную `UPDATE_EXISTING` сборку 100.40. После установки проверить сохранение Suggest после закрытия/повторного открытия, изоляцию между песнями и очистку после review. Upload проверять отдельно.
+- A1-573 source fix: `ecbd23719a4909890422b22566a3af5cc391d638`. Server-confirmed Suggest receipt сохраняется в private SharedPreferences, scoped по account session + ID-A; UI восстанавливает карточку после закрытия/повторного открытия WebView. Receipt очищается после server `requestStatus=reviewed`. ID-A gates и ID-B proof criteria не менялись.
+- Типографика исправлена: неразрывный пробел между «на» и «рассмотрение/рассмотрении».
+- Приватная owner-signed сборка выполнена: workflow run `52107876621` — **SUCCESS**, оба job завершились успешно. Сборка сделана из Android source snapshot `f54d4de199b33689e468b4979d4b5f582b2914a3`.
+- APK: `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025668`; install mode `UPDATE_EXISTING`; размер 72,630,310 bytes.
+- APK SHA-256: `55b4a1b0192f7cb752753da071c3481defc0ccf62674701aa994b73524ae01ef`. Owner signer проверен: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- GitHub Actions artifact: `celikom-a1-497-24025668-update-center-owner-test-private`, artifact ID `17976465006`; [workflow run](https://github.com/manufact-test/nomusic/actions/runs/52107876621). APK и полный ZIP переданы владельцу в чат.
+- Build/package/provenance checks: source-scope gate PASS; Android module build PASS; current-song/ID-A/ID-B/UI regression gates PASS; account/signing/static gates PASS; final signed helper+DEX/source provenance PASS; APK signer and archive integrity PASS; artifact upload PASS.
+- Это **package-only private build**, не runtime acceptance: Redroid guest и HONOR 50 на этой сборке не запускались. Не заявлять, что A1-573 уже проверен на телефоне.
+- Public Stable остаётся **100.31 / 24025659**. Публичная публикация, OTA, Floki и first-install не выполнялись. Устанавливать поверх существующей CELIKOM 100.40, не удалять приложение и не очищать данные.
+- A1-563 auxiliary source-only run `52107876642` выявил устаревшую проверку текста workflow (`A1-571 100.40`) после переименования workflow в A1-573. Добавлен совместимый legacy anchor; повторная проверка ожидается.
+- Следующий шаг: установить APK на HONOR 50 и проверить успешную отправку Suggest, сохранение карточки после закрытия/повторного открытия, изоляцию другой песни/account и очистку после admin review. Upload проверить отдельно; затем прислать диагностический TXT.
 - **Строгие запреты:** ID-A detection/binding/action gates; GOLDEN audio core и ExoPlayer/Media3/Source/Period/DataSource/FileInfo/Decoder/PCM/AudioTrack; backend/API/БД/admin; Windows; Chrome Extension; сайт/FlokiNET; OTA/Update Center; подписи, сертификаты, secrets и ключи.
 
 ---
