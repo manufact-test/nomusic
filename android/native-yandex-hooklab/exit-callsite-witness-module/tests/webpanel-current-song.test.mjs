@@ -1152,10 +1152,8 @@ contributionUi.renderCurrentSong(payload({
 }));
 assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
   "Песня уже предложена");
-assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,
-  "Уже предложена");
-assert.equal(contributionUi.q("[data-contribution-suggest-button]").hidden,false,
-  "the primary Suggest CTA must visibly show the pending ID-B mark");
+assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,"",
+  "ID-B pending state must not add a duplicate badge to the primary Suggest CTA");
 assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
   "Версия на проверке");
 assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
