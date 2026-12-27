@@ -1121,9 +1121,11 @@ silentUi.renderCurrentSong(payload({modeEnabled: true, connectionStatus: "origin
   contribution:{available:true,requestStatus:"reviewed",audioStatus:"none",
     revision:1,ownerEpoch:5}}));
 assert.equal(silentUi.q("[data-suggest-note]").hidden,true);
-assert.equal(silentUi.q("[data-suggest-result]").hidden,true);
+assert.equal(silentUi.q("[data-suggest-result]").hidden,false,
+  "reviewed server state must be visible inside the open Suggest form");
+assert.equal(silentUi.q("[data-suggest-result-title]").textContent,"Предложение рассмотрено");
 assert.equal(silentUi.q("[data-suggest-note]").hidden,true,
-  "ID-B status must use the dedicated badge, not a second confirmation caption");
+  "the reviewed result card remains the only in-form confirmation");
 assert.equal(silentUi.q("[data-suggest-submit]").hidden,true);
 assert.equal(silentUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(silentUi.q("[data-contribution-suggest]").textContent,
