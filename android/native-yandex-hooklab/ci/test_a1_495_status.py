@@ -435,15 +435,17 @@ class A1495(unittest.TestCase):
             "NativeIdBCurrentSongIdentity","NativeIdBSubmissionWait",
             "NativeTrackContributionPresence")}
         self.assertEqual(java,expected)
-        # A1-563/A1-566 exact ID-B identity core remains pinned at its approved source.
-        # A1-569 submission integration and its bounded wait are pinned separately.
+        # A1-571 approves the exact account-scoped transient-proof submission integration.
+        # The contribution store and bounded wait remain pinned to their prior approved sources.
         self.assertEqual(source(J+"NativeCelikomBackgroundPresence.java"),
                          old(J+"NativeCelikomBackgroundPresence.java",
-                             "56f35fb5fd38869b3868dbbb2dba6211503e2332"))
-        for name in ("NativeIdBCurrentSongIdentity","NativeTrackContributionPresence"):
-            self.assertEqual(source(J+name+".java"),
-                             old(J+name+".java",
-                                 "44a77f29b49dcd7e38be99b012387c664cf96844"))
+                             "54f0cb4a8fbc80a86211cc407431502dab52b380"))
+        self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
+                         old(J+"NativeIdBCurrentSongIdentity.java",
+                             "54f0cb4a8fbc80a86211cc407431502dab52b380"))
+        self.assertEqual(source(J+"NativeTrackContributionPresence.java"),
+                         old(J+"NativeTrackContributionPresence.java",
+                             "44a77f29b49dcd7e38be99b012387c664cf96844"))
         self.assertEqual(source(J+"NativeIdBSubmissionWait.java"),
                          old(J+"NativeIdBSubmissionWait.java",
                              "70e042c18dcef86d198ffd53e748c01e2a2bfc0c"))

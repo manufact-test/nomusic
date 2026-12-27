@@ -22,8 +22,8 @@ ALLOWED={
     J+"NativeCurrentSong.java",
     J+"NativeYandexTrackLink.java",
     J+"NativeCelikomNotification.java",
-    # A1-563/A1-566: audited account-scoped strict current ID-B
-    # administrative display and request binding; never ID-A or audio.
+    # A1-571: audited account-scoped exact ID-B proof latch and one-shot admin binding;
+    # never ID-A or audio.
     J+"NativeCelikomBackgroundPresence.java",
     J+"NativeIdBCurrentSongIdentity.java",
     J+"NativeIdBSubmissionWait.java",
@@ -68,7 +68,7 @@ ALLOWED={
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
 def main():
-    # A1-569: bounded late-proof wait for exact ID-B before admin POST; next private UPDATE_EXISTING candidate 100.40 / versionCode 24025668 after private 100.39 / 24025667.
+    # A1-571: latched exact ID-B proof and bounded submission-scoped wait before admin POST; candidate remains private UPDATE_EXISTING 100.40 / versionCode 24025668.
     if os.getenv("CELIKOM_A1_EXPECTED_BRANCH",os.getenv("GITHUB_REF_NAME",""))!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
     if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025668":
