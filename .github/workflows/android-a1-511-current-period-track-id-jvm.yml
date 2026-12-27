@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/android-a1-550-idb-track-bound-fileinfo-20261225
+      - fix/android-a1-577-suggest-receipt-identity-20261227
     paths:
       - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
@@ -43,6 +44,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py'
       - 'docs/android/CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md'
       - 'docs/android/NEXT-CHAT.md'
+      - 'docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1530IdBSessionAudit.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
@@ -60,6 +62,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py'
       - 'docs/android/CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md'
       - 'docs/android/NEXT-CHAT.md'
+      - 'docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md'
       - 'android/native-yandex-hooklab/ci/test_a1_495_status.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
@@ -69,6 +72,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java'
       - 'docs/android/CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md'
       - 'docs/android/NEXT-CHAT.md'
+      - 'docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md'
       - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
   workflow_dispatch:
 

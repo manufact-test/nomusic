@@ -15,6 +15,7 @@ PRESENCE = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/m
 BACKGROUND = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
 SUBMISSION_WAIT = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBSubmissionWait.java"
 NOTIFICATION = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java"
+RECEIPT_SCOPE = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java"
 
 
 def read(path):
@@ -69,6 +70,10 @@ def main():
 
     current_js = embedded_java_string(current_web, "NATIVE_JS")
     assert "suggestionRequestState" not in current_js
+    assert "suggestionRequestToken" in current_js
+    assert 'applySuggestionResult(data.status||"",data.requestToken||"",data.requestIdentity||"")' in current_js
+    assert "data.requestToken!==suggestionRequestToken" in current_js
+    assert "clientSuggestionIdentity.equals(expectedSuggestionIdentity)" in current_web
     assert 'send("suggest-presence")' in current_js
     suggestion_check = between(
         current_js, "function checkSuggestionRequest(){", "let pendingModeIntent"
@@ -112,7 +117,8 @@ def main():
     assert "contribution.revision" in render and "contribution.ownerEpoch" in render
     assert 'text("[data-contribution-suggest]"' in render
     assert 'text("[data-contribution-upload]"' in render
-    assert 'text("[data-contribution-suggest-button]"' in render
+    assert 'text("[data-contribution-suggest-button]"' not in render
+    assert "suggestionButtonBadge" not in render
     assert 'text("[data-contribution-upload-button]"' in render
     assert 'const serverRequestPending=contributionCurrent&&contribution.requestStatus==="pending";' in render
     assert "serverRequestPending" in render
@@ -124,10 +130,21 @@ def main():
     for marker in [
         "data-contribution-suggest",
         "data-contribution-upload",
-        "data-contribution-suggest-button",
         "data-contribution-upload-button",
     ]:
         assert marker in html, f"missing WebPanel badge slot: {marker}"
+
+    assert "data-contribution-suggest-button" not in html
+    assert 'suggestionReceiptStatusFor(\n            publisherTrackId,song,exactPublisherTrackId!=null)' in current_web
+    assert "rememberSuggestionReceipt(suggested,suggestionPublisherId,status)" in current_web
+    receipt_scope = read(RECEIPT_SCOPE)
+    assert "songFingerprint" in receipt_scope and "receipt_v2_" in receipt_scope
+    assert "allowLegacyIdOnly" in receipt_scope
+    assert '"track_audio_pending"' in current_js
+    assert '"track_reviewed"' in current_js
+    assert '"track_already_approved"' not in between(
+        receipt_scope, "static boolean isAcceptedStatus(", "static String songFingerprint("
+    )
 
     # The current ID-B is the intersection of A1-512 signed same-read
     # Source/DataSource evidence and the exact A1-513 selected MediaItem.
@@ -302,7 +319,7 @@ def main():
         'const uploadPanel=q("[data-upload-panel]");'
     )
     assert 'suggestionSubmittedIdentity===suggestionIdentity()' in suggest_render
-    assert "||serverRequestPending;" in suggest_render
+    assert "||serverRequestPending||serverRequestReviewed;" in suggest_render
     assert 'suggestionSubmittedIdentity=requestIdentity' in current_js
     assert 'submit.textContent=suggestionSubmitting?(suggestionStage==="post"?"Отправляем…":"Проверяем песню…"):"Отправить предложение"' in suggest_render
     assert 'Проверяем публичный ID песни' not in suggest_render
@@ -332,6 +349,8 @@ def main():
     ).splitlines()
     allowed = {
         WEB, EXIT, IDENTITY, PRESENCE, BACKGROUND, SUBMISSION_WAIT, NOTIFICATION,
+        ".github/workflows/android-a1-497-owner-update-check.yml",
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java",
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java",
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java",
         "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSuggestionReceiptScopeTest.java",
@@ -357,6 +376,8 @@ def main():
         "docs/android/CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md",
         "docs/android/CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md",
         "docs/android/CELIKOM-A1-575-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md",
+        "docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md",
+        "docs/android/CELIKOM-A1-578-SUGGEST-CORRELATION-AND-ADMIN-STATE-20261227.md",
         "docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md",
         # A1-570 owner-approved packaging preparation only. Protected ID-A,
         # audio, exact ID-B source and signing remain checked separately.

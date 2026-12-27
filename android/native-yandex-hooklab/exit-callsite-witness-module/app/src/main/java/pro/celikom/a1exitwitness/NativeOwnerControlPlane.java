@@ -1437,15 +1437,15 @@ final class NativeOwnerControlPlane {
             if(httpStatus==409) {
                 if("track_already_approved".equals(failure)
                         ||"already_approved".equals(failure))return "track_already_approved";
-                if("track_pending".equals(failure))return "track_pending";
+                if("track_pending".equals(failure))return "track_audio_pending";
                 return "track_request_failed";
             }
             if(httpStatus!=202||requestId<=0L)return "track_request_failed";
             if(duplicate) {
                 if("approved".equals(audio))return "track_already_approved";
-                if("pending".equals(audio))return "track_pending";
-                if("pending".equals(request)||"pending".equals(result)
-                        ||"reviewed".equals(request)||"reviewed".equals(result))return "track_pending";
+                if("pending".equals(audio))return "track_audio_pending";
+                if("pending".equals(request))return "track_pending";
+                if("reviewed".equals(request))return "track_reviewed";
                 return "track_request_failed";
             }
             if("pending".equals(result)&&"none".equals(audio)&&"pending".equals(request))

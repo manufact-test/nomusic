@@ -49,12 +49,14 @@ assert.match(originalHtml,/data-contribution-suggest/,
   "suggest form exposes the independent ID-B proposal mark");
 assert.match(originalHtml,/data-contribution-upload/,
   "upload form exposes the independent ID-B version mark");
-assert.match(originalHtml,/data-contribution-suggest-button/,
-  "legacy HTML retains the primary Suggest CTA badge slot");
+assert.doesNotMatch(originalHtml,/data-contribution-suggest-button/,
+  "the primary Suggest CTA must not contain a duplicate status badge");
 assert.match(originalHtml,/data-contribution-upload-button/,
   "main Upload button exposes its ID-B badge");
 assert.match(javaSource,/SUGGESTION_CSS = "\[data-contribution-suggest\]\{display:none!important\}"/,
-  "the duplicate panel status is hidden while the primary Suggest button badge remains visible");
+  "the duplicate panel status remains hidden without adding a badge to the primary Suggest button");
+assert.doesNotMatch(javaSource,/data-contribution-suggest-button|suggestionButtonBadge/,
+  "the primary Suggest button has no secondary status label");
 assert.match(javaSource,/private final SuggestionRequestGate suggestionRequests/,
   "native Suggest requests are scoped to a song identity");
 assert.match(javaSource,/static final class SuggestionRequestGate/,
@@ -63,6 +65,9 @@ assert.match(ownerSource,/TrackRequestResponse\.resolve\(/,
   "native Suggest outcome must be parsed from the server response body");
 assert.match(ownerSource,/connection\.getErrorStream\(\)/,
   "HTTP 409 duplicate/approval responses must be read");
+assert.match(javaSource,/expectedSuggestionIdentity/);
+assert.match(javaSource,/clientSuggestionIdentity\.equals\(expectedSuggestionIdentity\)/);
+assert.match(script,/applySuggestionResult\(data\.status\|\|"",data\.requestToken\|\|"",data\.requestIdentity\|\|""\)/);
 assert.doesNotMatch(javaSource,/if\(!control\.hasSession\(\)\|\|suggestionBusy\)return;/,
   "native Suggest must never silently drop a click while another song is resolving");
 assert.match(javaSource,/background\.resolveContributionIdForSubmit\(suggested/,
@@ -94,9 +99,10 @@ ${gateClass}
   public static void main(String[] args) {
     equal("track_request_submitted", TrackRequestResponse.resolve(202,false,"pending",91L,"none","pending",""), "new record");
     equal("track_pending", TrackRequestResponse.resolve(202,true,"pending",91L,"none","pending",""), "duplicate pending");
-    equal("track_pending", TrackRequestResponse.resolve(202,true,"reviewed",91L,"none","reviewed",""), "reviewed duplicate is not new");
+    equal("track_reviewed", TrackRequestResponse.resolve(202,true,"reviewed",91L,"none","reviewed",""), "reviewed duplicate is closed");
     equal("track_already_approved", TrackRequestResponse.resolve(202,true,"pending",91L,"approved","none",""), "approved audio");
-    equal("track_pending", TrackRequestResponse.resolve(409,false,"",0L,"","","track_pending"), "pending conflict");
+    equal("track_audio_pending", TrackRequestResponse.resolve(202,true,"pending",91L,"pending","none",""), "pending audio duplicate");
+    equal("track_audio_pending", TrackRequestResponse.resolve(409,false,"",0L,"","","track_pending"), "pending audio conflict");
     equal("track_already_approved", TrackRequestResponse.resolve(409,false,"",0L,"","","track_already_approved"), "approved conflict");
     equal("login_required", TrackRequestResponse.resolve(401,false,"",0L,"","",""), "401");
     equal("track_request_failed", TrackRequestResponse.resolve(429,false,"",0L,"","",""), "429");
@@ -187,15 +193,20 @@ const buildRenderer = new Function([
   "let acceptedUploadIdentity=\"\", uploadingIdentity=\"\";",
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
   "let suggestionSubmitting = false, suggestionStage = \"\", suggestionFailure = \"\";",
-  "let suggestionRequestIdentity = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
+  "let suggestionRequestIdentity = \"\", suggestionRequestToken = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
+  "let suggestionTestRequestSerial = 0;",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   modeRendererSource,
   rendererSource,
   "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
-  "setSuggestionSubmitting(value) { suggestionSubmitting=value; suggestionStage=value?\"idb_wait\":\"\"; if(value) suggestionRequestIdentity=suggestionIdentity(); },",
+  "setSuggestionSubmitting(value) { suggestionSubmitting=value; suggestionStage=value?\"idb_wait\":\"\"; if(value) { suggestionRequestIdentity=suggestionIdentity(); suggestionRequestToken=\"test-\"+(++suggestionTestRequestSerial); } else { suggestionRequestIdentity=\"\"; suggestionRequestToken=\"\"; } },",
   "setSuggestionStage(stage) { suggestionStage=stage; },",
-  "setSuggestionSubmitted(status) { suggestionSubmittedIdentity=suggestionIdentity(); suggestionResultStatus=status; },",
+  "get suggestionRequestToken() { return suggestionRequestToken; },",
+  "get suggestionRequestIdentity() { return suggestionRequestIdentity; },",
+  "get suggestionSubmitting() { return suggestionSubmitting; },",
+  "setSuggestionStage(stage) { suggestionStage=stage; },",
+  "applySuggestionResult,",
   "get state() { return currentSongState; } };"
 ].join("\n"));
 
@@ -278,7 +289,8 @@ assert.equal(suggestionWaitUi.q("[data-suggest-submit]").textContent,"Отпра
 const suggestionResultUi=buildRenderer();
 suggestionResultUi.q("[data-suggest-panel]").hidden=false;
 suggestionResultUi.renderCurrentSong(payload());
-suggestionResultUi.setSuggestionSubmitted("track_request_submitted");
+suggestionResultUi.setSuggestionSubmitting(true);
+suggestionResultUi.applySuggestionResult("track_request_submitted",suggestionResultUi.suggestionRequestToken,suggestionResultUi.suggestionRequestIdentity);
 suggestionResultUi.renderCurrentSong(payload({stateSequence:2}));
 assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,false,
   "a confirmed server submission must open the existing result card");
@@ -294,6 +306,93 @@ assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,true,
   "a result from the previous song must not leak into a new song identity");
 assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
 
+// A late result from song A must not clear or mark a newer request for song B.
+const staleSuggestionUi=buildRenderer();
+staleSuggestionUi.q("[data-suggest-panel]").hidden=false;
+staleSuggestionUi.renderCurrentSong(payload({id:"stale-A",trackId:"111111111",revision:1}));
+staleSuggestionUi.setSuggestionSubmitting(true);
+const oldToken=staleSuggestionUi.suggestionRequestToken;
+const oldIdentity=staleSuggestionUi.suggestionRequestIdentity;
+staleSuggestionUi.renderCurrentSong(payload({id:"current-B",trackId:"222222222",revision:2,stateSequence:2}));
+staleSuggestionUi.setSuggestionSubmitting(true);
+const newToken=staleSuggestionUi.suggestionRequestToken;
+const newIdentity=staleSuggestionUi.suggestionRequestIdentity;
+staleSuggestionUi.applySuggestionResult("track_request_submitted",oldToken,oldIdentity);
+assert.equal(staleSuggestionUi.suggestionSubmitting,true,
+  "late A result must not clear B submission state");
+assert.equal(staleSuggestionUi.suggestionRequestToken,newToken,
+  "late A result must not consume B request token");
+assert.equal(staleSuggestionUi.q("[data-suggest-result]").hidden,true,
+  "late A result must not mark B as submitted");
+staleSuggestionUi.applySuggestionResult("track_request_submitted",newToken,newIdentity);
+assert.equal(staleSuggestionUi.suggestionSubmitting,false);
+assert.equal(staleSuggestionUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
+
+// Audio moderation is not a submitted proposal and must not create a receipt.
+const audioPendingUi=buildRenderer();
+audioPendingUi.q("[data-suggest-panel]").hidden=false;
+audioPendingUi.renderCurrentSong(payload());
+audioPendingUi.setSuggestionSubmitting(true);
+audioPendingUi.applySuggestionResult("track_audio_pending",
+  audioPendingUi.suggestionRequestToken,audioPendingUi.suggestionRequestIdentity);
+assert.equal(audioPendingUi.q("[data-suggest-result]").hidden,true);
+assert.equal(audioPendingUi.q("[data-suggest-submit]").hidden,false);
+assert.equal(audioPendingUi.q("[data-suggest-note]").textContent,
+  "Версия этой песни уже находится на проверке. Предложение не отправлено.");
+
+// A reviewed proposal is terminal and blocks a second submission.
+const authoritativePendingUi=buildRenderer();
+authoritativePendingUi.q("[data-suggest-panel]").hidden=false;
+authoritativePendingUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted",contribution:{
+  available:true,requestStatus:"pending",audioStatus:"none",revision:1,ownerEpoch:5
+}}));
+assert.equal(authoritativePendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на проверке",
+  "server pending state overrides the local just-submitted receipt");
+
+const reviewedUi=buildRenderer();
+reviewedUi.q("[data-suggest-panel]").hidden=false;
+reviewedUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted",contribution:{
+  available:true,requestStatus:"reviewed",audioStatus:"none",revision:1,ownerEpoch:5
+}}));
+assert.equal(reviewedUi.q("[data-suggest-result]").hidden,true);
+assert.equal(reviewedUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(reviewedUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(reviewedUi.q("[data-contribution-suggest]").textContent,"Предложение рассмотрено");
+
+const firstSongPendingUi=buildRenderer();
+firstSongPendingUi.q("[data-suggest-panel]").hidden=false;
+firstSongPendingUi.renderCurrentSong(payload({
+  id:"first-song-session",title:"Нахуй",artist:"Зануда",trackId:"1944608"
+}));
+firstSongPendingUi.setSuggestionSubmitting(true);
+firstSongPendingUi.applySuggestionResult("track_pending",firstSongPendingUi.suggestionRequestToken,firstSongPendingUi.suggestionRequestIdentity);
+assert.equal(firstSongPendingUi.q("[data-suggest-result]").hidden,false,
+  "the first song's TRACK_PENDING response must be shown as an existing request");
+assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
+  "Предложение уже на проверке");
+assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
+  "TRACK_PENDING must block a second submission");
+firstSongPendingUi.renderCurrentSong(payload({
+  id:"first-song-after-screen-lock",title:"Нахуй",artist:"Зануда",
+  trackId:"1944608",revision:9,stateSequence:10,
+  suggestionReceiptStatus:"track_pending"
+}));
+assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
+  "Предложение уже на проверке");
+assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
+  "the first song's pending receipt must survive session recreation");
+
+const failedSuggestionUi=buildRenderer();
+failedSuggestionUi.q("[data-suggest-panel]").hidden=false;
+failedSuggestionUi.renderCurrentSong(payload());
+failedSuggestionUi.setSuggestionSubmitting(true);
+failedSuggestionUi.applySuggestionResult("track_changed",failedSuggestionUi.suggestionRequestToken,failedSuggestionUi.suggestionRequestIdentity);
+assert.equal(failedSuggestionUi.q("[data-suggest-result]").hidden,true,
+  "TRACK_CHANGED must never render as a successful submission");
+assert.equal(failedSuggestionUi.q("[data-suggest-submit]").hidden,false,
+  "a rejected stale request must leave the current song eligible for a new attempt");
+assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
+  "Текущая песня изменилась. Откройте форму заново.");
 
  // A1-576: server-confirmed receipt survives WebView destruction/recreation
  // and revision changes; exact current ID-B pending status also blocks resubmission.
@@ -302,10 +401,6 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
  persistedReceiptUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted"}));
  assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,false,
    "persisted server-confirmed receipt restores the Suggest result card");
- assert.equal(persistedReceiptUi.q("[data-contribution-suggest-button]").textContent,
-   "Уже отправлена");
- assert.equal(persistedReceiptUi.q("[data-contribution-suggest-button]").hidden,false,
-   "persisted receipt must be visible inside the primary Suggest button");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
    "Песня передана администраторам на\u00a0рассмотрение.");
@@ -348,8 +443,8 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
 
  // Native receipt storage is separate from ID-B status and persists even before
  // asynchronous auth/me hydration; tests exercise actual write/read/migration logic.
- assert.ok(javaSource.includes("rememberSuggestionReceipt(suggestionPublisherId,status)"));
- assert.ok(javaSource.includes("suggestionReceiptStatusFor(publisherTrackId)"));
+ assert.ok(javaSource.includes("rememberSuggestionReceipt(suggested,suggestionPublisherId,status)"));
+ assert.ok(javaSource.includes("suggestionReceiptStatusFor(\n            publisherTrackId,song,exactPublisherTrackId!=null)"));
  assert.ok(javaSource.includes("NativeSuggestionReceiptScope.remember("),
    "receipt must be committed synchronously under stable or provisional session scope");
  assert.ok(javaSource.includes("NativeSuggestionReceiptScope.read("),
@@ -365,7 +460,10 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
  assert.ok(javaSource.includes('getSharedPreferences(SUGGESTION_RECEIPTS_PREFS,0)'));
  assert.ok(receiptScopeSource.includes("static boolean remember("));
  assert.ok(receiptScopeSource.includes("static String read("));
- assert.ok(receiptScopeSource.includes("preferenceKeyForScope(currentSessionScope, publisherId)"));
+ assert.match(receiptScopeSource,/preferenceKeyForScope\(\s*currentSessionScope,publisherId,songFingerprint\)/);
+assert.ok(receiptScopeSource.includes("songFingerprint"));
+assert.ok(receiptScopeSource.includes("receipt_v2_"));
+assert.ok(javaSource.includes("exactPublisherTrackId!=null"));
  assert.ok(ownerSessionSource.includes("NativeSuggestionReceiptScope.fromUserId(nextUserId)"));
  assert.ok(ownerSessionSource.includes("rememberLegacyScope(p,previousScope,previousEncrypted)"));
  assert.ok(ownerSessionSource.includes('putString("suggestion_receipt_account_scope",nextScope)'));
@@ -864,9 +962,9 @@ assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
 assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
 
 
-// A1-576: an exact current ID-B pending request is shown on the primary
-// Suggest button and suppresses duplicate submission inside the open panel.
-// It cannot change the main CTA or the independent Upload action gate.
+// A1-577: an exact current ID-B pending request is shown inside the Suggest
+// form and suppresses duplicate submission. It adds no badge to the main CTA
+// and cannot change the independent Upload action gate.
 const requestUi = buildRenderer();
 requestUi.q("[data-suggest-panel]").hidden=false;
 requestUi.q("[data-upload-panel]").hidden=true;
@@ -884,9 +982,6 @@ assert.equal(requestUi.q("[data-suggest-result-title]").textContent,
 assert.equal(requestUi.q("[data-suggest-submit]").hidden,true,
   "a verified pending ID-B request must prevent a duplicate submission");
 assert.equal(requestUi.q("[data-suggest-submit]").disabled,true);
-assert.equal(requestUi.q("[data-contribution-suggest-button]").textContent,
-  "Уже предложена");
-assert.equal(requestUi.q("[data-contribution-suggest-button]").hidden,false);
 assert.equal(requestUi.q("[data-contribution-suggest]").textContent,
   "Песня уже предложена");
 
@@ -913,8 +1008,8 @@ assert.equal(silentUi.q("[data-suggest-note]").hidden,true);
 assert.equal(silentUi.q("[data-suggest-result]").hidden,true);
 assert.equal(silentUi.q("[data-suggest-note]").hidden,true,
   "ID-B status must use the dedicated badge, not a second confirmation caption");
-assert.equal(silentUi.q("[data-suggest-submit]").hidden,false);
-assert.equal(silentUi.q("[data-suggest-submit]").disabled,false);
+assert.equal(silentUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(silentUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(silentUi.q("[data-contribution-suggest]").textContent,
   "Предложение рассмотрено");
 assert.match(script,/function clearSupportDraft\(\)/);
@@ -1116,10 +1211,8 @@ contributionUi.renderCurrentSong(payload({
 }));
 assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
   "Песня уже предложена");
-assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,
-  "Уже предложена");
-assert.equal(contributionUi.q("[data-contribution-suggest-button]").hidden,false,
-  "the primary Suggest CTA must visibly show the pending ID-B mark");
+assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,"",
+  "ID-B pending state must not add a duplicate badge to the primary Suggest CTA");
 assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
   "Версия на проверке");
 assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
