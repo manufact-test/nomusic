@@ -50,11 +50,7 @@ final class NativeSuggestionReceiptScope {
                 : preferenceKeyForScope("account:" + accountScope, publisherId);
         if (stableKey != null) {
             String stable = preferences.get(stableKey);
-            if (isAcceptedStatus(stable)) {
-                removeLegacy(preferences, currentSessionScope,
-                        rememberedLegacyScopes, publisherId);
-                return stable;
-            }
+            if (isAcceptedStatus(stable)) return stable;
         }
 
         for (String legacyScope : legacyScopes(currentSessionScope, rememberedLegacyScopes)) {
