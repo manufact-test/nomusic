@@ -258,14 +258,14 @@ def main():
     # Release guard stays strict for the approved product sources and
     # only permits the unique private 100.39 package without modifying audio.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
-    assert 'idb_approved="70e042c18dcef86d198ffd53e748c01e2a2bfc0c"' in prebuild
+    assert 'idb_approved="56f35fb5fd38869b3868dbbb2dba6211503e2332"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
-    assert '!="24025667"' in prebuild
+    assert '!="24025668"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
     assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025667'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
-    assert "A1-567 100.39" in owner_workflow
+    assert "A1-570 100.40" in owner_workflow
 
     changed = subprocess.check_output(
         ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True

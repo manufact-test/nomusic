@@ -439,7 +439,7 @@ class A1495(unittest.TestCase):
         # A1-569 submission integration and its bounded wait are pinned separately.
         self.assertEqual(source(J+"NativeCelikomBackgroundPresence.java"),
                          old(J+"NativeCelikomBackgroundPresence.java",
-                             "70e042c18dcef86d198ffd53e748c01e2a2bfc0c"))
+                             "56f35fb5fd38869b3868dbbb2dba6211503e2332"))
         for name in ("NativeIdBCurrentSongIdentity","NativeTrackContributionPresence"):
             self.assertEqual(source(J+name+".java"),
                              old(J+name+".java",
