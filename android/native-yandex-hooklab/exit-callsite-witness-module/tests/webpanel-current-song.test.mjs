@@ -46,7 +46,7 @@ assert.match(javaSource,/static final class SuggestionRequestGate/,
   "song-scoped request gate stays inside the authorized WebPanel source");
 assert.doesNotMatch(javaSource,/if\(!control\.hasSession\(\)\|\|suggestionBusy\)return;/,
   "native Suggest must never silently drop a click while another song is resolving");
-assert.match(javaSource,/control\.customerGet\("tracks\/version-status\\?service=yandex&track_id="/,
+assert.ok(javaSource.includes('control.customerGet("tracks/version-status?service=yandex&track_id="+trackIdB'),
   "Suggest checks the exact resolved ID-B against the read-only status API before POST");
 assert.match(javaSource,/SuggestionPreflight\.resolve\(/,
   "the preflight blocks existing pending/reviewed/approved tracks");
