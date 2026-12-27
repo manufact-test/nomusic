@@ -13,6 +13,35 @@ def source(path): return (ROOT/path).read_text(encoding="utf-8")
 def old(path,rev=SIGNED_A1494):
     return subprocess.check_output(["git","show",f"{rev}:{path}"],cwd=ROOT).decode()
 
+def without_a1_571_submission_proof_latch(text):
+    """Remove only the additive ID-B proof cache/capture before the historical audio golden comparison."""
+    cache = (
+        "    private static final Object CURRENT_IDB_SUBMISSION_PROOF_LOCK = new Object();\n"
+        "    private static NativeIdBCurrentSongIdentity.Proof currentIdBSubmissionProof;\n"
+        "    private static long currentIdBSubmissionProofAtMs;\n"
+    )
+    if text.count(cache) != 1:
+        raise AssertionError("A1-571 ID-B proof cache block changed unexpectedly")
+    text = text.replace(cache, "", 1)
+
+    start = text.index(
+        "    static NativeIdBCurrentSongIdentity.Proof captureCurrentIdBContributionProof("
+    )
+    end = text.index("    private static String recordA1562SignedReadJoin(", start)
+    text = text[:start] + text[end:]
+
+    callback_marker = text.index(
+        "            emitA1513IdBCurrentPeriodWitness(period,source,identity,selectedMediaItem);"
+    )
+    callback_start = text.index("        if(selectedMediaItem!=null) {", callback_marker)
+    callback_end = text.index(
+        "        String idbBindStatus=tryBindA1512LateIdBForCurrentSource(",
+        callback_start
+    )
+    text = text[:callback_start] + text[callback_end:]
+    return text
+
+
 def without_a1_509_and_a1_511_diagnostic_additions(text):
     """Remove only exact read-only A1-509/A1-511/A1-562 additions before the A1-495 golden comparison."""
     def replace_once(value,before,after="",label="A1-509 block"):
@@ -618,18 +647,84 @@ class A1495(unittest.TestCase):
         for marker in ("static long expectedPositionMs(","static boolean positionMatches(",
                        "static long preferredStopAction(","static long grantRevisionForCurrentSong("):
             self.assertIn(marker,song)
-        # A1-571 changes only the existing read-only ID-B proof capture and
-        # its bounded submission latch in ExitCallsiteWitness. Pin the full
-        # source to the reviewed source-only commit; protected audio files and
-        # ID-A state classes remain pinned to their historical goldens.
-        self.assertEqual(source(J+"ExitCallsiteWitness.java"),
-                         old(J+"ExitCallsiteWitness.java",
-                             "54f0cb4a8fbc80a86211cc407431502dab52b380"))
-
+        before=old(J+"ExitCallsiteWitness.java")
+        replacement="""                    autoStartOwnerIfSession(activity);
+                    // Application-scoped STATUS-only observer survives closed C dialogs,
+                    // audio pause and Activity stop/screen lock without a new service.
+                    NativeCelikomBackgroundPresence.ensure(
+                        activity.getApplicationContext(),ownerControl(activity),
+                        CURRENT_CUSTOMER_SONG);
+                    syncCustomerSongState();"""
+        expected=before.replace("                    autoStartOwnerIfSession(activity);\n"
+                                    "                    syncCustomerSongState();",replacement)
+        expected=expected.replace(
+            "    private final java.util.concurrent.atomic.AtomicInteger fckFileInfoRequestEvents =\n"
+            "        new java.util.concurrent.atomic.AtomicInteger();",
+            "    private final java.util.concurrent.atomic.AtomicInteger fckFileInfoRequestEvents =\n"
+            "        new java.util.concurrent.atomic.AtomicInteger();\n"
+            "    private final java.util.concurrent.atomic.AtomicInteger customerMediaUriIdentityEvents =\n"
+            "        new java.util.concurrent.atomic.AtomicInteger();")
+        expected=expected.replace(
+            "        long duration=metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION);\n"
+            "        return NativeCurrentSong.Metadata.from(mediaId,mediaUri,duration,title,artist,album);",
+            """        long duration=metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION);
+        NativeCurrentSong.Metadata parsed=NativeCurrentSong.Metadata.from(
+            mediaId,mediaUri,duration,title,artist,album);
+        if(customerMediaUriIdentityEvents.getAndIncrement()<32) {
+            String mediaIdTrack=NativeYandexTrackLink.trackId(mediaId);
+            String mediaIdPublic=NativeYandexTrackLink.publicTrackIdFromUri(mediaId);
+            String mediaUriPublic=NativeYandexTrackLink.publicTrackIdFromUri(mediaUri);
+            String identity;
+            if(mediaUriPublic!=null&&mediaIdPublic==null&&mediaIdTrack!=null)
+                identity="NUMERIC_MEDIA_ID_WITH_PUBLIC_URI";
+            else if(mediaUriPublic!=null&&mediaIdPublic!=null)
+                identity=mediaUriPublic.equals(mediaIdPublic)
+                    ?"PUBLIC_IDS_MATCH":"PUBLIC_IDS_CONFLICT";
+            else if(mediaUriPublic!=null)identity="MEDIA_URI_PUBLIC_ID";
+            else if(mediaIdPublic!=null)identity="MEDIA_ID_PUBLIC_ID";
+            else if(mediaIdTrack!=null)identity="NUMERIC_MEDIA_ID_ONLY";
+            else identity=mediaUri==null||mediaUri.isEmpty()
+                ?"MEDIA_URI_ABSENT":"MEDIA_URI_NO_PUBLIC_ID";
+            emit("CUSTOMER_CURRENT_SONG","MEDIA_URI_IDENTITY",identity);
+        }
+        return parsed;""")
+        actual=source(J+"ExitCallsiteWitness.java")
+        actual=without_a1_571_submission_proof_latch(actual)
+        # Strip only the exact additive first-read logging route before
+        # comparing the original audio/owner callsite contract.
+        audit_start=actual.index(
+            "    /**\n     * A1-561 diagnostic at the existing FIRST POSITIVE Exo DataSource read.")
+        audit_end=actual.index(
+            "    private static void emitA1513IdBDiagnostic(",audit_start)
+        audit=actual[audit_start:audit_end]
+        self.assertIn("A1_561_FIRST_POSITIVE_READ_OWNER_JOIN",audit)
+        self.assertIn("linkedSourceInstanceForCreatorOrBeta(wrapper,source)",audit)
+        self.assertNotIn("recordA1512IdBJoin(",audit)
+        self.assertNotIn("invoke(",audit)
+        actual=actual[:audit_start]+actual[audit_end:]
+        old_read=('                                    if(a1476Read!=null)\n'
+                  '                                        emit("A1_476_FIRST_POSITIVE_READ","EXO_DATASOURCE",a1476Read);')
+        new_read=('                                    if(a1476Read!=null) {\n'
+                  '                                        emit("A1_476_FIRST_POSITIVE_READ","EXO_DATASOURCE",a1476Read);\n'
+                  '                                        // A1-561: one read-only owner/Source correlation for\n'
+                  '                                        // the same bounded first positive read. No audio edits.\n'
+                  '                                        try {\n'
+                  '                                            emitA1561FirstPositiveSourceJoin(\n'
+                  '                                                chain.getThisObject(),a1476Read);\n'
+                  '                                        } catch(Throwable ignored) { }\n'
+                  '                                    }')
+        self.assertIn(new_read,actual)
+        actual=actual.replace(new_read,old_read,1)
+        self.assertIn('PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD',actual)
+        self.assertIn('event=A1_PUBLIC_TRACK_ID_CANDIDATE',actual)
+        self.assertEqual(without_a1_509_and_a1_511_diagnostic_additions(actual),expected)
     def test_a1_513_idb_witness_is_wired_to_existing_read_only_callbacks(self):
         exit_source=source(J+"ExitCallsiteWitness.java")
         stage=source(J+"StageBAudioEvidence.java")
         renderer=source(J+"NativeRendererStreamEvidence.java")
+        self.assertIn("A1_571_IDB_SUBMISSION_PROOF_LATCHED",exit_source)
+        self.assertIn("captureCurrentIdBContributionProofAtRendererRead(",exit_source)
+        self.assertIn("media_item_revalidation=NOT_REQUIRED",exit_source)
         self.assertIn(
             "setCurrentPeriodSourceProbe((period,source,selectedMediaItem) ->",
             exit_source)

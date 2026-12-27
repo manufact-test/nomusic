@@ -291,8 +291,9 @@ def main():
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
     golden_status = read("android/native-yandex-hooklab/ci/test_a1_495_status.py")
-    assert '"54f0cb4a8fbc80a86211cc407431502dab52b380"' in golden_status
-    assert 'old(J+"ExitCallsiteWitness.java"' in golden_status
+    assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
+    assert "without_a1_571_submission_proof_latch" in golden_status
+    assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
     assert '!="24025668"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
     assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025668'" in owner_workflow
