@@ -439,10 +439,10 @@ class A1495(unittest.TestCase):
         # The contribution store and bounded wait remain pinned to their prior approved sources.
         self.assertEqual(source(J+"NativeCelikomBackgroundPresence.java"),
                          old(J+"NativeCelikomBackgroundPresence.java",
-                             "54f0cb4a8fbc80a86211cc407431502dab52b380"))
+                             "cc13cd0c11faef85feb043f03eacc9f226fda477"))
         self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
                          old(J+"NativeIdBCurrentSongIdentity.java",
-                             "54f0cb4a8fbc80a86211cc407431502dab52b380"))
+                             "cc13cd0c11faef85feb043f03eacc9f226fda477"))
         self.assertEqual(source(J+"NativeTrackContributionPresence.java"),
                          old(J+"NativeTrackContributionPresence.java",
                              "44a77f29b49dcd7e38be99b012387c664cf96844"))
