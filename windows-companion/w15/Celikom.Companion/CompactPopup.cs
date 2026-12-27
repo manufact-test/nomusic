@@ -866,47 +866,24 @@ public sealed partial class MainWindow
             : hostProblem ? hostHealth.Message :
             trackProblem ? trackHealth.Message :
             actionProblem ? _compactStartupText : "";
-        // An accepted file-info mapping is not proof of sound. Only a CDP
-        // decoder kUrl match for the CURRENT playing track may use green.
-        var activelyReplacing = CompactPlaybackPresentation.ActiveReplacementStatusIsGreen(
-            playback.Enabled, heartbeatFresh, playback.Source, playback.PlaybackState,
-            nativeStatus, _compactPresenceStatus);
-        // File-info mapping remains a playback hint only while the CURRENT
-        // Yandex player is playing. On pause/stop show the actual playback
-        // state instead of resurrecting an older "pending source" label.
-        var mappingOnly = heartbeatFresh && playback.PlaybackState == "PLAYING" &&
-            PlaybackSourceEvidence.MappedButUnverified(
-                playback.Enabled, nativeStatus, _compactPresenceStatus);
-        var originalPlaying = heartbeatFresh &&
-            PlaybackSourceEvidence.OriginalVerified(
-                playback.Enabled, nativeStatus, playback.Source) &&
-            playback.PlaybackState == "PLAYING";
+        // The footer describes the current source, not contribution/moderation state.
+        var sourceStatus = CompactPlaybackPresentation.CurrentSourceMessage(
+            playback.Enabled, heartbeatFresh, playback.PlayerUnavailable,
+            playback.Source, playback.PlaybackState, nativeStatus, _compactPresenceStatus);
+        var activelyReplacing = sourceStatus == CompactPlaybackPresentation.ActiveVersionMessage;
+        var originalPlaying = sourceStatus == "Играет оригинал";
         var versionStatusText = problemText.Length > 0 ? problemText :
             _compactHoldingTrackTransition ? "" :
             hostHint.Length > 0 ? hostHint :
             playback.PlayerUnavailable ? "Подключитесь к Яндекс Музыке" :
             networkRecoveryPending ? "" :
             !_api.IsLoggedIn ? "Войди, чтобы проверить версию" :
-            activelyReplacing ? CompactPlaybackPresentation.ActiveVersionMessage :
-            originalPlaying ? "Играет оригинал" :
-            mappingOnly ? CompactPlaybackPresentation.VersionAvailableMessage :
+            sourceStatus.Length > 0 ? sourceStatus :
             paused ? "Пауза" :
             stopped ? "" :
             playback.Enabled && !heartbeatFresh
                 ? CompactPlaybackPresentation.StaleHeartbeatMessage(_networkRecoveryPlaybackState) :
             "";
-        // Global moderation is independent of playback source.
-        if (valid && !_compactHoldingTrackTransition && playback.Enabled && heartbeatFresh &&
-            _api.IsLoggedIn && problemText.Length == 0 && !playback.PlayerUnavailable &&
-            CompactPlaybackPresentation.HasConfirmedPresence(_compactPresenceStatus) &&
-            !paused && !stopped && !activelyReplacing &&
-            hostHint.Length == 0 && !networkRecoveryPending &&
-            !(mappingOnly && _compactPresenceStatus == "approved"))
-        {
-            var moderation = CompactPlaybackPresentation.PresenceStatusMessage(_compactPresenceStatus);
-            versionStatusText = versionStatusText.Length == 0 ? moderation :
-                originalPlaying ? versionStatusText + " · " + moderation : versionStatusText;
-        }
         if (!string.Equals(_compactVersionStatus.Text, UiTypography.Format(versionStatusText), StringComparison.Ordinal))
             _compactVersionStatus.Text = versionStatusText;
         // A current mapped track uses the same neutral availability copy

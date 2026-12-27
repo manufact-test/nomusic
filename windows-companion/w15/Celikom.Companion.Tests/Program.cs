@@ -17,6 +17,7 @@ void Test(bool condition, string message)
 
 AccountUiRegressionTests.Run(Test);
 ContributionLayoutRegressionTests.Run(Test);
+CurrentSourcePresentationTests.Run(Test);
 TypographyRegressionTests.Run(Test);
 SupportDiagnosticsRegressionTests.Run(Test);
 

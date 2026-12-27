@@ -44,6 +44,19 @@ public static class CompactPlaybackPresentation
         _ => ""
     };
 
+    // Availability/moderation is shown inside contribution panels only. Unknown,
+    // paused or stale playback must never masquerade as either audible source.
+    public static string CurrentSourceMessage(bool enabled, bool heartbeatFresh,
+        bool playerUnavailable, string? source, string? playbackState,
+        string? nativeStatus, string? presenceStatus)
+    {
+        if (playerUnavailable || !heartbeatFresh || playbackState != "PLAYING") return "";
+        if (ActiveReplacementStatusIsGreen(enabled, heartbeatFresh, source,
+            playbackState, nativeStatus, presenceStatus)) return ActiveVersionMessage;
+        return PlaybackSourceEvidence.OriginalVerified(enabled, nativeStatus, source)
+            ? "Играет оригинал" : "";
+    }
+
     public static bool HasConfirmedPresence(string? status) =>
         status is "approved" or "pending" or "none" or "requested" or "reviewed";
 
