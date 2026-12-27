@@ -450,6 +450,28 @@ label="TCA constructor candidate call")
 """,label="A1-513 coverage export")
     return text
 
+def without_a1_574_suggest_post_response_changes(current, baseline):
+    """Allow only the additive Suggest POST response parser; keep every other owner method byte-identical."""
+    def block(text, start_marker, end_marker):
+        start=text.index(start_marker)
+        end=text.index(end_marker,start)
+        return start,end,text[start:end]
+
+    c_start,c_end,_=block(current,"    void requestTrack(","    private static boolean safeLabel(")
+    _,b_end,b_block=block(baseline,"    void requestTrack(","    private static boolean safeLabel(")
+    current=current[:c_start]+b_block+current[c_end:]
+
+    c_start,c_end,_=block(current,"    private String submitTrackMultipart(","    /** Customer data APIs")
+    _,b_end,b_block=block(baseline,"    private void submitTrackMultipart(","    /** Customer data APIs")
+    current=current[:c_start]+b_block+current[c_end:]
+
+    marker="    static final class TrackRequestResponse {"
+    start=current.index(marker)
+    end=current.index("    private static final class HttpRejected extends IOException {",start)
+    current=current[:start]+current[end:]
+    return current
+
+
 class A1495(unittest.TestCase):
     def test_scoped_java_and_golden_audio(self):
         changed=set(git("diff","--name-only",GOLDEN,"HEAD").splitlines())
@@ -457,7 +479,7 @@ class A1495(unittest.TestCase):
         expected={J+n+".java" for n in (
             "NativeCelikomWebPanel","ExitCallsiteWitness",
             "NativeYandexTrackLink","NativeCelikomNotification",
-            "NativeOwnerUpdateCenter","NativeRendererStreamEvidence",
+            "NativeOwnerUpdateCenter","NativeOwnerControlPlane","NativeRendererStreamEvidence",
             "NativeSourceBatchTrace","StageBAudioEvidence",
             "A1513IdBReadOnlyWitness","NativeExoFactoryProductWitness",
             "A1530IdBSessionAudit","NativeCelikomBackgroundPresence",
@@ -479,10 +501,16 @@ class A1495(unittest.TestCase):
                          old(J+"NativeIdBSubmissionWait.java",
                              "70e042c18dcef86d198ffd53e748c01e2a2bfc0c"))
         # These three are restored byte-for-byte to the owner-accepted 100.2 behavior.
-        for name in ("NativeCurrentSong","NativeWindowSongPresence",
-                     "NativeOwnerControlPlane"):
+        for name in ("NativeCurrentSong","NativeWindowSongPresence"):
             self.assertEqual(source(J+name+".java"),
                              old(J+name+".java","8b5f42e511df79c76ae6a33ea94d54d17fd93b5b"))
+        owner_source=source(J+"NativeOwnerControlPlane.java")
+        owner_baseline=old(J+"NativeOwnerControlPlane.java","8b5f42e511df79c76ae6a33ea94d54d17fd93b5b")
+        self.assertEqual(without_a1_574_suggest_post_response_changes(
+            owner_source,owner_baseline),owner_baseline)
+        self.assertIn("TrackRequestResponse.resolve(status,",owner_source)
+        self.assertIn("connection.getErrorStream()",owner_source)
+        self.assertIn('response.optBoolean("duplicate",false)',owner_source)
         self.assertEqual(git("merge-base",GOLDEN,"HEAD"),GOLDEN)
         self.assertEqual(git("merge-base",OWNER,"HEAD"),OWNER)
         self.assertEqual(source(J+"NativeModeAudioCacheKeyScope.java"),

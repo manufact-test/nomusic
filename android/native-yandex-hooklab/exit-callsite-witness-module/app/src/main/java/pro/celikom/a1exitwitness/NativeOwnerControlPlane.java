@@ -904,8 +904,7 @@ final class NativeOwnerControlPlane {
                 String token=access(generation);
                 if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
                     throw new IOException("track_changed");
-                submitTrackMultipart(trackId,author,song,token);
-                decision="track_request_submitted";
+                decision=submitTrackMultipart(trackId,author,song,token);
             } catch(Exception failure) {
                 decision="track_changed".equals(failure.getMessage())?"track_changed"
                     :sessionRejected(failure)?"login_required":"track_request_failed";
@@ -923,7 +922,7 @@ final class NativeOwnerControlPlane {
             && !value.matches("(?s).*[\\p{Cntrl}].*");
     }
 
-    private void submitTrackMultipart(String trackId,String artist,String title,
+    private String submitTrackMultipart(String trackId,String artist,String title,
             String bearer) throws Exception {
         String boundary="celikom-a1-"+java.util.UUID.randomUUID().toString();
         String[] keys={"service","track_id","artist","title"};
@@ -953,8 +952,42 @@ final class NativeOwnerControlPlane {
             c.setFixedLengthStreamingMode(body.length);
             try(java.io.OutputStream out=c.getOutputStream()) {out.write(body);}
             int status=c.getResponseCode();
-            if(status!=202)throw new HttpRejected(status);
+            if(status==401)return "login_required";
+            if(status==429)return "track_request_failed";
+            if(status!=202&&status!=409)return "track_request_failed";
+            JSONObject response=readTrackRequestResponse(c,status);
+            JSONObject state=response.optJSONObject("track_state");
+            return TrackRequestResponse.resolve(status,
+                response.optBoolean("duplicate",false),
+                response.optString("status",""),
+                response.optLong("request_id",0L),
+                state==null?"":state.optString("status",""),
+                state==null?"":state.optString("request_status",""),
+                response.optString("error",""));
         } finally {c.disconnect();}
+    }
+
+    private static JSONObject readTrackRequestResponse(
+            HttpsURLConnection connection,int status) throws IOException {
+        String mime=connection.getContentType();
+        if(mime==null||!mime.toLowerCase(java.util.Locale.ROOT)
+                .startsWith("application/json"))throw new IOException("not_json");
+        InputStream source=status>=400?connection.getErrorStream():connection.getInputStream();
+        if(source==null)throw new IOException("missing_response");
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        try(InputStream in=source) {
+            byte[] part=new byte[2048];
+            int n;
+            while((n=in.read(part))!=-1) {
+                if(bytes.size()+n>16384)throw new IOException("response_too_large");
+                bytes.write(part,0,n);
+            }
+        }
+        try {
+            return new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8));
+        } catch(JSONException invalid) {
+            throw new IOException("invalid_json_response",invalid);
+        }
     }
 
     /** Customer data APIs do not touch the audio route or activate a trial. */
@@ -1391,6 +1424,36 @@ final class NativeOwnerControlPlane {
     }
     // Only fixed outcome categories leave the owner control plane. Never
     // expose response text, credentials, token values, or exception messages.
+    static final class TrackRequestResponse {
+        private TrackRequestResponse() {}
+        static String resolve(int httpStatus,boolean duplicate,String responseStatus,
+                long requestId,String audioStatus,String requestStatus,String error) {
+            String result=responseStatus==null?"":responseStatus;
+            String audio=audioStatus==null?"":audioStatus;
+            String request=requestStatus==null?"":requestStatus;
+            String failure=error==null?"":error;
+            if(httpStatus==401)return "login_required";
+            if(httpStatus==429)return "track_request_failed";
+            if(httpStatus==409) {
+                if("track_already_approved".equals(failure)
+                        ||"already_approved".equals(failure))return "track_already_approved";
+                if("track_pending".equals(failure))return "track_pending";
+                return "track_request_failed";
+            }
+            if(httpStatus!=202||requestId<=0L)return "track_request_failed";
+            if(duplicate) {
+                if("approved".equals(audio))return "track_already_approved";
+                if("pending".equals(audio))return "track_pending";
+                if("pending".equals(request)||"pending".equals(result)
+                        ||"reviewed".equals(request)||"reviewed".equals(result))return "track_pending";
+                return "track_request_failed";
+            }
+            if("pending".equals(result)&&"none".equals(audio)&&"pending".equals(request))
+                return "track_request_submitted";
+            return "track_request_failed";
+        }
+    }
+
     private static final class HttpRejected extends IOException {
         final int status;
         HttpRejected(int status) {super("http_rejected");this.status=status;}
