@@ -291,7 +291,8 @@ def main():
         "docs/api/TRACK-CONTRIBUTION-STATE.md",
         "docs/android/CELIKOM-A1-566-ANDROID-ADMIN-EXACT-IDB-SUBMISSION-SOURCE-ONLY-20261226.md",
         "docs/android/CELIKOM-A1-569-BOUNDED-IDB-ADMIN-SUBMISSION-WAIT-20261227.md",
-        # A1-567 owner-approved packaging preparation only. Protected ID-A,
+        "docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md",
+        # A1-570 owner-approved packaging preparation only. Protected ID-A,
         # audio, exact ID-B source and signing remain checked separately.
         ".github/workflows/android-a1-497-owner-private.yml",
         ".github/workflows/android-a1-497-owner-update-check.yml",

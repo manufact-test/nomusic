@@ -1,12 +1,15 @@
-## АКТУАЛЬНО — 27.12.2026 / A1-570: ПРИВАТНАЯ CELIKOM 100.40 / 24025668 АВТОРИЗОВАНА К СБОРКЕ
+## АКТУАЛЬНО — 27.12.2026 / A1-570: ПРИВАТНАЯ CELIKOM 100.40 / 24025668 ВЫДАНА
 
-- **Владелец отдельно разрешил новую приватную APK.** Следующий уникальный versionCode — **24025668**; внутреннее обозначение пакета — **100.40**. Режим строго `UPDATE_EXISTING` поверх уже выданной приватной 100.39 / 24025667. First-install запрещён.
-- **Исходный код:** `main`, source commit `c5fd9f68835843ed6cc88aeeae4731be362c24ee`. A1-569 добавляет bounded wait для уже существующего точного ID-B перед обоими административными POST: повтор каждые 250 мс, предел 45 секунд, fail-closed без fallback на ID-A.
-- **Prebuild validation:** [A1-570 private validation 52089437524 PASS](https://github.com/manufact-test/nomusic/actions/runs/52089437524). **A1-562 source-only 52089437528 PASS**; **A1-563 source/JVM 52089437504 PASS**. Android Java compile, ID-A/WebPanel/ID-B contribution regressions, pure-Java suites и защищённые audio/status/action-gate границы прошли.
-- **Build trigger:** этот commit запускает ровно один owner-signed private build 100.40 / 24025668 через `[build-only-a1-497]`. На момент записи APK ещё не собрана; run/artifact/hash будут внесены после проверки результата.
-- Постоянный owner signer остаётся прежним: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Никаких изменений сертификата, package identity или install mode.
-- **Публичная Stable остаётся 100.31 / 24025659.** Не запускать Stable promotion, OTA, Floki, публичную публикацию или rollout. Android runtime в CI не тестируется; цель новой APK — ручная проверка владельцем на HONOR 50.
+- **Владелец разрешил и получил новую приватную APK.** Внутренняя версия **100.40**, Android versionCode **24025668**. Предыдущая приватная 100.39 / 24025667 сохранена как update base. Режим строго `UPDATE_EXISTING`; first-install запрещён.
+- **Build:** [A1-570 owner-private run 52090138650 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52090138650), artifact ID `17968742477`. APK `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, размер **72 626 214 байт**, SHA-256 `e44e04465947f4a321f71258d11a2823eea16a59b7674971af625a0e5e3dbf77`.
+- **Подпись:** прежний постоянный owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `owner_signer_verified=true`. `product_release=false`, `native_runtime_tested=false`, `audio_tested=false`.
+- **Source:** bounded wait A1-569 перед обоими A1-566 administrative POST; повтор каждые 250 мс, максимум 45 секунд, fail-closed, без fallback на ID-A. Final package source snapshot `ac9da03c10f09fc7744e786f3b81a4c547c46dc9`; product fix `c5fd9f68835843ed6cc88aeeae4731be362c24ee`.
+- **PASS:** A1-562 source-only 52089437528; A1-563 Java/JVM/ID-A/WebPanel/ID-B 52089437504; private prebuild/full-diff 52089437524; build and signature/provenance verification 52090138650.
+- **Следующий шаг:** ручная UPDATE_EXISTING установка на HONOR 50 и свежий diagnostic TXT. Не удалять приложение и не очищать данные. До анализа диагностики новый build не запускать.
+- **Публичная Stable остаётся 100.31 / 24025659.** Не запускать Stable promotion, OTA, Floki, публичную публикацию или rollout.
 - **Не трогать:** ID-A action gates, аудиоядро/GOLDEN, Source/Period/Decoder/PCM/AudioTrack, FileInfo, backend/API/БД/admin, Windows, extension и OTA.
+
+---
 
 ---
 

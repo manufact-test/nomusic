@@ -1,26 +1,26 @@
-# АКТУАЛЬНО — 27.12.2026 / A1-569: ИСПРАВЛЕНО ОЖИДАНИЕ ID-B ПЕРЕД ADMIN POST; APK НЕ СОБИРАЛАСЬ
+# АКТУАЛЬНО — 27.12.2026 / A1-570: ПРИВАТНАЯ APK 100.40 ВЫДАНА; ЖДЁМ HONOR 50
 
-**Первым прочитать:** [CELIKOM-A1-569 — bounded wait перед административной отправкой](CELIKOM-A1-569-BOUNDED-IDB-ADMIN-SUBMISSION-WAIT-20261227.md). Единственная рабочая ветка — `main`. Source commit `70e042c18dcef86d198ffd53e748c01e2a2bfc0c`; текущая задача — дождаться уже готового точного A1-512/A1-513 ID-B перед обоими A1-566 POST, а не переделывать ID-B.
+**Первым прочитать:** [CELIKOM A1-569/A1-570 — ID-B bounded wait и выпуск 100.40](CELIKOM-A1-569-BOUNDED-IDB-ADMIN-SUBMISSION-WAIT-20261227.md). Единственная рабочая ветка — `main`. APK собрана из source snapshot `ac9da03c10f09fc7744e786f3b81a4c547c46dc9`; текущий docs-only HEAD может быть новее — перед новой работой перепроверить `main`.
 
-- Причина: отправка делала один вызов `currentId()` и немедленно отказывала, если позднее proof ещё не готов. 100.39 показала позднее подтверждение: около 7 секунд для первой песни и около 32 секунд для второй.
-- Исправление: повторная проверка каждые 250 мс, максимум 45 секунд, на существующем identity handler; каждый раз проверяются текущая песня, revision, ownerEpoch и account scope. Timeout/смена контекста — без POST и без fallback на ID-A.
-- Добавлен безопасный след `ADMIN_IDB_RESOLUTION` и JVM-тесты ожидания/timeout/stale/invalid/queue failure.
-- ID-A, A1-512/A1-513 доказательство, аудиоядро, FileInfo, backend/API/БД/admin, Windows, extension и OTA не менялись.
-- **APK не собиралась и не публиковалась.** Сначала получить PASS source-only compile/JVM/regression CI, затем сообщить владельцу результат и ждать отдельного решения по новой приватной APK.
-
----
-
-# ВАЖНО — 27.12.2026 / A1-568: 100.39 ВЫДАНА, ЖДЁМ ОТЧЁТ HONOR 50; ТОЛЬКО ЧТЕНИЕ
-
-**ПЕРВЫМ прочитать:** [CELIKOM-A1-568-10039-HONOR50-DIAGNOSTIC-WAIT-STRICT-HANDOFF-20261227.md](CELIKOM-A1-568-10039-HONOR50-DIAGNOSTIC-WAIT-STRICT-HANDOFF-20261227.md). Это **актуальное поручение**, а все предыдущие «100.38 — последняя» / «админка ещё не сделана» — исторические разделы. Только `main`, новый HEAD перепроверить. Private **100.39 / 24025667** собрана/подписана, выдана владельцу, **device acceptance ещё не подтверждён**. Source build `561725ca17105b79bec5b695218ec15baa5dcf2b`, [final private CI 52025234424 SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52025234424), artifact `17942895690`. Stable **100.31 / 24025659** без изменений. Чек-лист проверок и строгое описание ID-A/ID-B, A1-563/564/566, сборочного ритуала и запретов — в A1-568.
-
-**СЕЙЧАС:** ничего не менять, не запускать сборки/релизы. Ответить «ознакомился» и **ждать от пользователя результатов HONOR 50 и диагностического TXT**; после получения — read-only разбор и отчёт без коммитов. Неверный CI [52026285191](https://github.com/manufact-test/nomusic/actions/runs/52026285191) связан только с новой docs-записью вне исторического allowlist, не трактовать как повреждение аудио/ID-B.
+- **Выданный файл:** `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`; внутренняя версия **100.40**, Android `versionCode=24025668`, исходный Yandex `versionName=2025.10.4 #120.1gpr`.
+- **Подписанный private build:** [run 52090138650 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52090138650), artifact `17968742477`. Размер **72 626 214 байт**; SHA-256 `e44e04465947f4a321f71258d11a2823eea16a59b7674971af625a0e5e3dbf77`. Package `pro.celikom.yandex.nativeclonelab`; постоянный owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Режим строго `UPDATE_EXISTING`; `first_install_authorized=false`, `product_release=false`. Stable **100.31 / 24025659** не менялась. Нет OTA, Floki или публичной публикации.
+- Source-only A1-562 [52089437528 PASS](https://github.com/manufact-test/nomusic/actions/runs/52089437528), A1-563 source/JVM [52089437504 PASS](https://github.com/manufact-test/nomusic/actions/runs/52089437504), private prebuild [52089437524 PASS](https://github.com/manufact-test/nomusic/actions/runs/52089437524). Build provenance и exact-scope proof прошли.
+- **Runtime на телефоне не проверялся:** `native_runtime_tested=false`, `audio_tested=false`; сборка была package-only, без emulator runtime. Не считать исправление подтверждённым до диагностики HONOR 50.
+- **Следующий шаг владельца:** установить 100.40 вручную поверх уже установленной CELIKOM 100.39, не удаляя приложение и не очищая данные. Проверить обычное воспроизведение, отправку предложения, информационные статусы и загрузку версии; затем прислать свежий diagnostic TXT.
+- До разбора TXT ничего нового не собирать. Не трогать ID-A/action gates, аудиоядро/GOLDEN, FileInfo, backend/API/БД/admin, Windows, extension и OTA.
 
 ---
 
-# АКТУАЛЬНО — 27.12.2026 / A1-567: ПРИВАТНАЯ APK 100.39 ВЫДАНА; ЖДЁМ HONOR 50
+# ИСТОРИЯ — A1-568 / 100.39: ПРЕДЫДУЩИЙ HANDOFF, SUPERSEDED BY A1-570
 
-**Current handoff:** [CELIKOM-A1-567-10039-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261227.md](CELIKOM-A1-567-10039-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261227.md). Private 100.39 / `24025667` successfully owner-signed at [run 52025234424](https://github.com/manufact-test/nomusic/actions/runs/52025234424), direct APK already delivered in chat. Source commit `561725ca17105b79bec5b695218ec15baa5dcf2b`. No Stable/OTA/Floki; Public Stable 100.31 / `24025659`. HONOR 50 runtime **not yet tested**. Next action: analyze owner-supplied 100.39 diagnostic and validate admin ID-B/link/statuses; leave ID-A/audio/windows/extension/backend/OTA untouched. No new APK before separate owner instruction.
+A1-568 фиксировал ожидание диагностики 100.39 до отдельного разрешения на новую APK. Позднее владелец явно разрешил выпуск 100.40; приватная 100.40 / 24025668 уже собрана и выдана по A1-570. Текущие действия и запреты смотреть только в верхнем актуальном блоке и A1-569/A1-570 handoff.
+
+---
+
+# ИСТОРИЯ — A1-567 / 100.39: ПРИВАТНАЯ APK ПРЕДЫДУЩЕГО ЦИКЛА
+
+Private 100.39 / 24025667 была собрана и выдана ранее. Она заменена для текущего теста новой приватной 100.40 / 24025668; публичная Stable 100.31 / 24025659 остаётся неизменной.
 
 ---
 
