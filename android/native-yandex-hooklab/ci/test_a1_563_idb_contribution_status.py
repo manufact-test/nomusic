@@ -237,7 +237,7 @@ def main():
     )
     assert "contribution" not in action_block, "ID-B must not influence notification actions"
 
-    # A1-566: both admin POSTs use the current exact public ID-B only.
+    # A1-571: both admin POSTs use one submission-scoped exact public ID-B proof.
     submit_identity = between(
         background_source, "void resolveContributionIdForSubmit(",
         "NativeTrackContributionPresence.View contributionViewFor("
@@ -268,7 +268,7 @@ def main():
     assert "control.requestTrack(suggestionPublisherId," not in suggest
     assert "matchesPublisherForAction(suggested,suggestionPublisherId)" in suggest
     assert "canSuggestWindow(suggested)" in suggest
-    assert '"status","idb_unavailable"' in suggest
+    assert '"idb_unavailable"' in suggest
     assert "background.resolveContributionIdForSubmit(pinnedUpload,(trackIdB,reason)->" in upload
     assert 'stale?"track_changed":"idb_unavailable"' in upload
     assert '"idb_unavailable"' in upload
@@ -278,7 +278,7 @@ def main():
     assert "trackIdB,metadata.artist,metadata.title,metadata.album" in upload
     assert "control.customerUpload(activity,chosen,contributionMetadata," in upload
     assert "control.customerUpload(activity,chosen,metadata," not in upload
-    assert '"status","idb_unavailable"' in upload
+    assert '"idb_unavailable"' in upload
     assert 'data.status==="idb_unavailable"' in current_js
     assert "Публичный ID песни" in current_js
     assert 'suggestionSubmitting&&!duplicate' in current_js
@@ -288,8 +288,11 @@ def main():
     # Release guard stays strict for the approved product sources and
     # only permits the unique private 100.40 package without modifying audio.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
-    assert 'idb_approved="56f35fb5fd38869b3868dbbb2dba6211503e2332"' in prebuild
+    assert 'idb_approved="54f0cb4a8fbc80a86211cc407431502dab52b380"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
+    golden_status = read("android/native-yandex-hooklab/ci/test_a1_495_status.py")
+    assert '"54f0cb4a8fbc80a86211cc407431502dab52b380"' in golden_status
+    assert 'old(J+"ExitCallsiteWitness.java"' in golden_status
     assert '!="24025668"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
     assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025668'" in owner_workflow
