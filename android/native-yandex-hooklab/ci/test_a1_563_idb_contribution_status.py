@@ -258,7 +258,7 @@ def main():
     # Release guard stays strict for the approved product sources and
     # only permits the unique private 100.39 package without modifying audio.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
-    assert 'idb_approved="0a78e733054ec3bf12454930e2eb84c7d4b2d151"' in prebuild
+    assert 'idb_approved="70e042c18dcef86d198ffd53e748c01e2a2bfc0c"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
     assert '!="24025667"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")

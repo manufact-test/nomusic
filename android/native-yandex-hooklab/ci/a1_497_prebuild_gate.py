@@ -109,7 +109,7 @@ def main():
             raise SystemExit("A1_496_AUDIO_BASE_DRIFT: "+path)
     # A1-563/A1-566/A1-569 approved source-only integration baseline.
     # Pin complete Java blobs; unexpected future edits fail the release.
-    idb_approved="0a78e733054ec3bf12454930e2eb84c7d4b2d151"
+    idb_approved="70e042c18dcef86d198ffd53e748c01e2a2bfc0c"
     for name in ("NativeCelikomBackgroundPresence.java",
                  "NativeIdBCurrentSongIdentity.java",
                  "NativeIdBSubmissionWait.java",
