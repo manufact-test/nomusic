@@ -28,6 +28,11 @@ ALLOWED={
     J+"NativeIdBCurrentSongIdentity.java",
     J+"NativeIdBSubmissionWait.java",
     J+"NativeTrackContributionPresence.java",
+    # A1-575: account-stable Suggest receipts and encrypted-session key migration;
+    # no ID-A, ID-B proof, or audio source is modified by this receipt-only follow-up.
+    J+"NativeOwnerSession.java",
+    J+"NativeSuggestionReceiptScope.java",
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSuggestionReceiptScopeTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java",
