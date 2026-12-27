@@ -1,3 +1,21 @@
+## АКТУАЛЬНО — 27.12.2026 / A1-579: ПРИВАТНАЯ CELIKOM 100.45 / 24025673 СОБРАНА, ОЖИДАЕТ HONOR 50 RUNTIME
+
+- A1-579 source fix commit: `788419ebc6dbbd3a82194e0dbfafd95a33a1274b`; version-gate/config commit: `a7b1d3dc865c19408da38adc1bc0322a9faa30b7`; final owner build/source HEAD: `6cc44963adb8da95af317ae3cac6a7e8baaca8ed`.
+- A1-579 исправляет чтение серверного Suggest state при открытии формы по точному ID-B: серверные `pending/reviewed` показываются без локального receipt; unknown/error fail-closed; поздний ответ песни A не применяется к B; открытие формы не вызывает Suggest POST. Обычная отправка доступна только после подтверждённых `none/none` и прежних проверок.
+- Изменения source fix: `NativeCelikomWebPanel.java`, `webpanel-current-song.test.mjs`, `NativeTrackContributionPresenceTest.java`, `test_a1_563_idb_contribution_status.py`. ID-A gates, ID-B resolver/proof, backend/API/DB/admin, Upload implementation и GOLDEN audio core не менялись.
+- A1-562 same-read derived-child source-only [52168108195 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52168108195); A1-563 shared status/ID-B source-only [52168108201 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52168108201).
+- Owner-private build [52168807598 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52168807598); оба job `validate-private-target-generators` и `build-and-deliver` SUCCESS. Artifact ID `17999692049`; ZIP size **52,761,043 bytes**; ZIP SHA-256 `c415f5e371c74a606caf3907601603615f38a0983ff9367ce81920e631264c54`.
+- APK **100.45 / 24025673**: `CELIKOM-A1-497-24025673-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; upstream versionName `2025.10.4 #120.1gpr`; size **72,638,502 bytes**; SHA-256 `5a01b3f80e97441cc4a1d26329ed84c5e676cfa7f3b84bbeae612ed6693368e8`.
+- Режим строго `UPDATE_EXISTING` поверх **100.44**; `first_install_authorized=false`; `product_release=false`. Owner signer verified: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; fingerprint **совпадает с 100.44**, поэтому update signature continuity подтверждена.
+- Проверены: source-scope/prebuild, GOLDEN audio-core integrity, module build, current-song/status/identity regressions, isolated A1-405 Java/Python/static gates, Upload source contracts, signed helper+DEX+source provenance, single combined APK, owner signature and checksum manifest — PASS. Fresh-install authorization step SKIPPED.
+- **Runtime ещё NOT TESTED:** `native_runtime_tested=false`, `audio_tested=false`; Redroid guest runtime не использовался/не подтверждён. Это private owner-test candidate, не продуктовый релиз.
+- Публичная Stable остаётся **100.31 / 24025659**. Stable/OTA/Floki/site/public-catalogue публикаций не было.
+- Следующий шаг: владелец устанавливает 100.45 поверх 100.44 на HONOR 50 и выполняет только A1-579 сценарии из [runtime handoff](CELIKOM-A1-579-10045-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md). После этого присылает полный diagnostic TXT. Не закрывать A1-579 до фактической runtime-диагностики.
+- Следующие отдельные задачи: (1) исчезновение собственной отметки после Suggest POST и перехода в альбом; (2) последней — первая песня при запуске, зависающая на «Проверяем…».
+- До отдельного разрешения владельца не менять код, не собирать новые APK и не выполнять Stable/OTA/Floki/public publication.
+
+---
+
 ## ПЕРЕДАЧА / 27.12.2026 / A1-578: 100.44 ГОТОВА, ОЖИДАЕТСЯ HONOR 50 DIAGNOSTIC
 
 - A1-577/A1-578 merged via PR #176. APK application source commit: `220af7c610578eae9b0b65e23e2aa6e69614155b`.

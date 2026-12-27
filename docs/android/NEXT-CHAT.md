@@ -1,101 +1,72 @@
 # CELIKOM — ПЕРЕДАЧА В СЛЕДУЮЩИЙ ЧАТ / 27.12.2026
-## Текущая задача: дождаться и разобрать диагностику HONOR 50 на Android 100.44
 
-**Сначала прочитать:** этот блок, затем [A1-578](CELIKOM-A1-578-SUGGEST-CORRELATION-AND-ADMIN-STATE-20261227.md), [A1-577](CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md), [A1-576](CELIKOM-A1-576-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md), [стандарт Android-релизов](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md) и [APK ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md).
+## Текущая задача: runtime-проверка A1-579 на HONOR 50 — CELIKOM 100.45 / 24025673
 
-### 1. Состояние проекта — точные факты
+**Сначала прочитать:** этот блок, затем [A1-579 runtime handoff](CELIKOM-A1-579-10045-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md), [A1-578](CELIKOM-A1-578-SUGGEST-CORRELATION-AND-ADMIN-STATE-20261227.md), [стандарт Android-релизов](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md) и [APK ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md).
 
-- Репозиторий: `manufact-test/nomusic`.
-- Единственная рабочая ветка: `main`.
-- A1-577 и A1-578 объединены в `main` через [PR #176](https://github.com/manufact-test/nomusic/pull/176).
-- **APK CELIKOM 100.44 / versionCode 24025672 уже собран и проверен.** Это приватный owner-signed пакет для обновления существующей установки, а не публичный релиз.
-- APK application-source commit: `220af7c610578eae9b0b65e23e2aa6e69614155b`.
-- Единственный последующий code/test commit: `787d2e25f39ae775c13747fd18beda0835abae44`; он меняет только `android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py` (4 additions / 4 deletions). Последующие main commits — только документационные. Android runtime source, WebPanel, ID-A/ID-B и GOLDEN audio после APK source commit не менялись; повторная сборка не нужна.
+### 1. Текущий статус
 
-### 2. APK, который уже выдан владельцу
+- Репозиторий: `manufact-test/nomusic`; единственная рабочая ветка: `main`.
+- A1-579 исправление находится в `main`. Source fix commit: `788419ebc6dbbd3a82194e0dbfafd95a33a1274b`.
+- Version-gate/config commit: `a7b1d3dc865c19408da38adc1bc0322a9faa30b7`.
+- Owner build trigger/source HEAD: `6cc44963adb8da95af317ae3cac6a7e8baaca8ed`.
+- **Приватная APK CELIKOM 100.45 / versionCode 24025673 собрана и проверена.** Это owner-signed пакет только для ручной runtime-проверки на HONOR 50.
+- Owner workflow [52168807598 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52168807598): validation и build-and-deliver завершились успешно. Artifact ID: `17999692049`.
+- A1-562 same-read derived-child source-only run [52168108195 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52168108195).
+- A1-563 shared status/ID-B source-only run [52168108201 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52168108201).
+- Результаты CI подтверждают сборку и исходные проверки, но не поведение на телефоне.
 
-- Файл: `CELIKOM-A1-497-24025672-UPDATE-CENTER-OWNER-CANDIDATE.apk`
-- Package: `pro.celikom.yandex.nativeclonelab`
-- Внутренняя версия CELIKOM: **100.44**
-- Android `versionCode`: **24025672**
-- Размер APK: **72,638,502 bytes**
-- SHA-256 APK: `f6c23f76d35673af4e93f176c2c1e85629acfb1f662cdae14ecd3e07dd1bd385`
-- Подпись владельца v3 проверена; fingerprint: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Режим установки: строго `UPDATE_EXISTING` поверх CELIKOM **100.43**.
-- `first_install_authorized=false`; `product_release=false`.
-- [Успешная сборка APK — run 52158702279](https://github.com/manufact-test/nomusic/actions/runs/52158702279).
-- [Приватный owner-test artifact 17995613039](https://github.com/manufact-test/nomusic/actions/runs/52158702279/artifacts/17995613039); ZIP SHA-256: `84554a0563a3f396fb09fafaab2f80230f88c7ec5f98ae9624f9d9ae1b2523ac`.
+### 2. APK, которую нужно установить
+
+- Файл: `CELIKOM-A1-497-24025673-UPDATE-CENTER-OWNER-CANDIDATE.apk`.
+- Package: `pro.celikom.yandex.nativeclonelab`.
+- Внутренняя версия CELIKOM: **100.45**; Android versionCode: **24025673**.
+- Upstream versionName: `2025.10.4 #120.1gpr`.
+- Размер: **72,638,502 bytes**.
+- SHA-256 APK: `5a01b3f80e97441cc4a1d26329ed84c5e676cfa7f3b84bbeae612ed6693368e8`.
+- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; подпись проверена и fingerprint совпадает с предыдущей 100.44.
+- Режим строго `UPDATE_EXISTING` поверх установленной **100.44**.
+- `first_install_authorized=false`; `product_release=false`; `native_runtime_tested=false`; `audio_tested=false`.
+- Artifact ZIP SHA-256: `c415f5e371c74a606caf3907601603615f38a0983ff9367ce81920e631264c54`.
 - Публичная Stable остаётся **100.31 / 24025659**. Никаких Stable/OTA/Floki/site/public-catalogue публикаций не делалось.
 
-**Установка:** только поверх 100.43. Не удалять CELIKOM, не очищать данные, не пытаться ставить как fresh install. Не пересобирать APK просто ради совпадения с последним main HEAD: последний commit менял только тестовое ожидание.
+**Установка:** скачать APK из текущего чата и установить поверх 100.44. Не удалять CELIKOM, не очищать данные, не пытаться выполнить fresh install. Прямая ссылка на APK уже выдана владельцу в чате.
 
-### 3. Проверки CI — не путать с runtime
+### 3. Что исправлено в A1-579
 
-- Owner APK build [52158702279 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52158702279): prebuild и build-and-deliver прошли; APK и подпись проверены.
-- A1-563 source-only run [52160245796 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52160245796) прошёл на test-only commit `787d2e25...`.
-- Последний повторный A1-563 run [52161106976 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52161106976) прошёл после обновления документации: Android diagnostic Java source compile, ID-A/WebPanel/ID-B regressions, pure-Java suites и protected-scope checks — PASS.
-- Owner workflow [52161107006 — validation SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52161107006): `build-and-deliver` SKIPPED, новый APK не создавался.
-- Предыдущий run 52160108995 на старом commit `a2ecf181...` завершился FAIL только из-за устаревшего assertion, который всё ещё ожидал versionCode 24025671. Ожидание исправлено в test-only commit `787d2e25...`; актуальный повторный run 52160245796 — PASS. Старый FAIL не является текущим состоянием.
-- Более ранний owner workflow [52160108882](https://github.com/manufact-test/nomusic/actions/runs/52160108882) также завершился validation SUCCESS / build-and-deliver SKIPPED; replacement APK не создавался.
-- CI PASS подтверждает сборку/исходные проверки, но не поведение на телефоне.
+При открытии Suggest форма запрашивает серверный статус по точному ID-B текущей песни. Существующие серверные `pending` и `reviewed` отображаются независимо от локального receipt. Неизвестный статус или ошибка чтения не разрешают отправку. Поздний ответ песни A не должен менять состояние песни B. Само обнаружение заявки не выполняет Suggest POST.
 
-### 4. Что сейчас НЕ подтверждено
+ID-A action gates, ID-B proof criteria, backend/API/БД/admin, Upload implementation и GOLDEN audio core не менялись.
 
-Владельцем ещё не передана новая runtime-диагностика после установки/проверки 100.44 на HONOR 50. В provenance APK указано:
-- `native_runtime_tested=false`
-- `audio_tested=false`
+### 4. Единственная текущая задача владельца
 
-Поэтому A1-577/A1-578 **ещё нельзя объявлять исправленными на устройстве**. Не делай вывод, что Suggest заработал, только по зелёному CI или факту сборки APK.
+Проверить именно ранее существующую серверную заявку на обычной песне после переключения, когда точный ID-B уже доступен:
 
-### 5. Единственная текущая задача следующего чата
+1. Выбрать песню, которая уже находится в очереди администраторов, но **никогда не предлагалась с HONOR 50** (локальной записи на этом телефоне нет).
+2. Открыть песню и зайти в «Предложить песню».
+3. Дождаться чтения статуса. Ожидается карточка **«Предложение уже на проверке»**, кнопки отправки нет. Открытие формы должно дать **ноль Suggest POST**.
+4. Для песни с `request_status=reviewed` ожидается карточка **«Предложение рассмотрено»**, повторная отправка недоступна.
+5. Для песни без заявки, с подтверждёнными `status=none`, `request_status=none`, `can_suggest=true`, кнопка обычной отправки должна быть доступна. **Не нажимать её в рамках этой задачи**: фактическая собственная отправка и переход в альбом — отдельная следующая задача.
+6. При смене песни во время чтения запоздалый ответ предыдущей песни не должен менять новую.
+7. Убедиться, что Upload не получил регрессию. Его реализацию не менять.
+8. После проверки передать полный diagnostic TXT.
 
-**Ознакомиться с этим сообщением и указанными документами, затем ждать от владельца полный диагностический TXT с HONOR 50.** Владелец передаст диагностику уже в следующем чате.
+### 5. Очередность оставшихся задач
 
-Когда диагностика придёт:
-1. Прочитать её целиком, не ограничиваться скриншотами или первыми найденными ошибками.
-2. Составить полный список фактических проблем по логам и скриншотам. Не терять отдельные симптомы и не сводить их к одной общей причине без доказательств.
-3. Для каждого симптома определить: был ли точный ID-B proof; был ли реальный Suggest POST; какой server response пришёл; какой request token/song identity был активен; почему UI показал конкретный статус.
-4. Сопоставить результаты с A1-576/A1-577/A1-578 и проверить, какой именно этап работает или ломается.
-5. Сначала сообщить владельцу точный результат диагностики и список подтверждённых проблем. Не заявлять PASS, если соответствующего события в логе нет.
-6. До получения и разбора диагностики **не менять код, не создавать PR/commit с исправлениями, не запускать новую APK-сборку и не публиковать релизы**. После анализа действовать только по фактической причине и узкому согласованному объёму.
+- Следующая отдельная задача: исчезновение отметки после собственной отправки и перехода в альбом.
+- **Последней** разбирать первую песню при запуске приложения, которая зависает на «Проверяем…».
+- Не объединять эти задачи с текущей A1-579 проверкой.
 
-### 6. Обязательные сценарии runtime-проверки
+### 6. Что не подтверждено и что запрещено
 
-Проверить по фактической диагностике и/или последующему тесту владельца:
-
-1. **Первая песня:** кнопка показывает «Проверяем песню…» во время точного ID-B wait. «Отправляем…» разрешено только после точного ID-B proof непосредственно перед фактическим POST. Без точного proof POST запрещён.
-2. **Несколько песен подряд:** ответ/таймер/запоздалый callback предыдущего запроса не должен менять статус следующей песни или сбрасывать её состояние.
-3. **Нет POST — нет успеха:** если для конкретной песни POST не выполнялся, она не должна получать «предложено»/receipt/успешную карточку.
-4. **Server state:** различать proposal `track_request_submitted`, `track_pending`, `track_reviewed` и audio `track_audio_pending`, `track_already_approved`. Audio pending/approved не является Suggest receipt. Reviewed не должен разрешать повторную заявку.
-5. **Сохранение receipt:** после переключения трека, перехода в альбом и «Мою волну», закрытия/повторного открытия приложения и блокировки/разблокировки экрана.
-6. **Изоляция:** receipt относится к authenticated account + Publisher ID + fingerprint точной песни; другая песня/аккаунт не наследуют его.
-7. **CTA:** убрать дублирующую надпись «Уже отправлена» на главной кнопке; карточка результата внутри формы остаётся.
-8. **Upload:** только проверить, что прежнее поведение не сломалось. Не менять реализацию Upload.
-
-### 7. Что категорически запрещено трогать
-
-Без отдельной диагностики и конкретного доказательства дефекта не изменять:
-- **ID-A:** detection, publisher identity binding, action gates, `publisherForAction`, `matchesPublisherForAction`, `canSuggestWindow`.
-- **ID-B:** resolver, proof latch, Source/Period/Holder binding, exact-current-song proof criteria, `resolveContributionIdForSubmit`. Не ослаблять проверку и не разрешать POST без точного ID-B.
-- **Аудиоядро GOLDEN:** ExoPlayer/Media3, playback queue/switching, Source, Period, DataSource, FileInfo, Decoder, PCM, AudioTrack и связанные playback-компоненты.
-- Backend, API, database и admin panel. Контракт API не менять.
-- Upload implementation.
-- Windows-клиент, Chrome Extension, сайт CELIKOM и FlokiNET.
-- OTA/Update Center, release channels, публичную Stable, публикацию/каталог.
-- Owner signing key, сертификаты, подпись, секреты и credentials.
-- Fresh-install режим и данные установленного приложения.
-
-**Не выполнять «попутные улучшения», рефакторинг или изменения интерфейса, которых нет в диагностике.**
-
-### 8. Что ответить владельцу сразу после ознакомления
-
-Коротко подтвердить, что документы прочитаны, зафиксировать: «Сейчас ждём полный HONOR 50 diagnostic TXT по CELIKOM 100.44 / 24025672. До получения диагностики код и сборку не трогаю». Затем ждать файл.
+- HONOR 50 runtime ещё не проверен: не объявлять A1-579 исправленным только по зелёному CI или факту сборки.
+- До анализа новой диагностики не менять код и не собирать новую APK без отдельного разрешения владельца.
+- Не трогать ID-A detection/binding/action gates, ID-B resolver/proof latch/exact ID-B criteria, GOLDEN audio/ExoPlayer/Media3/Source/Period/DataSource/FileInfo/Decoder/PCM/AudioTrack/queue, backend/API/DB/admin, Upload implementation, Windows, Chrome Extension, сайт/FlokiNET, OTA/Update Center, Stable/publication, signer/secrets/keys и fresh-install.
+- Не делать попутный рефакторинг или улучшения вне конкретной диагностики.
 
 ---
 
-
----
-
+## Исторические передачи и контекст предыдущих циклов
 
 **Сначала прочитать:** [A1-574 Suggest POST / per-song gate handoff](CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md), затем [A1-573 runtime handoff](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), [A1-572 runtime handoff](CELIKOM-A1-572-10040-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md), исторический [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
 
