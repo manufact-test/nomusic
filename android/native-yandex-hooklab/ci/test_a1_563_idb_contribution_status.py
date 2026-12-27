@@ -349,6 +349,7 @@ def main():
     ).splitlines()
     allowed = {
         WEB, EXIT, IDENTITY, PRESENCE, BACKGROUND, SUBMISSION_WAIT, NOTIFICATION,
+        ".github/workflows/android-a1-497-owner-update-check.yml",
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java",
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java",
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java",
