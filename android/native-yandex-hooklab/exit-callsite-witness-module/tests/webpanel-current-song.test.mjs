@@ -93,12 +93,14 @@ const buildRenderer = new Function([
   "let acceptedUploadIdentity=\"\", uploadingIdentity=\"\";",
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
   "let suggestionSubmitting = false, suggestionFailure = \"\";",
+  "let suggestionRequestIdentity = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   modeRendererSource,
   rendererSource,
   "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
   "setSuggestionSubmitting(value) { suggestionSubmitting=value; },",
+  "setSuggestionSubmitted(status) { suggestionSubmittedIdentity=suggestionIdentity(); suggestionResultStatus=status; },",
   "get state() { return currentSongState; } };"
 ].join("\n"));
 
@@ -158,19 +160,39 @@ suggestionWaitUi.q("[data-suggest-panel]").hidden=false;
 suggestionWaitUi.renderCurrentSong(payload());
 suggestionWaitUi.setSuggestionSubmitting(true);
 suggestionWaitUi.renderCurrentSong(payload({stateSequence:2}));
-assert.equal(suggestionWaitUi.q("[data-suggest-note]").hidden,false,
-  "Suggest must visibly explain that exact public ID-B is being checked");
-assert.equal(suggestionWaitUi.q("[data-suggest-note]").textContent,
-  "Проверяем публичный ID песни…");
-assert.equal(suggestionWaitUi.q("[data-suggest-note]").dataset.kind,"checking");
+assert.equal(suggestionWaitUi.q("[data-suggest-note]").hidden,true,
+  "Suggest must not expose the internal public-ID resolver as a separate status panel");
+assert.equal(suggestionWaitUi.q("[data-suggest-note]").textContent,"");
 assert.equal(suggestionWaitUi.q("[data-suggest-submit]").disabled,true,
-  "repeat Suggest taps remain blocked during ID-B resolution");
+  "repeat Suggest taps remain blocked during submission");
+assert.equal(suggestionWaitUi.q("[data-suggest-submit]").textContent,"Отправляем…",
+  "submission feedback stays on the action button, not in an extra status box");
 assert.equal(suggestionWaitUi.q("[data-suggest-submit]").attributes["aria-busy"],"true");
 suggestionWaitUi.setSuggestionSubmitting(false);
 suggestionWaitUi.renderCurrentSong(payload({stateSequence:3}));
 assert.equal(suggestionWaitUi.q("[data-suggest-note]").hidden,true,
-  "terminal Suggest result clears the waiting message and unlocks the button");
+  "terminal Suggest result leaves the status slot empty");
 assert.equal(suggestionWaitUi.q("[data-suggest-submit]").disabled,false);
+assert.equal(suggestionWaitUi.q("[data-suggest-submit]").textContent,"Отправить предложение");
+
+const suggestionResultUi=buildRenderer();
+suggestionResultUi.q("[data-suggest-panel]").hidden=false;
+suggestionResultUi.renderCurrentSong(payload());
+suggestionResultUi.setSuggestionSubmitted("track_request_submitted");
+suggestionResultUi.renderCurrentSong(payload({stateSequence:2}));
+assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,false,
+  "a confirmed server submission must open the existing result card");
+assert.equal(suggestionResultUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
+assert.equal(suggestionResultUi.q("[data-suggest-result-note]").textContent,
+  "Песня передана администраторам на рассмотрение.");
+assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,true,
+  "a submitted song cannot be sent twice from the same identity");
+suggestionResultUi.renderCurrentSong(payload({
+  id:"media-session-B",trackId:"222222222",revision:2,stateSequence:3
+}));
+assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,true,
+  "a result from the previous song must not leak into a new song identity");
+assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
 
 assert.match(script,/if\(suggestionSubmitting\)return;/,
   "repeated Suggest clicks must be ignored while the first request is active");

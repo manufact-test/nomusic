@@ -188,19 +188,21 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static long currentIdBSubmissionProofAtMs;
 
     private static final class A1512IdBJoin {
-        final Object period,source,track,wrapper,album,mediaItem,dataSource;
+        // A1-562 read joins store the owner-selected SLOT_B holder here;
+        // A1-513 MediaItem joins store the renderer Period here.
+        final Object periodOrHolder,source,track,wrapper,album,mediaItem,dataSource;
         final long setterEpoch,observedAtMs;
         final String creatorKey,idbId,fileInfoStatus,fileInfoId;
-        A1512IdBJoin(Object period,Object source,Object track,Object wrapper,Object album,
+        A1512IdBJoin(Object periodOrHolder,Object source,Object track,Object wrapper,Object album,
                 Object mediaItem,long setterEpoch,String creatorKey,String idbId,
                 String fileInfoStatus,String fileInfoId,long observedAtMs) {
-            this(period,source,track,wrapper,album,mediaItem,setterEpoch,creatorKey,idbId,
+            this(periodOrHolder,source,track,wrapper,album,mediaItem,setterEpoch,creatorKey,idbId,
                 fileInfoStatus,fileInfoId,null,observedAtMs);
         }
-        A1512IdBJoin(Object period,Object source,Object track,Object wrapper,Object album,
+        A1512IdBJoin(Object periodOrHolder,Object source,Object track,Object wrapper,Object album,
                 Object mediaItem,long setterEpoch,String creatorKey,String idbId,
                 String fileInfoStatus,String fileInfoId,Object dataSource,long observedAtMs) {
-            this.period=period;
+            this.periodOrHolder=periodOrHolder;
             this.source=source;
             this.track=track;
             this.wrapper=wrapper;
@@ -252,7 +254,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     :join.creatorKey!=null&&join.idbId!=null
                         &&join.creatorKey.equals(identity.creatorKey)
                         &&join.idbId.equals(identity.creatorKey);
-                if(join.period==owner[7]&&join.source==identity.source
+                if(join.periodOrHolder==owner[7]&&join.source==identity.source
                         &&join.track==identity.track&&join.wrapper==identity.wrapper
                         &&join.album==identity.album&&join.mediaItem==null
                         &&join.setterEpoch==ownerEpoch&&idMatches
@@ -361,7 +363,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ||state.ownerEpoch<0L||period==null||source==null
                     ||identity==null||mediaItem==null||resolution==null
                     ||owner==null||owner.length<8||!"MATCH".equals(owner[0])
-                    ||!(owner[5] instanceof Long)||owner[7]!=period
+                    ||!(owner[5] instanceof Long)||owner[7]==null
                     ||owner[1]!=source||owner[2]!=identity.wrapper
                     ||owner[3]!=identity.track||owner[4]!=identity.album)
                 return null;
@@ -391,7 +393,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 identity.wrapper,source);
             if(dataSource==null||readJoin==null
                     ||!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(readJoin.fileInfoStatus)
-                    ||readJoin.period!=period||readJoin.source!=source
+                    ||readJoin.periodOrHolder!=owner[7]||readJoin.source!=source
                     ||readJoin.track!=identity.track||readJoin.wrapper!=identity.wrapper
                     ||readJoin.album!=identity.album||readJoin.mediaItem!=null
                     ||readJoin.dataSource!=dataSource||readJoin.fileInfoId!=null
@@ -418,7 +420,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             Object[] ownerAfter=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
             NativeCurrentSong.State latest=CURRENT_CUSTOMER_SONG.state();
             if(ownerAfter==null||ownerAfter.length<8||!"MATCH".equals(ownerAfter[0])
-                    ||ownerAfter[7]!=period||ownerAfter[1]!=source
+                    ||ownerAfter[7]!=owner[7]||ownerAfter[1]!=source
                     ||ownerAfter[2]!=identity.wrapper||ownerAfter[3]!=identity.track
                     ||ownerAfter[4]!=identity.album||!(ownerAfter[5] instanceof Long)
                     ||((Long)ownerAfter[5]).longValue()!=setterEpoch
@@ -460,7 +462,7 @@ public final class ExitCallsiteWitness extends XposedModule {
 
             Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
             if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
-                    ||owner[7]!=period||owner[1]!=source||owner[2]!=wrapper
+                    ||owner[7]==null||owner[1]!=source||owner[2]!=wrapper
                     ||owner[3]!=track||owner[4]!=album||!(owner[5] instanceof Long)
                     ||((Long)owner[5]).longValue()!=proof.setterEpoch)
                 return false;
@@ -484,7 +486,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             A1512IdBJoin readJoin=findA1562SignedReadJoin(owner,identity,liveDataSource);
             if(readJoin==null
                     ||!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(readJoin.fileInfoStatus)
-                    ||readJoin.period!=period||readJoin.source!=source
+                    ||readJoin.periodOrHolder!=owner[7]||readJoin.source!=source
                     ||readJoin.track!=track||readJoin.wrapper!=wrapper
                     ||readJoin.album!=album||readJoin.mediaItem!=null
                     ||readJoin.dataSource!=liveDataSource||readJoin.fileInfoId!=null
@@ -497,7 +499,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             NativeCurrentSong.State latest=CURRENT_CUSTOMER_SONG.state();
             return ownerAfter!=null&&ownerAfter.length>=8
                     &&"MATCH".equals(ownerAfter[0])
-                    &&ownerAfter[7]==period&&ownerAfter[1]==source
+                    &&ownerAfter[7]==owner[7]&&ownerAfter[1]==source
                     &&ownerAfter[2]==wrapper&&ownerAfter[3]==track
                     &&ownerAfter[4]==album&&ownerAfter[5] instanceof Long
                     &&((Long)ownerAfter[5]).longValue()==proof.setterEpoch
@@ -581,7 +583,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 if(age<0L||age>A1_512_ISSUER_MAX_AGE_MS) {
                     A1_512_IDB_JOINS.remove(i);a1_512IdbJoinExpired++;continue;
                 }
-                if(existing.period==after[7]&&existing.source==source
+                if(existing.periodOrHolder==after[7]&&existing.source==source
                         &&existing.track==track&&existing.wrapper==wrapper
                         &&existing.album==album&&existing.mediaItem==null
                         &&existing.setterEpoch==pending.setterEpoch
@@ -690,7 +692,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     a1_512IdbJoinExpired++;
                     continue;
                 }
-                if(join.period==period && join.source==source
+                if(join.periodOrHolder==period && join.source==source
                         && join.track==identity.track && join.wrapper==identity.wrapper
                         && join.album==identity.album && join.mediaItem==mediaItem
                         && join.setterEpoch==identity.setterEpoch

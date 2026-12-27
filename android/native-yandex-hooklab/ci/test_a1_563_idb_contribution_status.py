@@ -85,7 +85,7 @@ def main():
         'const track=q("[data-track]")'
     )
     assert "contribution" not in gate_block, "ID-B must not influence CTA availability"
-    assert 'submit.disabled=!canSuggest||suggestionSubmitting;' in current_js
+    assert 'submit.disabled=!canSuggest||suggestionSubmitting||duplicate||suggestionSubmitted;' in current_js
     assert 'currentSongState.versionStatus!=="none"||!currentSongState.canSuggest' in current_js
 
     # The old WebPanel request-status GET used publisherTrackId/ID-A. It is
@@ -144,6 +144,15 @@ def main():
     assert "readJoin.idbId.equals(resolution.setterId)" in capture_code
     assert "captureCurrentIdBContributionProofAtRendererRead(" in capture_code
     assert "rememberCurrentIdBSubmissionProof(" in exit_source
+    # A1-562 is keyed by the owner-selected SLOT_B holder, not renderer Period.
+    # A1-513 remains keyed by renderer Period; exact source tuple joins both.
+    assert "owner[7]==null" in capture_code
+    assert "readJoin.periodOrHolder!=owner[7]" in capture_code
+    assert "ownerAfter[7]!=owner[7]" in capture_code
+    assert "owner[7]!=period" not in capture_code
+    assert "periodOrHolder" in exit_source
+    assert "join.periodOrHolder==owner[7]" in exit_source
+    assert "join.periodOrHolder==period" in exit_source
     assert "publisherTrackId" not in capture_code
 
     current_proof_validation = between(
@@ -156,6 +165,10 @@ def main():
     assert "inspectA1561OwnerCurrentSourceAtRead()" in current_proof_validation
     assert "linkedSourceInstanceForCreatorOrBeta(" in current_proof_validation
     assert "proof.setterEpoch" in current_proof_validation
+    assert "owner[7]==null" in current_proof_validation
+    assert "readJoin.periodOrHolder!=owner[7]" in current_proof_validation
+    assert "ownerAfter[7]==owner[7]" in current_proof_validation
+    assert "readJoin.periodOrHolder!=period" not in current_proof_validation
     assert "state.song.id" not in capture_code
     assert "state.song.title" not in capture_code
     assert "state.song.artist" not in capture_code
@@ -280,8 +293,17 @@ def main():
     assert "control.customerUpload(activity,chosen,metadata," not in upload
     assert '"idb_unavailable"' in upload
     assert 'data.status==="idb_unavailable"' in current_js
-    assert "Публичный ID песни" in current_js
-    assert 'suggestionSubmitting&&!duplicate' in current_js
+    assert "Публичный ID песни" in current_js  # Upload-only progress copy remains separate.
+    suggest_render = between(
+        current_js,
+        'const suggestPanel=q("[data-suggest-panel]");',
+        'const uploadPanel=q("[data-upload-panel]");'
+    )
+    assert 'suggestionSubmittedIdentity===suggestionIdentity()' in suggest_render
+    assert 'suggestionSubmittedIdentity=requestIdentity' in current_js
+    assert 'submit.textContent=suggestionSubmitting?"Отправляем…":"Отправить предложение"' in suggest_render
+    assert 'Проверяем публичный ID песни' not in suggest_render
+    assert 'suggestionSubmitting&&!duplicate' not in current_js
     assert 'stage==="idb_wait"' in current_js
     assert '"stage","idb_wait"' in current_web
 
