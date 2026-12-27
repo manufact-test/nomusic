@@ -1,4 +1,18 @@
-## АКТУАЛЬНО — 27.12.2026 / A1-571: ПРИВАТНАЯ ПЕРЕСБОРКА CELIKOM 100.40 / 24025668 ВЫДАНА
+## АКТУАЛЬНО — 27.12.2026 / A1-572: SOURCE FIX ПО HONOR 50 ДИАГНОСТИКЕ, ПРИВАТНАЯ ПЕРЕСБОРКА 100.40
+
+- **Runtime evidence:** владелец прислал screenshot и `CELIKOM-A1-Diagnostics-1798370354330.txt` после установки A1-571 100.40 / `24025668`.
+- **Фактический отказ:** `ADMIN_IDB_RESOLUTION STARTED / BOUNDED_WAIT` → `FAILED / STALE_IDENTITY` примерно через 19.864 секунды; административный POST не был достигнут.
+- **Точный ID-B существовал:** A1-562 signed same-read и A1-513 exact selected MediaItem доказали ID `114056472` для «А мы на любовь гадали». В той же диагностике после этого ID-A snapshot перешёл на другую песню/revision; stale guard корректно не позволил отправить устаревшую заявку.
+- **Корень дефекта A1-571 latch:** A1-562 join хранит owner-selected SLOT_B holder, а A1-513 resolution хранит renderer Period. Код ошибочно сравнивал `owner[7]` / read-join с renderer Period. Из-за разных объектов proof latch не принимал уже существующее доказательство.
+- **Исправление source-only в main:** commit `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. В `A1512IdBJoin` поле уточнено как `periodOrHolder`; A1-562 holder сравнивается с holder, A1-513 renderer Period остаётся отдельной привязкой. Revalidation сохраняет тот же owner holder и ID-A song snapshot.
+- **Suggest UI:** убрана отдельная плашка «Проверяем публичный ID песни…»; состояние ожидания отображается на кнопке «Отправляем…». При `track_request_submitted` показывается карточка «Предложение отправлено»; callback старой песни игнорируется после смены song identity.
+- **PASS:** [A1-506 UI regressions](https://github.com/manufact-test/nomusic/actions/runs/52102068088), [A1-571 protected/private source validation](https://github.com/manufact-test/nomusic/actions/runs/52102068015), [A1-562 ID-B source/JVM regressions](https://github.com/manufact-test/nomusic/actions/runs/52102068054). Полный A1-511 compile/JVM run `52102068016` ещё выполняется на момент этого handoff.
+- **Следующий артефакт:** приватная пересборка CELIKOM 100.40 / `24025668`, прежний signer, строго `UPDATE_EXISTING`; сборка запускается отдельно после прохождения owner prebuild gate. До результата новый APK не считать выданным.
+- **Не менять:** ID-A action gates, GOLDEN audio core, backend/API/БД/admin, Windows, extension, OTA/Update Center и signer/secrets. Public Stable остаётся 100.31 / 24025659; Stable/OTA/Floki/publication не запускать.
+
+---
+
+## ИСТОРИЯ — 27.12.2026 / A1-571: ПЕРВАЯ ПРИВАТНАЯ CELIKOM 100.40 / 24025668 (ЗАМЕНЯЕТСЯ A1-572)
 
 - **Владелец отдельно разрешил приватную APK после завершения A1-571 source-only исправления.** Это пересборка того же versionCode `24025668`, не новая публичная версия. Режим строго `UPDATE_EXISTING`; first-install запрещён.
 - **Owner-private build:** [run 52098931334 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52098931334), artifact ID `17972272453`, ZIP size **52 751 733 байта**, ZIP SHA-256 `296bde7041a2448fabf99728c63d3b4a1db7e18c4c4d9e6ea02ac156b8889e35`.

@@ -1,4 +1,17 @@
-# АКТУАЛЬНО — 27.12.2026 / A1-571: ПРИВАТНАЯ APK 100.40 ПЕРЕСОБРАНА, ЖДЁМ HONOR 50
+# АКТУАЛЬНО — 27.12.2026 / A1-572: ИСПРАВЛЕН ID-B PROOF LATCH, ГОТОВИМ ПРИВАТНУЮ 100.40 ПЕРЕСБОРКУ
+
+**Первым прочитать:** [A1-571/A1-572 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
+
+- HONOR 50 diagnostics показали: точный ID-B `114056472` был подтверждён, но A1-571 latch сравнивал owner SLOT_B holder с renderer Period и отбрасывал proof. `ADMIN_IDB_RESOLUTION` завершился `STALE_IDENTITY`; POST не достигнут.
+- Source-only fix в main: `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. Holder и renderer Period теперь привязаны отдельно.
+- Suggest UI: нет отдельной плашки «Проверяем публичный ID песни…»; кнопка показывает «Отправляем…», после подтверждённого ответа сервера появляется карточка результата.
+- PASS: A1-506 UI `52102068088`; A1-571 private/protected validation `52102068015`; A1-562 ID-B source/JVM `52102068054`. Full A1-511 compile/JVM run `52102068016` был ещё в процессе.
+- Следующий APK: приватная CELIKOM 100.40 / `24025668`, прежняя подпись, только `UPDATE_EXISTING`. До появления нового build artifact предыдущую A1-571 APK не считать исправленной.
+- Public Stable 100.31 / 24025659 не трогать. Не запускать OTA, Floki, сайт или публичную публикацию. First-install запрещён.
+
+---
+
+# ИСТОРИЯ — A1-571: ПРИВАТНАЯ APK 100.40 ПЕРЕСОБРАНА ДО HONOR 50 RUNTIME TEST
 
 **Первым прочитать:** [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
 

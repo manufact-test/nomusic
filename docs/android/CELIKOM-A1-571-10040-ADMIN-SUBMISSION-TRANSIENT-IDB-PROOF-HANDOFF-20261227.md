@@ -15,6 +15,18 @@
 - CI: exact-scope/prebuild, module build, ID-A/WebPanel/ID-B regressions, pure-Java tests, package and signer verification — PASS. Runtime/audio на HONOR 50 не проверены (`native_runtime_tested=false`, `audio_tested=false`).
 - Установка: поверх уже установленной CELIKOM 100.40; не удалять приложение и не очищать данные. После теста Suggest/Upload прислать новый diagnostic TXT.
 
+## 0.2. HONOR 50 runtime diagnosis → A1-572 source correction — 27.12.2026
+
+The A1-571 100.40 APK did not complete Suggest submission on the owner phone. The diagnostic `CELIKOM-A1-Diagnostics-1798370354330.txt` and screenshot show:
+
+- Suggest entered `ADMIN_IDB_RESOLUTION / BOUNDED_WAIT` and ended `STALE_IDENTITY` after ~19.864 s. No administrative POST was reached.
+- The exact ID-B for «А мы на любовь гадали» was present: `114056472`, confirmed by A1-562 signed same-read and A1-513 exact selected MediaItem.
+- The A1-562 read join stores owner-selected SLOT_B holder; the A1-513 proof stores renderer Period. A1-571 incorrectly compared `owner[7]` and the read-join holder against renderer Period, so the transient proof latch rejected valid evidence. The player then changed to a new song/revision, and the existing stale-identity guard correctly cancelled the old request.
+- Source-only correction committed to `main`: `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. `A1512IdBJoin.periodOrHolder` now keeps holder and renderer Period semantics separate; capture and revalidation compare the owner holder to itself and retain exact A1-513 Period binding.
+- Suggest UI no longer shows the misleading separate «Проверяем публичный ID песни…» panel. It uses button-level «Отправляем…» and displays a result card only after server-confirmed `track_request_submitted`; stale callbacks from a different song identity are ignored.
+- PASS: A1-506 UI regressions `52102068088`; A1-571 private/protected source validation `52102068015`; A1-562 source/JVM regressions `52102068054`. Full A1-511 source compile/JVM run `52102068016` was still running when recorded.
+- New APK is not yet built in this section. Any replacement must remain private 100.40 / `24025668`, same owner signer, `UPDATE_EXISTING`; no Stable/OTA/Floki/publication.
+
 ## 0. Немедленное задание следующему чату
 
 Это уже выданное владельцем задание на узкую source-only правку. Не начинать новый общий аудит CELIKOM и не возвращаться к старым тестам первой песни.
