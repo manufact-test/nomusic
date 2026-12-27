@@ -299,6 +299,30 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
 
 
 
+
+const firstSongPendingUi=buildRenderer();
+firstSongPendingUi.q("[data-suggest-panel]").hidden=false;
+firstSongPendingUi.renderCurrentSong(payload({
+  id:"first-song-session",title:"Нахуй",artist:"Зануда",trackId:"1944608"
+}));
+firstSongPendingUi.setSuggestionSubmitting(true);
+firstSongPendingUi.applySuggestionResult("track_pending");
+assert.equal(firstSongPendingUi.q("[data-suggest-result]").hidden,false,
+  "the first song's TRACK_PENDING response must be shown as an existing request");
+assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
+  "Предложение уже на проверке");
+assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
+  "TRACK_PENDING must block a second submission");
+firstSongPendingUi.renderCurrentSong(payload({
+  id:"first-song-after-screen-lock",title:"Нахуй",artist:"Зануда",
+  trackId:"1944608",revision:9,stateSequence:10,
+  suggestionReceiptStatus:"track_pending"
+}));
+assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
+  "Предложение уже на проверке");
+assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
+  "the first song's pending receipt must survive session recreation");
+
 const failedSuggestionUi=buildRenderer();
 failedSuggestionUi.q("[data-suggest-panel]").hidden=false;
 failedSuggestionUi.renderCurrentSong(payload());
