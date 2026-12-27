@@ -146,8 +146,6 @@ try {
 }
 assert.equal(script.includes("suggestionRequestState"),false,
   "the old separate suggest-presence result must not control action availability");
-assert.equal(suggestionCheckSource.includes("suggestionSubmitting=false"),false,
-  "opening Suggest must not clear an in-flight proposal submission guard");
 assert.match(script,/const previousSuggestionIdentity=suggestionIdentity\(\);/,
   "the proposal guard is reset only when the current song identity changes");
 assert.doesNotMatch(originalHtml, /data-action="restore"|Вернуть оригинал/,
@@ -173,6 +171,8 @@ const suggestionCheckEnd = script.indexOf("\n}", suggestionCheckStart) + 2;
 assert.ok(suggestionCheckStart >= 0 && suggestionCheckEnd > suggestionCheckStart,
   "opening Suggest starts the shared exact-ID-B status refresh");
 const suggestionCheckSource = script.slice(suggestionCheckStart, suggestionCheckEnd);
+assert.equal(suggestionCheckSource.includes("suggestionSubmitting=false"),false,
+  "opening Suggest must not clear an in-flight proposal submission guard");
 const modeStart = script.indexOf("function settleModeResult() {");
 const modeEnd = script.indexOf("\nfunction maybeOpenNotificationUpload()", modeStart);
 assert.ok(modeStart >= 0 && modeEnd > modeStart,
