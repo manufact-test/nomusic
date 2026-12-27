@@ -137,6 +137,19 @@ final class NativeCelikomWebPanel {
         }
     }
 
+    static final class SuggestionPreflight {
+        private SuggestionPreflight() {}
+        static String resolve(String audioStatus,String requestStatus) {
+            String audio=audioStatus==null?"":audioStatus;
+            String request=requestStatus==null?"":requestStatus;
+            if("approved".equals(audio))return "track_already_approved";
+            if("pending".equals(audio)||"pending".equals(request)||"reviewed".equals(request))
+                return "track_pending";
+            if("none".equals(audio)&&"none".equals(request))return "none";
+            return "unknown";
+        }
+    }
+
     private boolean pageReady;
     private String lastWindowStatusTraceKey;
     private boolean initialHydrationInProgress;
@@ -1089,43 +1102,80 @@ final class NativeCelikomWebPanel {
                         sendSuggestionResult("track_changed");
                         return;
                     }
-                    control.requestTrack(trackIdB,suggested.artist,suggested.title,
-                    ()->matchesPublisherForAction(suggested,suggestionPublisherId)
-                        &&canSuggestWindow(suggested)
-                        &&!control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
-                        &&!control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
-                        &&!songState.hasSignedGrantApproval(suggested,control.ownerEpoch()),status->{
-                        if(!suggestionRequests.isCurrent(requestTicket)) {
-                            if(isAcceptedSuggestionStatus(status))
-                                rememberSuggestionReceipt(suggestionPublisherId,status);
-                            return;
-                        }
-                        suggestionRequests.finish(requestTicket);
+                    control.customerGet("tracks/version-status?service=yandex&track_id="+trackIdB,
+                    (presence,error)->{
+                        if(!suggestionRequests.isCurrent(requestTicket))return;
                         if(!songState.same(suggested,false)
                                 ||!matchesPublisherForAction(suggested,suggestionPublisherId)
-                                ||!windowPresence.matches(suggested.id,
-                                    suggested.revision,control.ownerEpoch())) {
-                            if(isAcceptedSuggestionStatus(status))
-                                rememberSuggestionReceipt(suggestionPublisherId,status);
+                                ||!canSuggestWindow(suggested)) {
+                            suggestionRequests.finish(requestTicket);
                             refreshWindowSongStatus();
                             sendSuggestionResult("track_changed");
                             return;
                         }
-                        if(control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
-                                ||control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
-                                ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch())) {
-                            control.markCurrentCustomerSongVersionApproved(suggestionPublisherId,suggested.revision);
-                            refreshWindowSongStatus();
-                            sendSuggestionResult("track_already_approved");
+                        if(presence==null||error!=null&&!error.isEmpty()) {
+                            suggestionRequests.finish(requestTicket);
+                            sendSuggestionResult("login_required".equals(error)
+                                ?"login_required":"track_request_failed");
                             return;
                         }
-                        if(isAcceptedSuggestionStatus(status))
-                            rememberSuggestionReceipt(suggestionPublisherId,status);
-                        if(isAcceptedSuggestionStatus(status))
-                            background.refreshContributionStatus();
-                        if(!"track_request_submitted".equals(status))
+                        String existing=SuggestionPreflight.resolve(
+                            presence.optString("status",""),
+                            presence.optString("request_status",""));
+                        if("track_pending".equals(existing)
+                                ||"track_already_approved".equals(existing)) {
+                            suggestionRequests.finish(requestTicket);
+                            if("track_already_approved".equals(existing))
+                                control.markCurrentCustomerSongVersionApproved(
+                                    suggestionPublisherId,suggested.revision);
                             refreshWindowSongStatus();
-                        sendSuggestionResult(status);
+                            sendSuggestionResult(existing);
+                            return;
+                        }
+                        if(!"none".equals(existing)) {
+                            suggestionRequests.finish(requestTicket);
+                            sendSuggestionResult("track_request_failed");
+                            return;
+                        }
+                        control.requestTrack(trackIdB,suggested.artist,suggested.title,
+                        ()->matchesPublisherForAction(suggested,suggestionPublisherId)
+                            &&canSuggestWindow(suggested)
+                            &&!control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
+                            &&!control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
+                            &&!songState.hasSignedGrantApproval(suggested,control.ownerEpoch()),status->{
+                            if(!suggestionRequests.isCurrent(requestTicket)) {
+                                if(isAcceptedSuggestionStatus(status))
+                                    rememberSuggestionReceipt(suggestionPublisherId,status);
+                                return;
+                            }
+                            suggestionRequests.finish(requestTicket);
+                            if(!songState.same(suggested,false)
+                                    ||!matchesPublisherForAction(suggested,suggestionPublisherId)
+                                    ||!windowPresence.matches(suggested.id,
+                                        suggested.revision,control.ownerEpoch())) {
+                                if(isAcceptedSuggestionStatus(status))
+                                    rememberSuggestionReceipt(suggestionPublisherId,status);
+                                refreshWindowSongStatus();
+                                sendSuggestionResult("track_changed");
+                                return;
+                            }
+                            if(control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
+                                    ||control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
+                                    ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch())) {
+                                control.markCurrentCustomerSongVersionApproved(
+                                    suggestionPublisherId,suggested.revision);
+                                refreshWindowSongStatus();
+                                sendSuggestionResult("track_already_approved");
+                                return;
+                            }
+                            if(isAcceptedSuggestionStatus(status))
+                                rememberSuggestionReceipt(suggestionPublisherId,status);
+                            if(isAcceptedSuggestionStatus(status))
+                                background.refreshContributionStatus();
+                            if(!"track_request_submitted".equals(status))
+                                refreshWindowSongStatus();
+                            sendSuggestionResult(status);
+                        });
                     });
                 });
                 return;

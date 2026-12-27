@@ -12,11 +12,6 @@ const javaPath = resolve(
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java"
 );
 const javaSource = readFileSync(javaPath, "utf8");
-const ownerPath = resolve(
-  here,
-  "../app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java"
-);
-const ownerSource = readFileSync(ownerPath, "utf8");
 const literalMatch = javaSource.match(
   /private static final String NATIVE_JS = ("(?:\\.|[^"\\])*");/s
 );
@@ -51,12 +46,10 @@ assert.match(javaSource,/static final class SuggestionRequestGate/,
   "song-scoped request gate stays inside the authorized WebPanel source");
 assert.doesNotMatch(javaSource,/if\(!control\.hasSession\(\)\|\|suggestionBusy\)return;/,
   "native Suggest must never silently drop a click while another song is resolving");
-assert.match(ownerSource,/TrackRequestResponse\.resolve\(/,
-  "native Suggest outcome must be parsed from the server response body");
-assert.match(ownerSource,/static final class TrackRequestResponse/,
-  "server response parser stays inside the authorized owner source");
-assert.match(ownerSource,/connection\.getErrorStream\(\)/,
-  "409 duplicate/approval responses must be read");
+assert.match(javaSource,/control\.customerGet\("tracks\/version-status\\?service=yandex&track_id="/,
+  "Suggest checks the exact resolved ID-B against the read-only status API before POST");
+assert.match(javaSource,/SuggestionPreflight\.resolve\(/,
+  "the preflight blocks existing pending/reviewed/approved tracks");
 function extractNestedClass(source, marker) {
   const start = source.indexOf(marker);
   assert.ok(start >= 0, "missing nested Java contract: " + marker);
@@ -71,24 +64,19 @@ function extractNestedClass(source, marker) {
   }
   throw new Error("unbalanced nested Java contract: " + marker);
 }
-const responseClass = extractNestedClass(ownerSource, "static final class TrackRequestResponse {");
+const preflightClass = extractNestedClass(javaSource, "static final class SuggestionPreflight {");
 const gateClass = extractNestedClass(javaSource, "static final class SuggestionRequestGate {");
 const contractHarness = `package pro.celikom.a1exitwitness;
 final class NativeSuggestContractHarness {
-${responseClass}
+${preflightClass}
 ${gateClass}
   public static void main(String[] args) {
-    equal("track_request_submitted", TrackRequestResponse.resolve(202,false,"pending",91L,"none","pending",""), "new record");
-    equal("track_pending", TrackRequestResponse.resolve(202,true,"pending",91L,"none","pending",""), "duplicate pending");
-    equal("track_pending", TrackRequestResponse.resolve(202,true,"reviewed",91L,"none","reviewed",""), "reviewed duplicate is never reported as a new submission");
-    equal("track_already_approved", TrackRequestResponse.resolve(202,true,"pending",91L,"approved","none",""), "approved audio");
-    equal("track_pending", TrackRequestResponse.resolve(409,false,"",0L,"","","track_pending"), "pending conflict is never reported as a new submission");
-    equal("track_already_approved", TrackRequestResponse.resolve(409,false,"",0L,"","","track_already_approved"), "approved conflict");
-    equal("login_required", TrackRequestResponse.resolve(401,false,"",0L,"","",""), "401");
-    equal("track_request_failed", TrackRequestResponse.resolve(429,false,"",0L,"","",""), "429");
-    equal("track_request_failed", TrackRequestResponse.resolve(202,false,"pending",0L,"none","pending",""), "missing request ID");
-    equal("track_request_failed", TrackRequestResponse.resolve(202,false,"pending",91L,"none","none",""), "inconsistent state");
-    equal("track_request_failed", TrackRequestResponse.resolve(500,false,"pending",91L,"none","pending",""), "server failure");
+    equal("none", SuggestionPreflight.resolve("none","none"), "only an empty server state permits POST");
+    equal("track_pending", SuggestionPreflight.resolve("none","pending"), "existing proposal is blocked");
+    equal("track_pending", SuggestionPreflight.resolve("none","reviewed"), "reviewed proposal is blocked");
+    equal("track_pending", SuggestionPreflight.resolve("pending","none"), "pending audio is blocked");
+    equal("track_already_approved", SuggestionPreflight.resolve("approved","none"), "approved audio is blocked");
+    equal("unknown", SuggestionPreflight.resolve("unknown","none"), "unknown status fails closed");
     SuggestionRequestGate gate = new SuggestionRequestGate();
     SuggestionRequestGate.Ticket first = gate.begin("account|song-A|revision-1");
     if (first == null || !gate.isCurrent(first)) throw new AssertionError("first request starts");
@@ -174,7 +162,6 @@ const buildRenderer = new Function([
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
   "let suggestionSubmitting = false, suggestionFailure = \"\";",
   "let suggestionRequestIdentity = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
-  "let suggestionRequestSerial=0, suggestionActiveRequestId=\"\";",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   modeRendererSource,
   rendererSource,
