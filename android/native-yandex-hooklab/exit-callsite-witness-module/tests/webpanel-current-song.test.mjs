@@ -98,6 +98,7 @@ const buildRenderer = new Function([
   rendererSource,
   "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
+  "setSuggestionSubmitting(value) { suggestionSubmitting=value; },",
   "get state() { return currentSongState; } };"
 ].join("\n"));
 
@@ -151,6 +152,30 @@ const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) =>
 
 ui.renderCurrentSong(payload());
 assert.equal(ui.q("[data-track]").textContent, "Песня A — Артист A");
+
+const suggestionWaitUi=buildRenderer();
+suggestionWaitUi.q("[data-suggest-panel]").hidden=false;
+suggestionWaitUi.renderCurrentSong(payload());
+suggestionWaitUi.setSuggestionSubmitting(true);
+suggestionWaitUi.renderCurrentSong(payload({stateSequence:2}));
+assert.equal(suggestionWaitUi.q("[data-suggest-note]").hidden,false,
+  "Suggest must visibly explain that exact public ID-B is being checked");
+assert.equal(suggestionWaitUi.q("[data-suggest-note]").textContent,
+  "Проверяем публичный ID песни…");
+assert.equal(suggestionWaitUi.q("[data-suggest-note]").dataset.kind,"checking");
+assert.equal(suggestionWaitUi.q("[data-suggest-submit]").disabled,true,
+  "repeat Suggest taps remain blocked during ID-B resolution");
+assert.equal(suggestionWaitUi.q("[data-suggest-submit]").attributes["aria-busy"],"true");
+suggestionWaitUi.setSuggestionSubmitting(false);
+suggestionWaitUi.renderCurrentSong(payload({stateSequence:3}));
+assert.equal(suggestionWaitUi.q("[data-suggest-note]").hidden,true,
+  "terminal Suggest result clears the waiting message and unlocks the button");
+assert.equal(suggestionWaitUi.q("[data-suggest-submit]").disabled,false);
+
+assert.match(script,/if\(suggestionSubmitting\)return;/,
+  "repeated Suggest clicks must be ignored while the first request is active");
+assert.match(script,/stage==="idb_wait"\?"Проверяем публичный ID песни…"/,
+  "Upload must expose the same exact-ID-B waiting state");
 assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-A");
 assertButtons(false, false, "none");
 

@@ -27,6 +27,10 @@ public final class NativeIdBCurrentSongIdentityTest {
         noProofMeansNoLookupEvenWhenOtherIdsLookNumeric();
         accountAndOwnerChangesRequireFreshProof();
         staleSourceProofFailsClosed();
+        selectedMediaItemMayDisappearAfterProofCapture();
+        sourceTupleComponentsRemainRequired();
+        submissionConsumesOneExactProof();
+        submissionIsBoundToSongAndAccount();
     }
 
     private static void exactProofWinsOverDisplayAndPublisherIds() {
@@ -90,6 +94,104 @@ public final class NativeIdBCurrentSongIdentityTest {
 
         equal(null,identity.currentId(state,"account-A",100L),
             "a stale Period/Source/DataSource proof must not produce an ID");
+    }
+
+    private static void selectedMediaItemMayDisappearAfterProofCapture() {
+        NativeCurrentSong.State state=state("media-A","12345",4L,9L);
+        Fixture fixture=new Fixture("56016655",state,77L);
+        AtomicReference<NativeIdBCurrentSongIdentity.Proof> candidate=
+            new AtomicReference<>(fixture.proof);
+        AtomicInteger captures=new AtomicInteger();
+        NativeIdBCurrentSongIdentity identity=new NativeIdBCurrentSongIdentity(
+            resolver(candidate,new AtomicBoolean(true),captures));
+
+        equal("56016655",identity.currentId(state,"account-A",100L),"initial exact proof");
+        fixture.proof.mediaItem.clear();
+        equal("56016655",identity.currentId(state,"account-A",200L),
+            "latched proof must survive loss of the selected MediaItem reference");
+        equal(1,captures.get(),
+            "a retained proof must not re-capture the disappearing MediaItem");
+    }
+
+    private static void sourceTupleComponentsRemainRequired() {
+        for(int component=0;component<6;component++) {
+            NativeCurrentSong.State state=state("media-"+component,"12345",4L,9L);
+            Fixture fixture=new Fixture("56016655",state,77L);
+            switch(component) {
+                case 0: fixture.proof.period.clear(); break;
+                case 1: fixture.proof.source.clear(); break;
+                case 2: fixture.proof.track.clear(); break;
+                case 3: fixture.proof.wrapper.clear(); break;
+                case 4: fixture.proof.album.clear(); break;
+                case 5: fixture.proof.dataSource.clear(); break;
+                default: throw new AssertionError("unexpected proof component");
+            }
+            if(fixture.proof.matches(state))
+                throw new AssertionError("missing source tuple component must invalidate proof "+component);
+        }
+    }
+
+    private static void submissionConsumesOneExactProof() {
+        NativeCurrentSong.State state=state("media-A","12345",4L,9L);
+        Fixture fixture=new Fixture("56016655",state,77L);
+        AtomicBoolean eventAvailable=new AtomicBoolean(true);
+        AtomicBoolean current=new AtomicBoolean(true);
+        NativeIdBCurrentSongIdentity identity=new NativeIdBCurrentSongIdentity(
+            new NativeIdBCurrentSongIdentity.Resolver() {
+                @Override public NativeIdBCurrentSongIdentity.Proof capture(
+                        NativeCurrentSong.State state) {
+                    return eventAvailable.get()?fixture.proof:null;
+                }
+                @Override public NativeIdBCurrentSongIdentity.Proof captureForSubmission(
+                        NativeCurrentSong.State state) {
+                    return eventAvailable.getAndSet(false)?fixture.proof:null;
+                }
+                @Override public boolean isCurrent(
+                        NativeIdBCurrentSongIdentity.Proof proof,
+                        NativeCurrentSong.State state) {
+                    return current.get()&&proof.matches(state);
+                }
+            });
+
+        NativeIdBCurrentSongIdentity.Submission first=
+            identity.beginSubmission(state,"account-A",100L);
+        equal("56016655",identity.currentIdForSubmission(
+            first,state,"account-A",101L),"first submission claims exact proof");
+        fixture.proof.mediaItem.clear();
+        if(!identity.isCurrentSubmission(first,state,"account-A"))
+            throw new AssertionError("first submission must not require a live MediaItem");
+        identity.finishSubmission(first);
+        if(identity.isCurrentSubmission(first,state,"account-A"))
+            throw new AssertionError("finished submission must be unusable");
+
+        NativeIdBCurrentSongIdentity.Submission second=
+            identity.beginSubmission(state,"account-A",2000L);
+        equal(null,identity.currentIdForSubmission(
+            second,state,"account-A",2001L),
+            "a consumed proof must not authorize a second administrative submission");
+        identity.finishSubmission(second);
+    }
+
+    private static void submissionIsBoundToSongAndAccount() {
+        NativeCurrentSong.State state=state("media-A","12345",4L,9L);
+        Fixture fixture=new Fixture("56016655",state,77L);
+        AtomicBoolean current=new AtomicBoolean(true);
+        NativeIdBCurrentSongIdentity identity=new NativeIdBCurrentSongIdentity(
+            resolver(new AtomicReference<>(fixture.proof),current,new AtomicInteger()));
+        NativeIdBCurrentSongIdentity.Submission submission=
+            identity.beginSubmission(state,"account-A",100L);
+        equal("56016655",identity.currentIdForSubmission(
+            submission,state,"account-A",101L),"submission proof");
+
+        if(identity.isCurrentSubmission(submission,state,"account-B"))
+            throw new AssertionError("account scope change must invalidate the submission");
+        NativeCurrentSong.State changed=state("media-B","12345",5L,10L);
+        if(identity.isCurrentSubmission(submission,changed,"account-A"))
+            throw new AssertionError("song/revision/owner change must invalidate the submission");
+        current.set(false);
+        if(identity.isCurrentSubmission(submission,state,"account-A"))
+            throw new AssertionError("setter/source proof change must invalidate a resolved ID-B");
+        identity.finishSubmission(submission);
     }
 
     private static NativeIdBCurrentSongIdentity.Resolver resolver(

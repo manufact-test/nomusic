@@ -183,6 +183,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static long a1_512IdbJoinEvicted;
     private static long a1_512IdbJoinExpired;
 
+    private static final Object CURRENT_IDB_SUBMISSION_PROOF_LOCK = new Object();
+    private static NativeIdBCurrentSongIdentity.Proof currentIdBSubmissionProof;
+    private static long currentIdBSubmissionProofAtMs;
+
     private static final class A1512IdBJoin {
         final Object period,source,track,wrapper,album,mediaItem,dataSource;
         final long setterEpoch,observedAtMs;
@@ -270,149 +274,164 @@ public final class ExitCallsiteWitness extends XposedModule {
      */
     static NativeIdBCurrentSongIdentity.Proof captureCurrentIdBContributionProof(
             NativeCurrentSong.State state) {
+        return takeCurrentIdBContributionProof(state);
+    }
+
+    static NativeIdBCurrentSongIdentity.Proof takeCurrentIdBContributionProof(
+            NativeCurrentSong.State state) {
+        NativeIdBCurrentSongIdentity.Proof cached=null;
+        synchronized(CURRENT_IDB_SUBMISSION_PROOF_LOCK) {
+            long age=android.os.SystemClock.elapsedRealtime()-currentIdBSubmissionProofAtMs;
+            if(currentIdBSubmissionProof!=null
+                    &&age>=0L&&age<=A1_512_ISSUER_MAX_AGE_MS)
+                cached=currentIdBSubmissionProof;
+            currentIdBSubmissionProof=null;
+            currentIdBSubmissionProofAtMs=0L;
+        }
+        if(cached!=null&&cached.matches(state)
+                &&isCurrentIdBContributionProof(cached,state))return cached;
+        return captureCurrentIdBContributionProofFromLive(state);
+    }
+
+    private static boolean rememberCurrentIdBSubmissionProof(
+            NativeIdBCurrentSongIdentity.Proof candidate) {
+        if(candidate==null)return false;
+        synchronized(CURRENT_IDB_SUBMISSION_PROOF_LOCK) {
+            if(currentIdBSubmissionProof!=null
+                    &&currentIdBSubmissionProof.sameProof(candidate)) {
+                currentIdBSubmissionProofAtMs=android.os.SystemClock.elapsedRealtime();
+                return false;
+            }
+            currentIdBSubmissionProof=candidate;
+            currentIdBSubmissionProofAtMs=android.os.SystemClock.elapsedRealtime();
+            return true;
+        }
+    }
+
+    private static NativeIdBCurrentSongIdentity.Proof captureCurrentIdBContributionProofFromLive(
+            NativeCurrentSong.State state) {
         try {
-            if (state == null || !state.signedIn || state.song == null
-                    || state.revision < 0L || state.revision != state.song.revision
-                    || state.ownerEpoch < 0L) {
+            if(state==null||!state.signedIn||state.song==null
+                    ||state.revision<0L||state.revision!=state.song.revision
+                    ||state.ownerEpoch<0L)return null;
+            NativeOwnerControlPlane control=nativeOwnerControl;
+            if(control==null||!control.hasSession()
+                    ||control.ownerEpoch()!=state.ownerEpoch)return null;
+            NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+            if(live==null||!live.signedIn||live.song!=state.song
+                    ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)
                 return null;
-            }
-            NativeOwnerControlPlane control = nativeOwnerControl;
-            if (control == null || !control.hasSession()
-                    || control.ownerEpoch() != state.ownerEpoch) {
-                return null;
-            }
-            NativeCurrentSong.State live = CURRENT_CUSTOMER_SONG.state();
-            if (live == null || !live.signedIn || live.song != state.song
-                    || live.revision != state.revision
-                    || live.ownerEpoch != state.ownerEpoch) {
-                return null;
-            }
 
-            Object[] owner = NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
-            if (owner == null || owner.length < 8 || !"MATCH".equals(owner[0])
-                    || !(owner[5] instanceof Long)) {
+            Object[] mediaWitness=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
+            if(mediaWitness==null||mediaWitness.length<3
+                    ||mediaWitness[0]==null||mediaWitness[1]==null||mediaWitness[2]==null)
                 return null;
-            }
-            Object period = owner[7];
-            Object source = owner[1];
-            Object wrapper = owner[2];
-            Object track = owner[3];
-            Object album = owner[4];
-            long setterEpoch = ((Long) owner[5]).longValue();
-            if (period == null || source == null || wrapper == null
-                    || track == null || album == null) {
-                return null;
-            }
+            Object period=mediaWitness[0];
+            Object source=mediaWitness[1];
+            Object mediaItem=mediaWitness[2];
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+                STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+            if(identity==null)return null;
+            StageBAudioEvidence.A1513IdBMediaItemIdentity resolution=
+                STAGE_B_AUDIO.classifyA1513IdBCurrentPeriodItem(
+                    period,source,mediaItem,identity);
+            Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+            Object dataSource=identity.wrapper==null?null:
+                STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(identity.wrapper,source);
+            A1512IdBJoin readJoin=findA1562SignedReadJoin(owner, identity, dataSource);
+            return captureCurrentIdBContributionProofAtRendererRead(
+                state,period,source,identity,mediaItem,resolution,owner,readJoin);
+        } catch(RuntimeException ignored) {
+            return null;
+        }
+    }
 
-            StageBAudioEvidence.CurrentPeriodSourceTrackId identity =
-                    STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
-            if (identity == null
-                    || !("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(identity.status)
-                        || "SOURCE_SETTER_ID_UNAVAILABLE".equals(identity.status))
-                    || identity.source != source
-                    || identity.wrapper != wrapper
-                    || identity.track != track
-                    || identity.album != album
-                    || identity.setterEpoch != setterEpoch
-                    || !NativeYandexTrackLink.isPublicTrackId(identity.creatorKey)
-                    || (identity.candidateId != null
-                        && !identity.creatorKey.equals(identity.candidateId))
-                    || (identity.setterId != null
-                        && !identity.creatorKey.equals(identity.setterId))) {
+    private static NativeIdBCurrentSongIdentity.Proof captureCurrentIdBContributionProofAtRendererRead(
+            NativeCurrentSong.State state,
+            Object period,
+            Object source,
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,
+            Object mediaItem,
+            StageBAudioEvidence.A1513IdBMediaItemIdentity resolution,
+            Object[] owner,
+            A1512IdBJoin readJoin) {
+        try {
+            if(state==null||!state.signedIn||state.song==null
+                    ||state.revision<0L||state.revision!=state.song.revision
+                    ||state.ownerEpoch<0L||period==null||source==null
+                    ||identity==null||mediaItem==null||resolution==null
+                    ||owner==null||owner.length<8||!"MATCH".equals(owner[0])
+                    ||!(owner[5] instanceof Long)||owner[7]!=period
+                    ||owner[1]!=source||owner[2]!=identity.wrapper
+                    ||owner[3]!=identity.track||owner[4]!=identity.album)
                 return null;
-            }
 
-            Object dataSource =
-                    STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(wrapper, source);
-            if (dataSource == null) return null;
+            NativeOwnerControlPlane control=nativeOwnerControl;
+            if(control==null||!control.hasSession()
+                    ||control.ownerEpoch()!=state.ownerEpoch)return null;
+            NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+            if(live==null||!live.signedIn||live.song!=state.song
+                    ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)
+                return null;
 
-            // This is the existing positive A1-512 same-read join, not a
-            // candidate ID or an ID recovered from a display/media session.
-            A1512IdBJoin readJoin = findA1562SignedReadJoin(owner, identity, dataSource);
-            if (readJoin == null
-                    || readJoin.period != period
-                    || readJoin.source != source
-                    || readJoin.track != track
-                    || readJoin.wrapper != wrapper
-                    || readJoin.album != album
-                    || readJoin.dataSource != dataSource
-                    || readJoin.setterEpoch != setterEpoch
-                    || !NativeYandexTrackLink.isPublicTrackId(readJoin.idbId)
-                    || !readJoin.idbId.equals(identity.creatorKey)
-                    || !readJoin.idbId.equals(readJoin.creatorKey)) {
+            long setterEpoch=((Long)owner[5]).longValue();
+            if(identity.setterEpoch!=setterEpoch
+                    ||!("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(identity.status)
+                        ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(identity.status))
+                    ||identity.source!=source||identity.wrapper!=owner[2]
+                    ||identity.track!=owner[3]||identity.album!=owner[4]
+                    ||!NativeYandexTrackLink.isPublicTrackId(identity.creatorKey)
+                    ||(identity.candidateId!=null
+                        &&!identity.creatorKey.equals(identity.candidateId))
+                    ||(identity.setterId!=null
+                        &&!identity.creatorKey.equals(identity.setterId)))
                 return null;
-            }
 
-            // A1-513 ties the renderer-selected child MediaItem to this exact
-            // Source/Track/Wrapper/Album/Period and the same DataSource.
-            Object[] mediaWitness =
-                    NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
-            if (mediaWitness == null || mediaWitness.length < 3
-                    || mediaWitness[0] != period
-                    || mediaWitness[1] != source
-                    || mediaWitness[2] == null) {
+            Object dataSource=STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(
+                identity.wrapper,source);
+            if(dataSource==null||readJoin==null
+                    ||!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(readJoin.fileInfoStatus)
+                    ||readJoin.period!=period||readJoin.source!=source
+                    ||readJoin.track!=identity.track||readJoin.wrapper!=identity.wrapper
+                    ||readJoin.album!=identity.album||readJoin.mediaItem!=null
+                    ||readJoin.dataSource!=dataSource||readJoin.fileInfoId!=null
+                    ||readJoin.setterEpoch!=setterEpoch
+                    ||!NativeYandexTrackLink.isPublicTrackId(readJoin.idbId)
+                    ||!readJoin.idbId.equals(identity.creatorKey)
+                    ||!readJoin.idbId.equals(readJoin.creatorKey))
                 return null;
-            }
-            Object mediaItem = mediaWitness[2];
-            StageBAudioEvidence.A1513IdBMediaItemIdentity resolution =
-                    STAGE_B_AUDIO.classifyA1513IdBCurrentPeriodItem(
-                            period, source, mediaItem, identity);
-            if (!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
-                    resolution, period, source, identity, mediaItem)
-                    || resolution.period != period
-                    || resolution.source != source
-                    || resolution.track != track
-                    || resolution.wrapper != wrapper
-                    || resolution.album != album
-                    || resolution.selectedMediaItem != mediaItem
-                    || resolution.dataSource != dataSource
-                    || resolution.setterEpoch != setterEpoch
-                    || !readJoin.idbId.equals(resolution.setterId)) {
-                return null;
-            }
 
-            // Re-read both live witnesses before publishing the proof. A
-            // switch during the read-only join invalidates the whole sample.
-            Object[] ownerAfter =
-                    NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
-            Object[] mediaAfter =
-                    NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
-            NativeCurrentSong.State latest = CURRENT_CUSTOMER_SONG.state();
-            if (ownerAfter == null || ownerAfter.length < 8
-                    || !"MATCH".equals(ownerAfter[0])
-                    || ownerAfter[7] != period
-                    || ownerAfter[1] != source
-                    || ownerAfter[2] != wrapper
-                    || ownerAfter[3] != track
-                    || ownerAfter[4] != album
-                    || !(ownerAfter[5] instanceof Long)
-                    || ((Long) ownerAfter[5]).longValue() != setterEpoch
-                    || mediaAfter == null || mediaAfter.length < 3
-                    || mediaAfter[0] != period
-                    || mediaAfter[1] != source
-                    || mediaAfter[2] != mediaItem
-                    || latest == null || !latest.signedIn
-                    || latest.song != state.song
-                    || latest.revision != state.revision
-                    || latest.ownerEpoch != state.ownerEpoch
-                    || control.ownerEpoch() != state.ownerEpoch) {
+            if(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+                    resolution,period,source,identity,mediaItem)
+                    ||resolution.period!=period||resolution.source!=source
+                    ||resolution.track!=identity.track
+                    ||resolution.wrapper!=identity.wrapper
+                    ||resolution.album!=identity.album
+                    ||resolution.selectedMediaItem!=mediaItem
+                    ||resolution.dataSource!=dataSource
+                    ||resolution.setterEpoch!=setterEpoch
+                    ||!readJoin.idbId.equals(resolution.setterId))
                 return null;
-            }
+
+            // Revalidate the live owner and account-bound song snapshot, but do
+            // not re-read the transient selected MediaItem from the renderer.
+            Object[] ownerAfter=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+            NativeCurrentSong.State latest=CURRENT_CUSTOMER_SONG.state();
+            if(ownerAfter==null||ownerAfter.length<8||!"MATCH".equals(ownerAfter[0])
+                    ||ownerAfter[7]!=period||ownerAfter[1]!=source
+                    ||ownerAfter[2]!=identity.wrapper||ownerAfter[3]!=identity.track
+                    ||ownerAfter[4]!=identity.album||!(ownerAfter[5] instanceof Long)
+                    ||((Long)ownerAfter[5]).longValue()!=setterEpoch
+                    ||latest==null||!latest.signedIn||latest.song!=state.song
+                    ||latest.revision!=state.revision||latest.ownerEpoch!=state.ownerEpoch
+                    ||control.ownerEpoch()!=state.ownerEpoch)
+                return null;
 
             return new NativeIdBCurrentSongIdentity.Proof(
-                    readJoin.idbId,
-                    state.song,
-                    state.revision,
-                    state.ownerEpoch,
-                    period,
-                    source,
-                    track,
-                    wrapper,
-                    album,
-                    mediaItem,
-                    dataSource,
-                    setterEpoch);
-        } catch (RuntimeException ignored) {
+                readJoin.idbId,state.song,state.revision,state.ownerEpoch,
+                period,source,identity.track,identity.wrapper,identity.album,
+                mediaItem,dataSource,setterEpoch);
+        } catch(RuntimeException ignored) {
             return null;
         }
     }
@@ -420,10 +439,75 @@ public final class ExitCallsiteWitness extends XposedModule {
     static boolean isCurrentIdBContributionProof(
             NativeIdBCurrentSongIdentity.Proof proof,
             NativeCurrentSong.State state) {
-        if (proof == null || !proof.matches(state)) return false;
-        NativeIdBCurrentSongIdentity.Proof latest =
-                captureCurrentIdBContributionProof(state);
-        return proof.sameProof(latest);
+        if(proof==null||!proof.matches(state))return false;
+        try {
+            NativeOwnerControlPlane control=nativeOwnerControl;
+            if(control==null||!control.hasSession()
+                    ||control.ownerEpoch()!=state.ownerEpoch)return false;
+            NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+            if(live==null||!live.signedIn||live.song!=state.song
+                    ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)
+                return false;
+
+            Object period=proof.period.get();
+            Object source=proof.source.get();
+            Object track=proof.track.get();
+            Object wrapper=proof.wrapper.get();
+            Object album=proof.album.get();
+            Object dataSource=proof.dataSource.get();
+            if(period==null||source==null||track==null||wrapper==null
+                    ||album==null||dataSource==null)return false;
+
+            Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+            if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
+                    ||owner[7]!=period||owner[1]!=source||owner[2]!=wrapper
+                    ||owner[3]!=track||owner[4]!=album||!(owner[5] instanceof Long)
+                    ||((Long)owner[5]).longValue()!=proof.setterEpoch)
+                return false;
+
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+                STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+            if(identity==null
+                    ||!("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(identity.status)
+                        ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(identity.status))
+                    ||identity.source!=source||identity.wrapper!=wrapper
+                    ||identity.track!=track||identity.album!=album
+                    ||identity.setterEpoch!=proof.setterEpoch
+                    ||!proof.id.equals(identity.creatorKey)
+                    ||(identity.candidateId!=null&&!proof.id.equals(identity.candidateId))
+                    ||(identity.setterId!=null&&!proof.id.equals(identity.setterId)))
+                return false;
+
+            Object liveDataSource=STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(
+                wrapper,source);
+            if(liveDataSource!=dataSource)return false;
+            A1512IdBJoin readJoin=findA1562SignedReadJoin(owner,identity,liveDataSource);
+            if(readJoin==null
+                    ||!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(readJoin.fileInfoStatus)
+                    ||readJoin.period!=period||readJoin.source!=source
+                    ||readJoin.track!=track||readJoin.wrapper!=wrapper
+                    ||readJoin.album!=album||readJoin.mediaItem!=null
+                    ||readJoin.dataSource!=liveDataSource||readJoin.fileInfoId!=null
+                    ||readJoin.setterEpoch!=proof.setterEpoch
+                    ||!proof.id.equals(readJoin.idbId)
+                    ||!proof.id.equals(readJoin.creatorKey))
+                return false;
+
+            Object[] ownerAfter=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+            NativeCurrentSong.State latest=CURRENT_CUSTOMER_SONG.state();
+            return ownerAfter!=null&&ownerAfter.length>=8
+                    &&"MATCH".equals(ownerAfter[0])
+                    &&ownerAfter[7]==period&&ownerAfter[1]==source
+                    &&ownerAfter[2]==wrapper&&ownerAfter[3]==track
+                    &&ownerAfter[4]==album&&ownerAfter[5] instanceof Long
+                    &&((Long)ownerAfter[5]).longValue()==proof.setterEpoch
+                    &&latest!=null&&latest.signedIn&&latest.song==state.song
+                    &&latest.revision==state.revision
+                    &&latest.ownerEpoch==state.ownerEpoch
+                    &&control.ownerEpoch()==state.ownerEpoch;
+        } catch(RuntimeException ignored) {
+            return false;
+        }
     }
 
     private static String recordA1562SignedReadJoin(Object[] before,Object[] after,
@@ -11992,6 +12076,31 @@ public final class ExitCallsiteWitness extends XposedModule {
         StageBAudioEvidence.A1513IdBMediaItemIdentity idbResolution=
             emitA1513IdBCurrentPeriodWitness(period,source,identity,selectedMediaItem);
         if(identity==null)return;
+        if(selectedMediaItem!=null) {
+            Object[] proofOwner=
+                NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+            A1512IdBJoin proofReadJoin=findA1562SignedReadJoin(
+                proofOwner,identity,selectedReadDataSource);
+            NativeCurrentSong.State proofState=CURRENT_CUSTOMER_SONG.state();
+            NativeIdBCurrentSongIdentity.Proof submissionProof=
+                captureCurrentIdBContributionProofAtRendererRead(
+                    proofState,period,source,identity,selectedMediaItem,
+                    idbResolution,proofOwner,proofReadJoin);
+            if(submissionProof!=null&&rememberCurrentIdBSubmissionProof(submissionProof)) {
+                emitA1513IdBDiagnostic("A1_571_IDB_SUBMISSION_PROOF_LATCHED",
+                    "outcome=EXACT_A1512_A1513_PROOF"
+                    +";idb_id="+publicTrackIdDiagnosticText(submissionProof.id)
+                    +";period_token="+currentPeriodObjectToken(period)
+                    +";source_token="+currentPeriodObjectToken(source)
+                    +";track_token="+currentPeriodObjectToken(identity.track)
+                    +";data_source_token="+currentPeriodObjectToken(
+                        submissionProof.dataSource.get())
+                    +";setter_epoch="+submissionProof.setterEpoch
+                    +";owner_epoch="+submissionProof.ownerEpoch
+                    +";media_item_latched=YES;media_item_revalidation=NOT_REQUIRED"
+                    +";proof_ttl_ms="+A1_512_ISSUER_MAX_AGE_MS);
+            }
+        }
         String idbBindStatus=tryBindA1512LateIdBForCurrentSource(
             period,source,identity,selectedMediaItem,idbResolution);
         NativeSourceBatchTrace setterTrace=NATIVE_EARLY_ADMISSION.sourceBatchTrace();

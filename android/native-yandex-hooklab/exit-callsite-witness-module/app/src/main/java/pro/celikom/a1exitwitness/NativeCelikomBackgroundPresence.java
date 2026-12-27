@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Status-only lifetime belongs to the application, not the WebView/Dialog.
@@ -45,6 +44,10 @@ final class NativeCelikomBackgroundPresence {
                     NativeIdBCurrentSongIdentity.Proof proof,
                     NativeCurrentSong.State state) {
                 return ExitCallsiteWitness.isCurrentIdBContributionProof(proof,state);
+            }
+            @Override public NativeIdBCurrentSongIdentity.Proof captureForSubmission(
+                    NativeCurrentSong.State state) {
+                return ExitCallsiteWitness.takeCurrentIdBContributionProof(state);
             }
         });
     private final NativeTrackContributionPresence contributionPresence;
@@ -331,7 +334,7 @@ final class NativeCelikomBackgroundPresence {
      */
     void resolveContributionIdForSubmit(
             NativeCurrentSong.Snapshot pinned,
-            java.util.function.Consumer<String> reply) {
+            java.util.function.BiConsumer<String,String> reply) {
         if(reply==null)return;
         NativeCurrentSong.State before=songState.state();
         String scope=sessionScope(appContext,control);
@@ -340,7 +343,14 @@ final class NativeCelikomBackgroundPresence {
                 ||before.ownerEpoch!=control.ownerEpoch()
                 ||!before.signedIn||!control.hasSession()
                 ||scope==null||scope.isEmpty()) {
-            main.post(()->reply.accept(null));
+            main.post(()->reply.accept(null,"STALE_IDENTITY"));
+            return;
+        }
+
+        NativeIdBCurrentSongIdentity.Submission submission=
+            idbIdentity.beginSubmission(before,scope,SystemClock.elapsedRealtime());
+        if(submission==null) {
+            main.post(()->reply.accept(null,"STALE_IDENTITY"));
             return;
         }
 
@@ -350,7 +360,6 @@ final class NativeCelikomBackgroundPresence {
                 null,0L,0L,0L,null,false,SystemClock.elapsedRealtime());
         ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
             "ADMIN_IDB_RESOLUTION","STARTED",0L,"BOUNDED_WAIT");
-        AtomicReference<String> lastResolvedId=new AtomicReference<>();
         NativeIdBSubmissionWait.start(
             (task,delayMs)->identityHandler.postDelayed(task,delayMs),
             SystemClock::elapsedRealtime,
@@ -358,32 +367,35 @@ final class NativeCelikomBackgroundPresence {
                 @Override public boolean isCurrent() {
                     if(!isCurrentContributionSubmission(before,pinned,scope))
                         return false;
-                    String expected=lastResolvedId.get();
-                    if(expected==null)return true;
-                    NativeCurrentSong.State latest=songState.state();
-                    return expected.equals(idbIdentity.currentId(
-                        latest,scope,SystemClock.elapsedRealtime()));
+                    return idbIdentity.isCurrentSubmission(
+                        submission,songState.state(),scope,SystemClock.elapsedRealtime());
                 }
 
                 @Override public String currentId() {
                     NativeCurrentSong.State latest=songState.state();
                     if(!isCurrentContributionSubmission(before,pinned,scope))
                         return null;
-                    String idb=idbIdentity.currentId(
-                        latest,scope,SystemClock.elapsedRealtime());
-                    lastResolvedId.set(idb);
-                    return idb;
+                    return idbIdentity.currentIdForSubmission(
+                        submission,latest,scope,SystemClock.elapsedRealtime());
                 }
             },
-            (id,reason)->main.post(()->{
-                boolean current=isCurrentContributionSubmission(before,pinned,scope);
-                String resolved=current?id:null;
-                ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
-                    "ADMIN_IDB_RESOLUTION",resolved==null?"FAILED":"READY",
-                    Math.max(0L,SystemClock.elapsedRealtime()-trace.startedAtElapsedMs),
-                    current?reason:"STALE_IDENTITY");
-                reply.accept(resolved);
-            }));
+            (id,reason)->{
+                Runnable complete=()->{
+                    NativeCurrentSong.State latest=songState.state();
+                    boolean current=isCurrentContributionSubmission(before,pinned,scope)
+                        &&idbIdentity.isCurrentSubmission(
+                            submission,latest,scope,SystemClock.elapsedRealtime());
+                    String resolved=current?id:null;
+                    String outcome=current?reason:"STALE_IDENTITY";
+                    idbIdentity.finishSubmission(submission);
+                    ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+                        "ADMIN_IDB_RESOLUTION",resolved==null?"FAILED":"READY",
+                        Math.max(0L,SystemClock.elapsedRealtime()-trace.startedAtElapsedMs),
+                        outcome);
+                    reply.accept(resolved,outcome);
+                };
+                if(!main.post(complete))idbIdentity.finishSubmission(submission);
+            });
     }
 
     private boolean isCurrentContributionSubmission(

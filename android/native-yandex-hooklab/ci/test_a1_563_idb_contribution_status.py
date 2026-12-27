@@ -140,9 +140,22 @@ def main():
     assert "currentExactSourceMediaItemWitness()" in capture_code
     assert "classifyA1513IdBCurrentPeriodItem" in capture_code
     assert "isExactA1513IdBResolutionForCurrentPeriod" in capture_code
-    assert "resolution.dataSource != dataSource" in capture_code
+    assert "resolution.dataSource!=dataSource" in capture_code
     assert "readJoin.idbId.equals(resolution.setterId)" in capture_code
+    assert "captureCurrentIdBContributionProofAtRendererRead(" in capture_code
+    assert "rememberCurrentIdBSubmissionProof(" in exit_source
     assert "publisherTrackId" not in capture_code
+
+    current_proof_validation = between(
+        exit_source,
+        "static boolean isCurrentIdBContributionProof(",
+        "private static String recordA1562SignedReadJoin("
+    )
+    assert "currentExactSourceMediaItemWitness()" not in current_proof_validation
+    assert "findA1562SignedReadJoin(owner,identity,liveDataSource)" in current_proof_validation
+    assert "inspectA1561OwnerCurrentSourceAtRead()" in current_proof_validation
+    assert "linkedSourceInstanceForCreatorOrBeta(" in current_proof_validation
+    assert "proof.setterEpoch" in current_proof_validation
     assert "state.song.id" not in capture_code
     assert "state.song.title" not in capture_code
     assert "state.song.artist" not in capture_code
@@ -153,6 +166,13 @@ def main():
     assert "publisherTrackId" not in identity_code
     assert "state.song.id" not in identity_code
     assert "resolver.capture(state)" in identity_source
+    assert "resolver.captureForSubmission(state)" in identity_source
+    assert "beginSubmission(" in identity_source
+    assert "currentIdForSubmission(" in identity_source
+    assert "isCurrentSubmission(" in identity_source
+    assert "finishSubmission(" in identity_source
+    assert "activeSubmissions" in identity_source
+    assert "mediaItem.get() != null" not in identity_code
     assert "resolver.isCurrent" in identity_source
 
     presence_source = read(PRESENCE)
@@ -223,7 +243,10 @@ def main():
         "NativeTrackContributionPresence.View contributionViewFor("
     )
     assert "NativeIdBSubmissionWait.start(" in submit_identity
-    assert "idbIdentity.currentId(" in submit_identity
+    assert "idbIdentity.beginSubmission(" in submit_identity
+    assert "idbIdentity.currentIdForSubmission(" in submit_identity
+    assert "idbIdentity.isCurrentSubmission(" in submit_identity
+    assert "idbIdentity.finishSubmission(" in submit_identity
     assert "sameIdentitySnapshot(before,latest)" in submit_identity
     assert "before.song!=pinned" in submit_identity
     assert "before.ownerEpoch!=control.ownerEpoch()" in submit_identity
@@ -238,13 +261,17 @@ def main():
     assert "QUEUE_UNAVAILABLE" in wait_source
     suggest = between(current_web, 'case "suggest":', 'case "support":')
     upload = between(current_web, 'case "upload-submit":', 'case "diagnostics":')
-    assert "background.resolveContributionIdForSubmit(suggested,trackIdB->" in suggest
+    assert "background.resolveContributionIdForSubmit(suggested,(trackIdB,reason)->" in suggest
+    assert '"STALE_IDENTITY".equals(reason)?"track_changed":"idb_unavailable"' in suggest
+    assert '"idb_unavailable"' in suggest
     assert "control.requestTrack(trackIdB,suggested.artist,suggested.title," in suggest
     assert "control.requestTrack(suggestionPublisherId," not in suggest
     assert "matchesPublisherForAction(suggested,suggestionPublisherId)" in suggest
     assert "canSuggestWindow(suggested)" in suggest
     assert '"status","idb_unavailable"' in suggest
-    assert "background.resolveContributionIdForSubmit(pinnedUpload,trackIdB->" in upload
+    assert "background.resolveContributionIdForSubmit(pinnedUpload,(trackIdB,reason)->" in upload
+    assert 'stale?"track_changed":"idb_unavailable"' in upload
+    assert '"idb_unavailable"' in upload
     assert "final String uploadPublisherId=chosenMetadata.trackId;" in upload
     assert "matchesPublisherForAction(pinnedUpload,uploadPublisherId)" in upload
     assert "canUploadWindow(pinnedUpload)" in upload
@@ -254,6 +281,9 @@ def main():
     assert '"status","idb_unavailable"' in upload
     assert 'data.status==="idb_unavailable"' in current_js
     assert "Публичный ID песни" in current_js
+    assert 'suggestionSubmitting&&!duplicate' in current_js
+    assert 'stage==="idb_wait"' in current_js
+    assert '"stage","idb_wait"' in current_web
 
     # Release guard stays strict for the approved product sources and
     # only permits the unique private 100.40 package without modifying audio.

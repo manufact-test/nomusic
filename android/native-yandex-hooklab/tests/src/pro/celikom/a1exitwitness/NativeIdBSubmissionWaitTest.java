@@ -47,6 +47,7 @@ public final class NativeIdBSubmissionWaitTest {
         staleSongCancelsWait();
         malformedIdIsRejected();
         unavailableQueueFailsClosed();
+        completedAttemptRepliesOnlyOnce();
     }
 
     private static void lateA1562ProofIsWaitedFor() {
@@ -121,6 +122,23 @@ public final class NativeIdBSubmissionWaitTest {
         },(id,outcome)->{result.set(id);reason.set(outcome);});
         equal(null,result.get(),"queue failure must not submit");
         equal("QUEUE_UNAVAILABLE",reason.get(),"queue failure outcome");
+    }
+
+    private static void completedAttemptRepliesOnlyOnce() {
+        FakeScheduler scheduler=new FakeScheduler();
+        AtomicInteger replies=new AtomicInteger();
+        AtomicReference<String> result=new AtomicReference<>();
+        NativeIdBSubmissionWait.start(scheduler,scheduler,new NativeIdBSubmissionWait.Resolver() {
+            @Override public boolean isCurrent(){return true;}
+            @Override public String currentId(){return "17198338";}
+        },(id,outcome)->{
+            replies.incrementAndGet();
+            result.set(id);
+        });
+        scheduler.runCurrent();
+        scheduler.advanceBy(10_000L);
+        equal("17198338",result.get(),"successful wait result");
+        equal(1,replies.get(),"one bounded attempt must complete only once");
     }
 
     private static void equal(Object expected,Object actual,String message) {
