@@ -2,7 +2,7 @@
 **Date:** 2026-12-27  
 **Repository:** `manufact-test/nomusic`  
 **Branch:** `main`  
-**Status:** source changes committed; A1-563 full Android source-only validation pending; no APK built.
+**Status:** source changes committed; A1-563/A1-562 source-only validation PASS; private 100.42 APK built and signed; HONOR 50 runtime acceptance pending.
 
 ## 1. Runtime report from private 100.41 / 24025669
 
@@ -81,3 +81,27 @@ No changes were made to:
 2. Do not build until explicit owner authorization.
 3. After an authorized private build and UPDATE_EXISTING install, verify the three HONOR 50 scenarios and send fresh diagnostics.
 4. Test Upload separately; do not modify its implementation.
+
+
+## 7. Private 100.42 package produced — 27.12.2026
+
+- Owner-authorized private build: [workflow run 52127846739 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127846739).
+- Artifact: `celikom-a1-497-24025670-update-center-owner-test-private`, ID `17983812858`; [download full owner-test bundle](https://github.com/manufact-test/nomusic/actions/runs/52127846739/artifacts/17983812858).
+- APK: `CELIKOM-A1-497-24025670-UPDATE-CENTER-OWNER-CANDIDATE.apk`; versionCode `24025670`; size `72,634,406` bytes; SHA-256 `97a6a046593d2ceb74666178d89f4609fe286892a8759d7f280ed14dcdc4850a`.
+- Package: `pro.celikom.yandex.nativeclonelab`; Android versionName `2025.10.4 #120.1gpr`; internal release label **100.42**.
+- Persistent owner signer v3 verified; one signer; certificate SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, matches installed signer.
+- Install mode `UPDATE_EXISTING` over CELIKOM 100.41. `first_install_authorized=false`, `product_release=false`; public Stable 100.31 / 24025659 unchanged.
+- A1-497 exact full-diff scope proof: PASS. A1-563 [52127073934 PASS](https://github.com/manufact-test/nomusic/actions/runs/52127073934), A1-562 [52127073919 PASS](https://github.com/manufact-test/nomusic/actions/runs/52127073919), owner prebuild [52127073780 PASS](https://github.com/manufact-test/nomusic/actions/runs/52127073780), owner build [52127846739 PASS](https://github.com/manufact-test/nomusic/actions/runs/52127846739).
+- Build provenance explicitly states `PACKAGE_ONLY_NO_EMULATOR_RUNTIME_TEST`, `native_runtime_tested=false`, `audio_tested=false`. Signature and package integrity are verified; HONOR 50 runtime behavior is not yet verified.
+
+### Owner test after installation
+
+Install 100.42 over 100.41 without uninstalling or clearing app data. Verify:
+1. First song: «Проверяем песню…» during exact ID-B wait; «Отправляем…» only after proof and immediately before POST. If exact proof fails, no POST is allowed.
+2. Second song: receipt remains after switching tracks, album, My Wave, closing/reopening WebPanel and screen lock.
+3. «Зануда — Нахуй»: old receipt is restored if its legacy key is available. If it still shows «Предложить», do not resubmit blindly; export diagnostics.
+4. Receipt isolation between accounts and songs.
+5. Upload separately; implementation was not changed by A1-575.
+
+Send the complete HONOR 50 diagnostic TXT after testing. Do not mark runtime PASS until those checks are confirmed.
+

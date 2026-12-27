@@ -1,14 +1,20 @@
-## В ПРОЦЕССЕ — 27.12.2026 / A1-575: ПРИВАТНАЯ CELIKOM 100.42 / 24025670
+## ГОТОВО — 27.12.2026 / A1-575: ПРИВАТНАЯ CELIKOM 100.42 / 24025670 СОБРАНА И ВЫДАНА
 
-- Владелец прямо разрешил завершить работу и выпустить новую приватную APK. Разрешение относится только к owner-private `UPDATE_EXISTING`; **не** к Stable, OTA, Floki, first-install или публичной публикации.
-- Предыдущая приватная **100.41 / 24025669** не прошла HONOR 50 runtime-проверку трёх Suggest-сценариев. A1-575 исправляет стабильность receipt после обновления сессии, миграцию legacy receipt keys и неверную индикацию ID-B wait/POST.
-- Новый кандидат: **100.42 / Android versionCode 24025670**, package `pro.celikom.yandex.nativeclonelab`, установка строго поверх **100.41**. `first_install_authorized=false`, `product_release=false`.
-- Постоянный owner signer остаётся SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Public Stable остаётся **100.31 / 24025659**.
-- A1-575 source commit: `9db0902d65fcf43797822822565543f92886a50b`? No — use actual source prep commit below: `9b5c0e174182e467389364671d5c3a390e8c4a0e`. Latest pre-trigger main HEAD: `2868b270b0e72cab566d2fbd078ebd3528715cb8`.
-- Source-only validation: A1-563 [run 52126991984 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52126991984); A1-562 [run 52127073919 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127073919). Owner-private prebuild validation [run 52127073780 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127073780); build job correctly skipped before the explicit build marker.
-- The present commit carries `[build-only-a1-497]` and triggers exactly one private owner-signed 100.42 build. At commit time the APK/artifact does not yet exist; record its run, artifact, file size, signer and SHA-256 only after verified SUCCESS.
-- **Runtime caveat:** the first-song ID-B path remains fail-closed if exact proof is not available; the new UI must say «Проверяем песню…» and must not claim POST before proof. «Зануда — Нахуй» receipt restoration depends on the legacy local receipt key still existing; if the app still shows «Предложить», do not resubmit blindly—send diagnostics. Upload is checked separately and unchanged.
-- After delivery, install 100.42 over 100.41 without uninstalling or clearing app data. Test first-song ID-B wait/POST, second-song receipt persistence across switching/album/My Wave/WebPanel reopen/screen lock, «Зануда» legacy receipt migration, account isolation and Upload separately. Runtime PASS only after fresh HONOR 50 diagnostics.
+- Владелец прямо разрешил завершить работу и выпустить новую приватную APK. Разрешение использовано только для owner-private `UPDATE_EXISTING`; **не** для Stable, OTA, Floki, first-install или публичной публикации.
+- Предыдущая приватная **100.41 / 24025669** не прошла HONOR 50 runtime-проверку трёх Suggest-сценариев. A1-575 добавил стабильную привязку локального receipt к аккаунту, миграцию legacy session keys и честное разделение ID-B wait/POST.
+- Новый пакет: **100.42 / Android versionCode 24025670**, package `pro.celikom.yandex.nativeclonelab`; Android `versionName` остаётся upstream `2025.10.4 #120.1gpr`. Установка строго поверх **100.41**.
+- APK: `CELIKOM-A1-497-24025670-UPDATE-CENTER-OWNER-CANDIDATE.apk`; размер **72,634,406 bytes**; SHA-256 `97a6a046593d2ceb74666178d89f4609fe286892a8759d7f280ed14dcdc4850a`.
+- Owner signer v3 verified, один signer; fingerprint совпадает с установленной подписью: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Build workflow [52127846739 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127846739); source commit `0caa702e071c30e73a3be20bda2c8eb65ae9626f`; artifact ID `17983812858`; [скачать полный owner-test bundle](https://github.com/manufact-test/nomusic/actions/runs/52127846739/artifacts/17983812858). ZIP: **52,757,748 bytes**, SHA-256 `d4478cb25c5c9c96e655f7321b82443554ece18ef654aff92b29a270411760f8`.
+- A1-575 source commit: `9db0902d65fcf43797822822565543f92886a50b`; version/prebuild candidate commit: `9b5c0e174182e467389364671d5c3a390e8c4a0e`; build trigger commit: `0caa702e071c30e73a3be20bda2c8eb65ae9626f`; latest docs-only main HEAD: `74dd057a15079388501c6faa7350f15fb7f8d772`.
+- Source-only validation: A1-563 [run 52127073934 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127073934); A1-562 [run 52127073919 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127073919). Owner-private prebuild [run 52127073780 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127073780); final owner-private build [run 52127846739 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127846739). A1-497 exact full-diff scope proof PASS.
+- `first_install_authorized=false`, `product_release=false`, delivery mode `UPDATE_EXISTING`. Public Stable остаётся **100.31 / 24025659**. Stable/OTA/Floki/сайт/публичный каталог не менялись.
+- **Runtime caveat:** пакет создан в режиме `PACKAGE_ONLY_NO_EMULATOR_RUNTIME_TEST`; `native_runtime_tested=false`, `audio_tested=false`. HONOR 50 runtime acceptance ещё не получена. GOLDEN audio-core/source integrity gate прошёл, но фактическое воспроизведение на телефоне этой сборкой не проверено.
+- Первая песня: A1-575 разделяет «Проверяем песню…» и «Отправляем…», но не ослабляет exact ID-B proof; при отсутствии подтверждения заявка не отправляется. «Зануда — Нахуй» должна восстановить старый receipt, если его legacy key сохранился; если по-прежнему предлагает песню — не отправлять повторно вслепую, прислать диагностику. Upload проверить отдельно.
+- Установить 100.42 поверх 100.41 без удаления приложения и без очистки данных. После проверки прислать полный diagnostic TXT. Runtime PASS фиксировать только после свежей HONOR 50 диагностики.
+
+---
+
 
 ---
 
