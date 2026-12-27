@@ -47,11 +47,11 @@ public final class NativeSuggestionReceiptScopeTest {
         String publisherOne="1944608";
         String publisherTwo="148827378";
         String songOne=NativeSuggestionReceiptScope.songFingerprint(
-                "Нахуй","Зануда","Альбом один",184000L);
+                "Нахуй","Зануда",184000L);
         String songOneAgain=NativeSuggestionReceiptScope.songFingerprint(
-                "Нахуй","Зануда","Альбом один",184000L);
+                "Нахуй","Зануда",184000L);
         String songTwo=NativeSuggestionReceiptScope.songFingerprint(
-                "Жулики","Не будите спящих","Делай свое дело",201000L);
+                "Жулики","Не будите спящих",201000L);
         expect(songOne!=null&&songOne.equals(songOneAgain),
                 "same song metadata must produce a stable fingerprint");
         expect(songTwo!=null&&!songOne.equals(songTwo),

@@ -760,7 +760,7 @@ final class NativeCelikomWebPanel {
     private String suggestionReceiptStatusFor(
             String publisherId,NativeCurrentSong.Snapshot song,boolean allowLegacyIdOnly) {
         String fingerprint=song==null?null:NativeSuggestionReceiptScope.songFingerprint(
-            song.title,song.artist,song.album,song.durationMs);
+            song.title,song.artist,song.durationMs);
         return NativeSuggestionReceiptScope.read(
             suggestionReceiptPreferences(),
             NativeOwnerSession.suggestionReceiptAccountScope(activity),
@@ -773,7 +773,7 @@ final class NativeCelikomWebPanel {
             NativeCurrentSong.Snapshot song,String publisherId,String status) {
         if(!isAcceptedSuggestionStatus(status))return;
         String fingerprint=song==null?null:NativeSuggestionReceiptScope.songFingerprint(
-            song.title,song.artist,song.album,song.durationMs);
+            song.title,song.artist,song.durationMs);
         String accountScope=NativeOwnerSession.suggestionReceiptAccountScope(activity);
         String sessionScope=catalogueStatusSessionScope();
         boolean stored=NativeSuggestionReceiptScope.remember(
@@ -801,7 +801,7 @@ final class NativeCelikomWebPanel {
     private void clearSuggestionReceipt(
             String publisherId,NativeCurrentSong.Snapshot song,boolean clearLegacyIdOnly) {
         String fingerprint=song==null?null:NativeSuggestionReceiptScope.songFingerprint(
-            song.title,song.artist,song.album,song.durationMs);
+            song.title,song.artist,song.durationMs);
         NativeSuggestionReceiptScope.clear(
             suggestionReceiptPreferences(),
             NativeOwnerSession.suggestionReceiptAccountScope(activity),

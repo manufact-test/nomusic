@@ -35,13 +35,14 @@ final class NativeSuggestionReceiptScope {
                 || "track_already_approved".equals(status);
     }
 
-    static String songFingerprint(String title,String artist,String album,long durationMs) {
+    static String songFingerprint(String title,String artist,long durationMs) {
         if (title == null || title.trim().isEmpty()
                 || artist == null || artist.trim().isEmpty()) return null;
+        // Album is intentionally excluded: the same track can appear in
+        // different albums/compilations and must keep the same receipt.
         String canonical = SONG_FINGERPRINT_PREFIX
                 + canonicalField(title) + "|"
                 + canonicalField(artist) + "|"
-                + canonicalField(album) + "|"
                 + Math.max(0L,durationMs);
         return digestUtf8(canonical);
     }
