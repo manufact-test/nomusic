@@ -3175,6 +3175,45 @@ try
             Test(lateLegacy.IsSuccessStatusCode && bridge.LastSong == "789" &&
                  acceptedHeartbeatNotifications == 3,
                  "W141 legacy messages cannot overwrite sequenced host state");
+        // Actual current-host shape: ordinary playing original is reported as
+        // NATIVE_CONNECTED/UNKNOWN, not NATIVE_ORIGINAL_SOURCE_VERIFIED.
+        var ordinaryOriginal = bridge.GetPlaybackSnapshot();
+        Test(ordinaryOriginal.Status == "NATIVE_CONNECTED" &&
+             ordinaryOriginal.Source == "UNKNOWN" && ordinaryOriginal.PlaybackState == "PLAYING",
+             "W231 original-caption fixture follows the actual native heartbeat path");
+        foreach (var absence in new[] { "none", "requested", "reviewed", "pending" })
+            Test(CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
+                    ordinaryOriginal, ordinaryOriginal.TrackId, absence, true),
+                 "W231 ordinary original retains its existing caption for " + absence);
+        foreach (var other in new[] { "approved", "checking", "error", "" })
+            Test(!CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
+                    ordinaryOriginal, ordinaryOriginal.TrackId, other, true),
+                 "W231 an available or unconfirmed catalog result is not absence");
+        foreach (var state in new[] { "PAUSED", "STOPPED", "UNKNOWN" })
+            Test(!CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
+                    ordinaryOriginal with { PlaybackState = state },
+                    ordinaryOriginal.TrackId, "none", true),
+                 "W231 original caption is not shown while " + state);
+        Test(!CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
+                 ordinaryOriginal, "999", "none", true) &&
+             !CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
+                 ordinaryOriginal, ordinaryOriginal.TrackId, "none", false),
+             "W231 another track or an unconfirmed read cannot supply the caption");
+        foreach (var stale in new[] {
+            ordinaryOriginal with { Enabled = false },
+            ordinaryOriginal with { HeartbeatFresh = false },
+            ordinaryOriginal with { PlayerUnavailable = true },
+            ordinaryOriginal with { TrackId = "" },
+            ordinaryOriginal with { Status = "RESOLVING" },
+            ordinaryOriginal with { Status = "NATIVE_RECOVERING" },
+            ordinaryOriginal with { Status = "NATIVE_MAPPING_ACCEPTED" },
+            ordinaryOriginal with { Status = "NATIVE_SOURCE_FAILED" },
+            ordinaryOriginal with { Source = "ACTIVE_REPLACEMENT", Status = "NATIVE_SOURCE_VERIFIED" }
+        })
+            Test(!CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
+                    stale, stale.TrackId, "none", true),
+                 "W231 stale, recovering, mapped and CELIKOM playback keep their existing status");
+
         using (var unverifiedOriginal = await SendW141Heartbeat(new {
             trackId = "789", status = "NATIVE_CONNECTED",
             title = "Новый трек", source = "ORIGINAL", playbackState = "PLAYING",

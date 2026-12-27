@@ -888,7 +888,9 @@ public sealed partial class MainWindow
             networkRecoveryPending ? "" :
             !_api.IsLoggedIn ? "Войди, чтобы проверить версию" :
             activelyReplacing ? CompactPlaybackPresentation.ActiveVersionMessage :
-            originalPlaying ? "Играет оригинал" :
+            originalPlaying || CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
+                playback, _compactPresenceTrack, _compactPresenceStatus,
+                _compactPresenceReadConfirmed) ? "Играет оригинал" :
             mappingOnly ? CompactPlaybackPresentation.VersionAvailableMessage :
             paused ? "Пауза" :
             stopped ? "" :
