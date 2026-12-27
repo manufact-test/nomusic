@@ -1,3 +1,19 @@
+## ПЕРЕДАЧА / 27.12.2026 / A1-578: 100.44 ГОТОВА, ОЖИДАЕТСЯ HONOR 50 DIAGNOSTIC
+
+- Текущий `main` HEAD: `787d2e25f39ae775c13747fd18beda0835abae44`.
+- A1-577/A1-578 merged via PR #176. APK application source commit: `220af7c610578eae9b0b65e23e2aa6e69614155b`.
+- Между APK source commit и текущим `main` добавлен только test-guard commit `787d2e25...`: изменён один файл `test_a1_563_idb_contribution_status.py`; Android runtime source не менялся.
+- A1-563 source-only regression на текущем HEAD: [52160245796 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52160245796). Android diagnostic Java compile, ID-A/WebPanel/ID-B regression, pure-Java suites и protected-scope checks прошли.
+- Старый run 52160108995 на предыдущем commit упал на устаревшем ожидании versionCode 24025671. Assertion исправлен; authoritative rerun 52160245796 PASS. Owner workflow 52160108882: validation SUCCESS, APK job SKIPPED; replacement APK не создавался.
+- Фактический owner APK build: [52158702279 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52158702279), artifact `17995613039` ([скачать bundle](https://github.com/manufact-test/nomusic/actions/runs/52158702279/artifacts/17995613039)).
+- APK **100.44 / 24025672**, `CELIKOM-A1-497-24025672-UPDATE-CENTER-OWNER-CANDIDATE.apk`, 72,638,502 bytes, SHA-256 `f6c23f76d35673af4e93f176c2c1e85629acfb1f662cdae14ecd3e07dd1bd385`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. ZIP SHA-256 `84554a0563a3f396fb09fafaab2f80230f88c7ec5f98ae9624f9d9ae1b2523ac`.
+- Install strictly `UPDATE_EXISTING` over 100.43; no uninstall/data clear/fresh install. Public Stable remains 100.31 / 24025659. No Stable/OTA/Floki/site/public publication.
+- **Runtime not accepted:** `native_runtime_tested=false`, `audio_tested=false`. New full HONOR 50 diagnostic has not yet been received.
+- Next action: wait for full diagnostic TXT in next chat; analyse all events and screenshots, map each Suggest click to exact song identity, ID-B proof, POST and server response. Until then no code changes, PRs, APK builds, OTA or public releases.
+- Protected scope: ID-A detection/binding/action gates; ID-B resolver/proof latch/Source-Period-Holder binding; GOLDEN audio/ExoPlayer/Media3/Source/Period/DataSource/FileInfo/Decoder/PCM/AudioTrack/queue; backend/API/DB/admin; Upload; Windows; Chrome Extension; website/FlokiNET; OTA/Update Center; signer/certificates/secrets.
+
+---
+
 ## ГОТОВО — 27.12.2026 / A1-578: ПРИВАТНАЯ CELIKOM 100.44 / 24025672 СОБРАНА
 
 - A1-577/A1-578 исправления Suggest объединены в `main` через PR #176. Source/build commit: `220af7c610578eae9b0b65e23e2aa6e69614155b`.

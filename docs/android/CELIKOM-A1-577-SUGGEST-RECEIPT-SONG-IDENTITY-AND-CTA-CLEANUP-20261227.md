@@ -29,6 +29,10 @@ The receipt lookup previously accepted the status resolver's fallback Publisher 
 - ID-A detection/action gates, ID-B resolver/proof latch, GOLDEN audio, Upload, backend and admin panel are not changed.
 - No public release, OTA, Stable update or APK build is included in this package.
 
+## Latest source-only validation
+
+Current-main A1-563 run [52160245796 — SUCCESS](${sourceGate}) passed Android diagnostic Java-source compilation, ID-A/WebPanel/ID-B regressions, pure-Java suites and protected-scope checks. The current-main update after APK creation changed only the A1-563 test guard; it did not change Android runtime code. HONOR 50 runtime acceptance remains pending.
+
 ## Validation and private APK
 
 The A1-577 source changes were merged with A1-578 into `main` via PR #176 and included in the private owner-signed CELIKOM 100.44 / 24025672 package. Owner-private build [52158702279 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52158702279); artifact ID `17995613039`.
