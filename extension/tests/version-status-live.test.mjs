@@ -66,7 +66,7 @@ test('fresh same-song display preview never authorizes upload and expires after 
  put('version',{trackId:'48591846',status:'approved',displayCheckedAt:now-300001});initVersionStatus(()=>new Promise(()=>{}));assert.equal(node.textContent,'Версия песни CELIKOM');
 });
 
-test('submitted proposal immediately updates badge and fences an older absence response',async()=>{
+test('submitted proposal keeps audio-only badge and fences an older absence response',async()=>{
  const previousDocument=globalThis.document,previousStorage=globalThis.localStorage;
  const mem=new Map(),node={textContent:'',hidden:false};
  globalThis.document={querySelector:()=>node,addEventListener:()=>{}};
@@ -75,12 +75,12 @@ test('submitted proposal immediately updates badge and fences an older absence r
   let finish;const refresh=initVersionStatus(()=>new Promise(r=>finish=r)),id='944530600';
   const old=refresh({track:{id},phase:'READY'});
   refresh.accept(id,{status:'none',request_status:'pending'});
-  assert.match(node.textContent,/Песня предложена/);
+  assert.match(node.textContent,/ещё не загружена/);
   finish({ok:true,status:'none'});await old;
-  assert.match(node.textContent,/Песня предложена/,'old read cannot undo a successful proposal');
+  assert.match(node.textContent,/ещё не загружена/,'proposal does not replace the ordinary audio badge');
   assert.equal((await refresh.details(id)).can_suggest,false);
   assert.equal(await refresh.lookup(id),'none','a proposed song still permits uploading audio');
-  refresh.accept('944530601',{status:'pending'});assert.match(node.textContent,/Песня предложена/);
+  refresh.accept('944530601',{status:'pending'});assert.match(node.textContent,/ещё не загружена/);
   const preview=JSON.parse(mem.get('celikom-popup-display-v1:version'));
   assert.equal(preview.data.request_status,'pending');
  }finally{globalThis.document=previousDocument;globalThis.localStorage=previousStorage;}

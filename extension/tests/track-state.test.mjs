@@ -7,7 +7,7 @@ for(const status of ['none','pending','approved'])for(const request_status of ['
   assert.equal(value.can_upload,status==='none');
   assert.equal(value.can_suggest,status==='none'&&['none','rejected'].includes(request_status));
   assert.equal(value.state,status==='none'?(request_status==='pending'?'requested':request_status==='rejected'?'none':request_status):status);
-  assert.ok(trackStateLabel(value));
+  assert.equal(trackStateLabel(value),{none:'Версия песни CELIKOM ещё не загружена',pending:'Версия песни CELIKOM на проверке',approved:'Версия песни CELIKOM доступна для подмены'}[status]);
   assert.deepEqual(trackState(value),value);
  });
 }

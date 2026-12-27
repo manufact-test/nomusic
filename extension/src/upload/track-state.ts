@@ -14,7 +14,6 @@ export function trackState(value) {
 }
 export function trackStateLabel(value){
   const s=trackState(value);
-  return {none:'Версия песни CELIKOM ещё не загружена',requested:'Песня предложена · ожидает загрузки версии',
-    pending:'Версия песни CELIKOM на проверке',approved:'Версия песни CELIKOM доступна для подмены',
-    reviewed:'Предложение рассмотрено · версия ещё не загружена'}[s.state];
+  return {none:'Версия песни CELIKOM ещё не загружена',
+    pending:'Версия песни CELIKOM на проверке',approved:'Версия песни CELIKOM доступна для подмены'}[s.status];
 }

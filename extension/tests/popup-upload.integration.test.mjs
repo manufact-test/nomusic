@@ -763,7 +763,7 @@ test('proposal survives closing and reopening, permits audio upload and then bec
  find('[data-suggest-panel]').hidden=true;await find("[data-action='suggest']").fire('click');
  const before=suggestionPosts.length;await find('[data-suggest-submit]').fire('click');
  assert.equal(suggestionPosts.length,before+1);assert.equal(find('[data-suggest-submit]').hidden,true);
- assert.match(find('[data-version-status]').textContent,/Песня предложена/);
+ assert.match(find('[data-version-status]').textContent,/ещё не загружена/);
  await find("[data-action='suggest']").fire('click');await find("[data-action='suggest']").fire('click');
  assert.equal(find('[data-suggest-submit]').hidden,true);assert.match(find('[data-suggest-result-title]').textContent,/уже предложена/);
  await find('[data-suggest-submit]').fire('click');assert.equal(suggestionPosts.length,before+1,'hidden button cannot repeat POST');
@@ -783,7 +783,8 @@ test('reviewed proposals remain closed while own audio upload remains available'
   find('[data-suggest-panel]').hidden=true;const before=suggestionPosts.length;
   await find("[data-action='suggest']").fire('click');
   assert.equal(find('[data-suggest-submit]').hidden,true);assert.equal(suggestionPosts.length,before);
-  assert.match(find('[data-version-status]').textContent,request_status==='reviewed'?/рассмотрено/:/отклонено/);
+  assert.match(find('[data-version-status]').textContent,/ещё не загружена/);
+  assert.match(find('[data-suggest-result-title]').textContent,/рассмотрено/);
   find('[data-upload-panel]').hidden=true;await find("[data-action='add']").fire('click');assert.equal(form().hidden,false);
  }
 });
@@ -796,6 +797,6 @@ test('rejection clears all contribution UI and permits a fresh proposal followed
  assert.equal(find('[data-suggest-submit]').disabled,false);
  assert.match(find('[data-version-status]').textContent,/ещё не загружена/);assert.doesNotMatch(find('[data-version-status]').textContent,/отклонено/);
  const before=suggestionPosts.length;await find('[data-suggest-submit]').fire('click');
- assert.equal(suggestionPosts.length,before+1);assert.match(find('[data-version-status]').textContent,/Песня предложена/);
+ assert.equal(suggestionPosts.length,before+1);assert.match(find('[data-version-status]').textContent,/ещё не загружена/);
  find('[data-upload-panel]').hidden=true;await find("[data-action='add']").fire('click');assert.equal(form().hidden,false);
 });
