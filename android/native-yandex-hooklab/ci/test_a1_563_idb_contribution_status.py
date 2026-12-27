@@ -301,7 +301,7 @@ def main():
     )
     assert 'suggestionSubmittedIdentity===suggestionIdentity()' in suggest_render
     assert 'suggestionSubmittedIdentity=requestIdentity' in current_js
-    assert 'submit.textContent=suggestionSubmitting?"Отправляем…":"Отправить предложение"' in suggest_render
+    assert 'submit.textContent=suggestionSubmitting?(suggestionStage==="post"?"Отправляем…":"Проверяем песню…"):"Отправить предложение"' in suggest_render
     assert 'Проверяем публичный ID песни' not in suggest_render
     assert 'suggestionSubmitting&&!duplicate' not in current_js
     assert 'stage==="idb_wait"' in current_js
@@ -328,6 +328,9 @@ def main():
     ).splitlines()
     allowed = {
         WEB, EXIT, IDENTITY, PRESENCE, BACKGROUND, SUBMISSION_WAIT, NOTIFICATION,
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java",
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSuggestionReceiptScopeTest.java",
         "android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs",
         "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java",
         "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java",

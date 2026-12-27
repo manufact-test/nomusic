@@ -33,6 +33,9 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSuggestionReceiptScopeTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java'
@@ -259,7 +262,8 @@ jobs:
             "$test_src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java" \
-            "$test_src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java"
+            "$test_src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeSuggestionReceiptScopeTest.java"
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
@@ -270,6 +274,7 @@ jobs:
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBCurrentSongIdentityTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBSubmissionWaitTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeTrackContributionPresenceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSuggestionReceiptScopeTest
 
       - name: Remove ephemeral private target source files
         if: always()

@@ -176,14 +176,15 @@ const buildRenderer = new Function([
   "let signed = true, enabled = false, uploading = false, chosen = false, checkingFile = false;",
   "let acceptedUploadIdentity=\"\", uploadingIdentity=\"\";",
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
-  "let suggestionSubmitting = false, suggestionFailure = \"\";",
+  "let suggestionSubmitting = false, suggestionStage = \"\", suggestionFailure = \"\";",
   "let suggestionRequestIdentity = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   modeRendererSource,
   rendererSource,
   "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
-  "setSuggestionSubmitting(value) { suggestionSubmitting=value; if(value) suggestionRequestIdentity=suggestionIdentity(); },",
+  "setSuggestionSubmitting(value) { suggestionSubmitting=value; suggestionStage=value?\"idb_wait\":\"\"; if(value) suggestionRequestIdentity=suggestionIdentity(); },",
+  "setSuggestionStage(stage) { suggestionStage=stage; },
   "setSuggestionSubmitted(status) { suggestionSubmittedIdentity=suggestionIdentity(); suggestionResultStatus=status; },",
   "get state() { return currentSongState; } };"
 ].join("\n"));
@@ -250,8 +251,12 @@ assert.equal(suggestionWaitUi.q("[data-suggest-note]").hidden,true,
 assert.equal(suggestionWaitUi.q("[data-suggest-note]").textContent,"");
 assert.equal(suggestionWaitUi.q("[data-suggest-submit]").disabled,true,
   "repeat Suggest taps remain blocked during submission");
+assert.equal(suggestionWaitUi.q("[data-suggest-submit]").textContent,"Проверяем песню…",
+  "the button must not claim POST has started while exact ID-B proof is resolving");
+suggestionWaitUi.setSuggestionStage("post");
+suggestionWaitUi.renderCurrentSong(payload({stateSequence:2}));
 assert.equal(suggestionWaitUi.q("[data-suggest-submit]").textContent,"Отправляем…",
-  "submission feedback stays on the action button, not in an extra status box");
+  "POST feedback starts only after exact ID-B proof is ready");
 assert.equal(suggestionWaitUi.q("[data-suggest-submit]").attributes["aria-busy"],"true");
 suggestionWaitUi.setSuggestionSubmitting(false);
 suggestionWaitUi.renderCurrentSong(payload({stateSequence:3}));
@@ -331,6 +336,14 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
  // account-scoped hash key plus an allowlisted server response status.
  assert.match(javaSource,/rememberSuggestionReceipt\(suggestionPublisherId,status\)/);
  assert.match(javaSource,/suggestionReceiptStatusFor\(publisherTrackId\)/);
+ assert.match(javaSource,/NativeOwnerSession\.suggestionReceiptAccountScope\(activity\)/,
+   "receipt identity must use stable authenticated account scope, not encrypted token bytes");
+ assert.match(javaSource,/NativeOwnerSession\.suggestionReceiptLegacyScopes\(activity\)/,
+   "legacy receipt keys must be migrated across token refreshes");
+ assert.match(javaSource,/NativeOwnerSession\.rememberSuggestionReceiptAccount\(activity,data\)/);
+ assert.match(javaSource,/NativeOwnerSession\.clearSuggestionReceiptAccountScope\(activity\)/);
+ assert.match(javaSource,/send\("suggest-stage"/);
+ assert.match(script,/if\(event==="suggest-stage"\)/);
  assert.match(javaSource,/"suggestionReceiptStatus",suggestionReceiptStatus/);
  assert.match(javaSource,/clearSuggestionReceipt\(publisherTrackId\)/);
  assert.match(javaSource,/getSharedPreferences\(SUGGESTION_RECEIPTS_PREFS,0\)/);
