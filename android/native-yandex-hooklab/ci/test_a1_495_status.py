@@ -432,15 +432,21 @@ class A1495(unittest.TestCase):
             "NativeSourceBatchTrace","StageBAudioEvidence",
             "A1513IdBReadOnlyWitness","NativeExoFactoryProductWitness",
             "A1530IdBSessionAudit","NativeCelikomBackgroundPresence",
-            "NativeIdBCurrentSongIdentity","NativeTrackContributionPresence")}
+            "NativeIdBCurrentSongIdentity","NativeIdBSubmissionWait",
+            "NativeTrackContributionPresence")}
         self.assertEqual(java,expected)
-        # A1-563/A1-566 exact identity/status sources were independently tested
-        # on commit 44a77f; pin entire files, not a broad wildcard exception.
-        for name in ("NativeCelikomBackgroundPresence",
-                     "NativeIdBCurrentSongIdentity","NativeTrackContributionPresence"):
+        # A1-563/A1-566 exact ID-B identity core remains pinned at its approved source.
+        # A1-569 submission integration and its bounded wait are pinned separately.
+        self.assertEqual(source(J+"NativeCelikomBackgroundPresence.java"),
+                         old(J+"NativeCelikomBackgroundPresence.java",
+                             "70e042c18dcef86d198ffd53e748c01e2a2bfc0c"))
+        for name in ("NativeIdBCurrentSongIdentity","NativeTrackContributionPresence"):
             self.assertEqual(source(J+name+".java"),
                              old(J+name+".java",
                                  "44a77f29b49dcd7e38be99b012387c664cf96844"))
+        self.assertEqual(source(J+"NativeIdBSubmissionWait.java"),
+                         old(J+"NativeIdBSubmissionWait.java",
+                             "70e042c18dcef86d198ffd53e748c01e2a2bfc0c"))
         # These three are restored byte-for-byte to the owner-accepted 100.2 behavior.
         for name in ("NativeCurrentSong","NativeWindowSongPresence",
                      "NativeOwnerControlPlane"):
