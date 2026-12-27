@@ -73,10 +73,10 @@ ALLOWED={
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
 def main():
-    # A1-579: exact ID-B proof remains protected; private UPDATE_EXISTING 100.45 / versionCode 24025673 refreshes authoritative server proposal state on Suggest form open.
+    # A1-579: exact ID-B proof remains protected; private UPDATE_EXISTING 100.46 / versionCode 24025674 refreshes authoritative server proposal state on Suggest form open.
     if os.getenv("CELIKOM_A1_EXPECTED_BRANCH",os.getenv("GITHUB_REF_NAME",""))!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
-    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025673":
+    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025674":
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
     if os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED","")!="1":
         raise SystemExit("A1_496_INSTALL_PERMISSION_DISABLED")
@@ -120,7 +120,7 @@ def main():
     # explicit resolution/GET/response/WebView trace plus empty-success normalization.
     # The ID-B proof resolver and one-shot submission wait remain pinned to A1-571.
     approved_status_blobs={
-        "NativeCelikomBackgroundPresence.java":"9fcfb3df31ee20e5b94b1f8b40164a9d6f5f0f7c",
+        "NativeCelikomBackgroundPresence.java":"711566cda30165062752376eb73d90ebe5107482",
         "NativeTrackContributionPresence.java":"c47adf66ff9dac73819691a032abbee0cc2d5c89",
     }
     for name,blob in approved_status_blobs.items():
@@ -165,15 +165,15 @@ def main():
     assert '(A1_502_MAIN_BRANCH, 24025668),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025670),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025671),' in builder
-    assert '(A1_502_MAIN_BRANCH, 24025672),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025673),' in builder
+    assert '(A1_502_MAIN_BRANCH, 24025674),' in builder
     version_guard = next((line for line in builder.splitlines() if 'int(VERSION) in (' in line), '')
     assert '24025666' in version_guard
     assert '24025668' in version_guard
     assert '24025670' in version_guard
     assert '24025671' in version_guard
-    assert '24025672' in version_guard
     assert '24025673' in version_guard
+    assert '24025674' in version_guard
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()
     assert "implementation(files(apksignerJar))" in app_gradle
@@ -192,7 +192,7 @@ def main():
         proof={"schema":1,"status":"PASS","source":git("rev-parse","HEAD"),
                "owner_accepted_source":BASE,
                "accepted_source_versionCode":24025620,
-               "candidate_versionCode":24025673,
+               "candidate_versionCode":24025674,
                "changed_android_paths":sorted(touched),
                "audit_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
         (folder/"A1-497-EXACT-SCOPE-PROOF.json").write_text(

@@ -180,7 +180,7 @@ public final class NativeTrackContributionPresenceTest {
         h.presence.observe("1944608",3L,1L,"account-A",true);
         h.presence.refresh(h.now.get());
         h.requests.get(0).reply.done(
-            state("none","pending","pending",false,false),"");
+            state("none","pending","requested",false,false),"");
         NativeTrackContributionPresence.View view=
             h.presence.viewFor(3L,1L,"account-A");
         equal(true,view.available,
@@ -229,7 +229,7 @@ public final class NativeTrackContributionPresenceTest {
             "opening Suggest with a still-current exact proof starts GET");
         equal("1944608",h.requests.get(0).id,"GET uses the exact ID-B, not ID-A");
         h.requests.get(0).reply.done(
-            state("none","pending","pending",false,false),"");
+            state("none","pending","requested",false,false),"");
         NativeTrackContributionPresence.View view=
             h.presence.viewFor(song.revision,song.ownerEpoch,"account-A");
         equal(true,view.available,"pending response is accepted");

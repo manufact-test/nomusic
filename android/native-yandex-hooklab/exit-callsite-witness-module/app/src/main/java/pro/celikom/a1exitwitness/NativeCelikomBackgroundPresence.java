@@ -151,7 +151,7 @@ final class NativeCelikomBackgroundPresence {
                                         "ACCEPTED","SAME_SONG_OWNER_ACCOUNT_AND_IDB");
                                     reply.done(jsonMap(data),error);
                                     NativeTrackContributionPresence.View stored=
-                                        contributionPresence.viewFor(revision,ownerEpoch,scope);
+                                        storedContributionView(revision,ownerEpoch,scope);
                                     traceContributionStatus(trace,"IDB_PRESENCE_STORE",
                                         stored.available?"APPLIED":"NOT_AVAILABLE",
                                         stored.available
@@ -478,6 +478,11 @@ final class NativeCelikomBackgroundPresence {
                 &&latest.ownerEpoch==control.ownerEpoch()
                 &&latest.signedIn&&control.hasSession()
                 &&Objects.equals(scope,latestScope);
+    }
+
+    private NativeTrackContributionPresence.View storedContributionView(
+            long revision,long ownerEpoch,String scope) {
+        return contributionPresence.viewFor(revision,ownerEpoch,scope);
     }
 
     NativeTrackContributionPresence.View contributionViewFor(
