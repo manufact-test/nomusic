@@ -903,9 +903,9 @@ assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
 assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
 
 
-// A1-576: an exact current ID-B pending request is shown on the primary
-// Suggest button and suppresses duplicate submission inside the open panel.
-// It cannot change the main CTA or the independent Upload action gate.
+// A1-577: an exact current ID-B pending request is shown inside the Suggest
+// form and suppresses duplicate submission. It adds no badge to the main CTA
+// and cannot change the independent Upload action gate.
 const requestUi = buildRenderer();
 requestUi.q("[data-suggest-panel]").hidden=false;
 requestUi.q("[data-upload-panel]").hidden=true;
@@ -923,9 +923,6 @@ assert.equal(requestUi.q("[data-suggest-result-title]").textContent,
 assert.equal(requestUi.q("[data-suggest-submit]").hidden,true,
   "a verified pending ID-B request must prevent a duplicate submission");
 assert.equal(requestUi.q("[data-suggest-submit]").disabled,true);
-assert.equal(requestUi.q("[data-contribution-suggest-button]").textContent,
-  "Уже предложена");
-assert.equal(requestUi.q("[data-contribution-suggest-button]").hidden,false);
 assert.equal(requestUi.q("[data-contribution-suggest]").textContent,
   "Песня уже предложена");
 
