@@ -9,6 +9,7 @@
 # ID-A action gates, ID-B issuer checks, GOLDEN audio and existing FileInfo behavior remain protected.
 # CELIKOM 100.45 / 24025673 is built from current main for private UPDATE_EXISTING testing over installed 100.44; public Stable remains 100.31 / 24025659.
 # Owner explicitly authorized this A1-576 private UPDATE_EXISTING build on 2026-12-27; no Stable/OTA/Floki/publication.
+# A1-579 owner authorization: one private UPDATE_EXISTING APK only; no Stable, OTA, Floki, first-install or public release.
 name: CELIKOM A1-579 100.45 private existing-server Suggest request display (UPDATE_EXISTING)
 env:
   CELIKOM_A1_SOURCE_VERSION_CODE: '24025673'
