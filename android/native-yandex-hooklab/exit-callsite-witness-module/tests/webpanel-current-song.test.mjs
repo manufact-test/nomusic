@@ -194,7 +194,7 @@ assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,true,
   "a result from the previous song must not leak into a new song identity");
 assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
 
-assert.match(script,/if\(suggestionSubmitting\)return;/,
+assert.match(script,/if\(suggestionSubmitting\|\|suggestionSubmittedIdentity===suggestionIdentity\(\)\)return;/,
   "repeated Suggest clicks must be ignored while the first request is active");
 assert.match(script,/stage==="idb_wait"\?"Проверяем публичный ID песни…"/,
   "Upload must expose the same exact-ID-B waiting state");
