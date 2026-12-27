@@ -1,6 +1,6 @@
 # АКТУАЛЬНО — 27.12.2026 / A1-576: CELIKOM 100.43 СОБРАНА; HONOR 50 RUNTIME PENDING
 
-**Сначала прочитать:** [A1-575 Suggest receipt account scope + POST stage](CELIKOM-A1-575-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md), затем [A1-574 Suggest POST / per-song gate](CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md), [A1-573 receipt persistence](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), [стандарт релизов](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md) и [APK ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md). Единственная рабочая ветка — `main`.
+**Сначала прочитать:** [A1-576 private 100.43 receipt persistence + ID-B pending UI](CELIKOM-A1-576-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md), затем [A1-575 previous receipt/POST handoff](CELIKOM-A1-575-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md), [A1-574 Suggest POST / per-song gate](CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md), [A1-573 receipt persistence](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), [стандарт релизов](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md) и [APK ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md). Единственная рабочая ветка — `main`.
 
 - APK source commit: `3d96a55f7e0e7a21976a2c6327111eb1c0fcf4d8`; последующие main commits — test/docs only.
 - **Private APK READY:** CELIKOM **100.43 / Android versionCode 24025671**, file `CELIKOM-A1-497-24025671-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72,634,406 bytes**, SHA-256 `14a4812dbad6d6dd5b3cae157b30ae160240f7fca9e11dc9cf1c5af961ff127d`. Owner signer v3 verified; SHA-256 fingerprint `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Android upstream versionName: `2025.10.4 #120.1gpr`.
@@ -11,6 +11,10 @@
 - **Not runtime accepted:** provenance says `native_runtime_tested=false`, `audio_tested=false`; no HONOR 50 playback test. Device acceptance remains pending.
 - Install 100.43 over 100.42 without uninstalling or clearing app data. Test receipt persistence across switching/album/My Wave/WebPanel reopen/screen lock, exact ID-B pending duplicate suppression, account isolation and Upload. Test first-song ID-B proof/POST separately. Send full HONOR 50 diagnostic TXT.
 - **Strict protected boundaries:** do not change ID-A detection/binding/action gates; ID-B resolver/proof latch/source-period-holder binding; GOLDEN audio core/ExoPlayer/Media3/Source/Period/DataSource/FileInfo/Decoder/PCM/AudioTrack; backend/API/DB/admin; Upload; Windows; Chrome Extension; website/Floki; OTA/Update Center; signer/secrets/keys.
+
+- Source-only validation [run 52135468763 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52135468763): `A1_576_IDB_PENDING_BADGE_AND_DUPLICATE_SUBMIT_GUARD_PASS`, `NATIVE_SUGGESTION_RECEIPT_SCOPE_PASS`, `A1_563_EXACT_IDB_BINDING_AND_UNCHANGED_IDA_GATES_PASS`.
+- Latest main validation [run 52136328937 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52136328937) ran `validate-private-target-generators`; `build-and-deliver` was SKIPPED because only docs changed. It did **not** create a new APK. The valid 100.43 APK remains the artifact from run 52134560467.
+- **Next action:** wait for the owner's full HONOR 50 diagnostic TXT and analyse it before changing code. Do not start a new build, alter source, or ask the owner to repeat known tests before reading the diagnostic.
 
 
 ---
