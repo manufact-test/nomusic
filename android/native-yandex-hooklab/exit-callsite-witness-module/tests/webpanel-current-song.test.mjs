@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { Script } from "node:vm";
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -47,14 +49,77 @@ assert.match(script,/suggestionActiveRequestId=String\(\+\+suggestionRequestSeri
   "every Suggest tap receives its own request correlation ID");
 assert.match(script,/String\(data\.request_id\|\|""\)!==suggestionActiveRequestId/,
   "late responses from another song cannot settle the active request");
-assert.match(javaSource,/private final NativeSuggestionRequestGate suggestionRequests/,
+assert.match(javaSource,/private final SuggestionRequestGate suggestionRequests/,
   "native Suggest requests are scoped to a song identity");
+assert.match(javaSource,/static final class SuggestionRequestGate/,
+  "song-scoped request gate stays inside the authorized WebPanel source");
 assert.doesNotMatch(javaSource,/if\(!control\.hasSession\(\)\|\|suggestionBusy\)return;/,
   "native Suggest must never silently drop a click while another song is resolving");
-assert.match(ownerSource,/NativeTrackRequestResponse\.resolve\(/,
+assert.match(ownerSource,/TrackRequestResponse\.resolve\(/,
   "native Suggest outcome must be parsed from the server response body");
+assert.match(ownerSource,/static final class TrackRequestResponse/,
+  "server response parser stays inside the authorized owner source");
 assert.match(ownerSource,/connection\.getErrorStream\(\)/,
   "409 duplicate/approval responses must be read");
+function extractNestedClass(source, marker) {
+  const start = source.indexOf(marker);
+  assert.ok(start >= 0, "missing nested Java contract: " + marker);
+  const open = source.indexOf("{", start);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    else if (source[i] === "}") {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error("unbalanced nested Java contract: " + marker);
+}
+const responseClass = extractNestedClass(ownerSource, "static final class TrackRequestResponse {");
+const gateClass = extractNestedClass(javaSource, "static final class SuggestionRequestGate {");
+const contractHarness = `package pro.celikom.a1exitwitness;
+final class NativeSuggestContractHarness {
+${responseClass}
+${gateClass}
+  public static void main(String[] args) {
+    equal("track_request_submitted", TrackRequestResponse.resolve(202,false,"pending",91L,"none","pending",""), "new record");
+    equal("track_pending", TrackRequestResponse.resolve(202,true,"pending",91L,"none","pending",""), "duplicate pending");
+    equal("track_reviewed", TrackRequestResponse.resolve(202,true,"reviewed",91L,"none","reviewed",""), "reviewed duplicate");
+    equal("track_already_approved", TrackRequestResponse.resolve(202,true,"pending",91L,"approved","none",""), "approved audio");
+    equal("track_version_pending", TrackRequestResponse.resolve(409,false,"",0L,"","","track_pending"), "pending audio conflict");
+    equal("track_already_approved", TrackRequestResponse.resolve(409,false,"",0L,"","","track_already_approved"), "approved conflict");
+    equal("login_required", TrackRequestResponse.resolve(401,false,"",0L,"","",""), "401");
+    equal("rate_limited", TrackRequestResponse.resolve(429,false,"",0L,"","",""), "429");
+    equal("track_request_failed", TrackRequestResponse.resolve(202,false,"pending",0L,"none","pending",""), "missing request ID");
+    equal("track_request_failed", TrackRequestResponse.resolve(202,false,"pending",91L,"none","none",""), "inconsistent state");
+    equal("track_request_failed", TrackRequestResponse.resolve(500,false,"pending",91L,"none","pending",""), "server failure");
+    SuggestionRequestGate gate = new SuggestionRequestGate();
+    SuggestionRequestGate.Ticket first = gate.begin("account|song-A|revision-1");
+    if (first == null || !gate.isCurrent(first)) throw new AssertionError("first request starts");
+    if (gate.begin("account|song-A|revision-1") != null) throw new AssertionError("same-song double submit blocked");
+    SuggestionRequestGate.Ticket second = gate.begin("account|song-B|revision-2");
+    if (second == null || !gate.isCurrent(second) || gate.isCurrent(first)) throw new AssertionError("new song supersedes old request");
+    gate.finish(first);
+    if (!gate.isCurrent(second)) throw new AssertionError("late old callback cannot clear new request");
+    gate.finish(second);
+    if (gate.isCurrent(second)) throw new AssertionError("finished ticket inactive");
+    if (gate.begin("account|song-B|revision-2") == null) throw new AssertionError("retry allowed after finish");
+    System.out.println("NATIVE_SUGGEST_CONTRACTS_PASS");
+  }
+  private static void equal(String expected, String actual, String label) {
+    if (!expected.equals(actual)) throw new AssertionError(label + " expected=" + expected + " actual=" + actual);
+  }
+}`;
+const contractDir = mkdtempSync(join(tmpdir(), "celikom-suggest-contract-"));
+try {
+  const contractFile = join(contractDir, "NativeSuggestContractHarness.java");
+  writeFileSync(contractFile, contractHarness);
+  execFileSync("javac", ["--release", "17", "-d", contractDir, contractFile], { stdio: "pipe" });
+  const contractOutput = execFileSync("java", ["-cp", contractDir, "pro.celikom.a1exitwitness.NativeSuggestContractHarness"], { encoding: "utf8" });
+  assert.match(contractOutput, /NATIVE_SUGGEST_CONTRACTS_PASS/);
+} finally {
+  rmSync(contractDir, { recursive: true, force: true });
+}
 assert.equal(script.includes("suggestionRequestState"),false,
   "the old separate suggest-presence result must not control action availability");
 const suggestionCheckStart=script.indexOf("function checkSuggestionRequest(){");

@@ -5,11 +5,6 @@ on:
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
-      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
-      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackRequestResponse.java'
-      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionRequestGate.java'
-      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackRequestResponseTest.java'
-      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSuggestionRequestGateTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
@@ -52,17 +47,11 @@ jobs:
             "$J/NativeYandexTrackLink.java" \
             "$J/NativeCurrentSong.java" \
             "$J/NativeWindowSongPresence.java" \
-            "$J/NativeTrackRequestResponse.java" \
-            "$J/NativeSuggestionRequestGate.java" \
             "$T/NativeYandexTrackLinkTest.java" \
             "$T/NativeCurrentSongTest.java" \
-            "$T/NativeWindowSongPresenceTest.java" \
-            "$T/NativeTrackRequestResponseTest.java" \
-            "$T/NativeSuggestionRequestGateTest.java"
+            "$T/NativeWindowSongPresenceTest.java"
           java -cp "$OUT" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
           java -cp "$OUT" pro.celikom.a1exitwitness.NativeCurrentSongTest
           java -cp "$OUT" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
-          java -cp "$OUT" pro.celikom.a1exitwitness.NativeTrackRequestResponseTest
-          java -cp "$OUT" pro.celikom.a1exitwitness.NativeSuggestionRequestGateTest
       - name: Parse embedded panel JavaScript and exercise real Suggest/Upload UI
         run: node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
