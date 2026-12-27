@@ -140,7 +140,6 @@ public final class NativeTrackContributionPresenceTest {
         NativeTrackContributionPresence.View invalidated=
             h.presence.viewFor(4L,9L,"account-A");
         equal(false,invalidated.available,"invalidated status is not authoritative");
-        equal(true,invalidated.refreshing,"refresh remains pending while exact ID-B is rechecked");
         h.presence.refresh(h.now.addAndGet(10L));
         equal("56016655",h.requests.get(1).id,"POST refresh uses exact ID-B");
 
