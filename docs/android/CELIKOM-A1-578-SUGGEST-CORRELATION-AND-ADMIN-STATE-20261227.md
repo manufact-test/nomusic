@@ -2,7 +2,7 @@
 
 **Date:** 27 December 2026  
 **Repository:** `manufact-test/nomusic`  
-**Merged to:** `main` via [PR #176](https://github.com/manufact-test/nomusic/pull/176); APK application-source commit `220af7c610578eae9b0b65e23e2aa6e69614155b`; current main HEAD `787d2e25f39ae775c13747fd18beda0835abae44` (test-only A1-563 guard update; no runtime source changes).  
+**Merged to:** `main` via [PR #176](https://github.com/manufact-test/nomusic/pull/176); APK application-source commit `220af7c610578eae9b0b65e23e2aa6e69614155b`. The only later code/test commit is `787d2e25f39ae775c13747fd18beda0835abae44` (A1-563 test guard only); subsequent main updates are documentation-only. No runtime source changed after the APK source commit.  
 **Release status:** private owner-signed APK 100.44 / 24025672 built; no Stable, OTA or public publication; HONOR 50 runtime pending.
 
 ## Scope
@@ -50,7 +50,8 @@ No backend/API contract changes are part of this task.
 
 ## Latest source-only validation after APK build
 
-- Current-main A1-563 run [52160245796 — SUCCESS](${sourceGate}) on `787d2e25f39ae775c13747fd18beda0835abae44`.
+- A1-563 run [52160245796 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52160245796) passed on the test-only commit; latest repeat [52161106976 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52161106976) also passed after the documentation update.
+- Owner workflow [52161107006 — validation SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52161107006); `build-and-deliver` SKIPPED, so no replacement APK was created.
 - It passed Android diagnostic Java-source compilation, ID-A/WebPanel/ID-B contribution regressions, pure-Java regression suites and protected ID-A/status/admin/audio boundary checks.
 - Previous run 52160108995 on parent commit `a2ecf181...` failed only because its test still expected old versionCode `24025671`. The test expectation was updated in test-only commit `787d2e25...`; the authoritative rerun above is PASS.
 - Owner workflow [52160108882](https://github.com/manufact-test/nomusic/actions/runs/52160108882) passed validation but skipped `build-and-deliver`; it produced no replacement APK. The valid APK remains the one from build 52158702279 below.

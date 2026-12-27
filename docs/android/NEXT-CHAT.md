@@ -7,11 +7,10 @@
 
 - Репозиторий: `manufact-test/nomusic`.
 - Единственная рабочая ветка: `main`.
-- Текущий `main` HEAD: `787d2e25f39ae775c13747fd18beda0835abae44`.
 - A1-577 и A1-578 объединены в `main` через [PR #176](https://github.com/manufact-test/nomusic/pull/176).
 - **APK CELIKOM 100.44 / versionCode 24025672 уже собран и проверен.** Это приватный owner-signed пакет для обновления существующей установки, а не публичный релиз.
-- Исходный commit приложения внутри APK: `220af7c610578eae9b0b65e23e2aa6e69614155b`.
-- Последний commit `main` `787d2e25...` меняет только тестовый файл `android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py` (4 строки добавлены/4 удалены). В Android runtime-код, WebPanel, ID-A/ID-B и аудиоядро этот commit изменений не вносит. Поэтому уже собранный APK остаётся актуальным; повторная сборка не нужна.
+- APK application-source commit: `220af7c610578eae9b0b65e23e2aa6e69614155b`.
+- Единственный последующий code/test commit: `787d2e25f39ae775c13747fd18beda0835abae44`; он меняет только `android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py` (4 additions / 4 deletions). Последующие main commits — только документационные. Android runtime source, WebPanel, ID-A/ID-B и GOLDEN audio после APK source commit не менялись; повторная сборка не нужна.
 
 ### 2. APK, который уже выдан владельцу
 
@@ -33,9 +32,11 @@
 ### 3. Проверки CI — не путать с runtime
 
 - Owner APK build [52158702279 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52158702279): prebuild и build-and-deliver прошли; APK и подпись проверены.
-- Последний source-only A1-563 run [52160245796 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52160245796) на текущем `main` HEAD `787d2e25...`: Android diagnostic Java source compile, ID-A/WebPanel/ID-B regressions, pure-Java suites и protected-scope checks прошли.
+- A1-563 source-only run [52160245796 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52160245796) прошёл на test-only commit `787d2e25...`.
+- Последний повторный A1-563 run [52161106976 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52161106976) прошёл после обновления документации: Android diagnostic Java source compile, ID-A/WebPanel/ID-B regressions, pure-Java suites и protected-scope checks — PASS.
+- Owner workflow [52161107006 — validation SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52161107006): `build-and-deliver` SKIPPED, новый APK не создавался.
 - Предыдущий run 52160108995 на старом commit `a2ecf181...` завершился FAIL только из-за устаревшего assertion, который всё ещё ожидал versionCode 24025671. Ожидание исправлено в test-only commit `787d2e25...`; актуальный повторный run 52160245796 — PASS. Старый FAIL не является текущим состоянием.
-- Owner workflow [52160108882](https://github.com/manufact-test/nomusic/actions/runs/52160108882): validation SUCCESS, build-and-deliver SKIPPED, потому что не было нового допустимого diff приложения. Этот run **не создал новый APK**.
+- Более ранний owner workflow [52160108882](https://github.com/manufact-test/nomusic/actions/runs/52160108882) также завершился validation SUCCESS / build-and-deliver SKIPPED; replacement APK не создавался.
 - CI PASS подтверждает сборку/исходные проверки, но не поведение на телефоне.
 
 ### 4. Что сейчас НЕ подтверждено

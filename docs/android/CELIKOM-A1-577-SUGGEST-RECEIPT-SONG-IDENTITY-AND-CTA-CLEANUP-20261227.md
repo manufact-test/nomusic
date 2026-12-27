@@ -31,7 +31,7 @@ The receipt lookup previously accepted the status resolver's fallback Publisher 
 
 ## Latest source-only validation
 
-Current-main A1-563 run [52160245796 — SUCCESS](${sourceGate}) passed Android diagnostic Java-source compilation, ID-A/WebPanel/ID-B regressions, pure-Java suites and protected-scope checks. The current-main update after APK creation changed only the A1-563 test guard; it did not change Android runtime code. HONOR 50 runtime acceptance remains pending.
+A1-563 run [52160245796 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52160245796) and latest repeat [52161106976 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52161106976) passed Android diagnostic Java-source compilation, ID-A/WebPanel/ID-B regressions, pure-Java suites and protected-scope checks. The only post-APK code/test change is the A1-563 version guard; it did not change Android runtime code. HONOR 50 runtime acceptance remains pending.
 
 ## Validation and private APK
 
