@@ -1,3 +1,17 @@
+## В РАБОТЕ — 27.12.2026 / A1-574: ПРИВАТНАЯ CELIKOM 100.41 / 24025669 — OWNER BUILD AUTHORIZED
+
+- Владелец явно запросил сборку приватной APK после A1-574.
+- Цель: CELIKOM **100.41 / Android versionCode 24025669**, пакет `pro.celikom.yandex.nativeclonelab`, установка только `UPDATE_EXISTING` поверх установленной 100.40.
+- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Fresh install запрещён.
+- Публичная Stable остаётся **100.31 / 24025659**. Stable/OTA/Floki/сайт/публичный каталог не публиковать и не менять.
+- A1-574 source fix: `542b31cb06b73cbc1b4111e9dfaadfc83599511f`; private version-gate/config commit: `0a70ff1850f198c93a80a02bbfa9768778a211ef`; A1-563 version-contract correction: `2580afac3a690402c374bbe04500d620c8b21fd2`.
+- Private owner workflow validation [run 52116918529 — SUCCESS]; build job там намеренно был skipped, так как отсутствовал build marker. A1-562 source/JVM [run 52116918437 — SUCCESS].
+- A1-563 source/JVM rerun [run 52117493151] проверяет обновлённый guard 24025669; на момент запуска build он ещё выполняется. Предыдущий run 52116918621 прошёл генерацию targets, Android compile, ID-A/WebPanel/ID-B и pure-Java regressions; единственный отказ был устаревшая проверка versionCode 24025668, исправленная в commit 2580afac.
+- Текущий commit запускает только owner-private `build-and-deliver` через `[build-only-a1-497]`. На момент записи APK/artifact/SHA ещё не подтверждены. Не объявлять APK собранной до получения workflow SUCCESS и независимой проверки ZIP/APK.
+- Runtime HONOR 50, звук и Suggest после установки остаются **NOT TESTED** до фактической проверки владельцем.
+
+---
+
 ## АКТУАЛЬНО — 27.12.2026 / A1-573: ПРИВАТНАЯ 100.40 / 24025668 СОБРАНА И ВЫДАНА
 
 - A1-573 source fix: `ecbd23719a4909890422b22566a3af5cc391d638`; server-confirmed Suggest receipt persists across WebView recreation, scoped by account session + ID-A, and clears after admin `reviewed`.
