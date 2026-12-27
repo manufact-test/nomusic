@@ -299,7 +299,7 @@ def main():
     assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025668'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
-    assert "A1-570 100.40" in owner_workflow
+    assert "A1-571 100.40" in owner_workflow
 
     changed = subprocess.check_output(
         ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True
