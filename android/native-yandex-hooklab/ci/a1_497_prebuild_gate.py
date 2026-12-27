@@ -108,6 +108,7 @@ def main():
         if git("rev-parse","HEAD:"+path)!=git("rev-parse",BASE+":"+path):
             raise SystemExit("A1_496_AUDIO_BASE_DRIFT: "+path)
     # A1-571 approved source-only transient ID-B proof latch baseline.
+    # test_a1_495_status.py pins the reviewed ExitCallsiteWitness, background, and identity blobs.
     # Pin complete Java blobs; any later unreviewed change still fails closed.
     idb_approved="54f0cb4a8fbc80a86211cc407431502dab52b380"
     for name in ("NativeCelikomBackgroundPresence.java",
