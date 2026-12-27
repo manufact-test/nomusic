@@ -1,16 +1,19 @@
-## В РАБОТЕ — 27.12.2026 / A1-574: ПРИВАТНАЯ CELIKOM 100.41 / 24025669 — OWNER BUILD AUTHORIZED
+## ГОТОВО — 27.12.2026 / A1-574: ПРИВАТНАЯ CELIKOM 100.41 / 24025669 СОБРАНА И ВЫДАНА
 
 - Владелец явно запросил сборку приватной APK после A1-574.
-- Цель: CELIKOM **100.41 / Android versionCode 24025669**, пакет `pro.celikom.yandex.nativeclonelab`, установка только `UPDATE_EXISTING` поверх установленной 100.40.
-- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Fresh install запрещён.
-- Публичная Stable остаётся **100.31 / 24025659**. Stable/OTA/Floki/сайт/публичный каталог не публиковать и не менять.
-- A1-574 source fix: `542b31cb06b73cbc1b4111e9dfaadfc83599511f`; private version-gate/config commit: `0a70ff1850f198c93a80a02bbfa9768778a211ef`; A1-563 version-contract correction: `2580afac3a690402c374bbe04500d620c8b21fd2`.
-- Private owner workflow validation [run 52116918529 — SUCCESS]; build job там намеренно был skipped, так как отсутствовал build marker. A1-562 source/JVM [run 52116918437 — SUCCESS].
-- A1-563 source/JVM rerun [run 52117493151] проверяет обновлённый guard 24025669; на момент запуска build он ещё выполняется. Предыдущий run 52116918621 прошёл генерацию targets, Android compile, ID-A/WebPanel/ID-B и pure-Java regressions; единственный отказ был устаревшая проверка versionCode 24025668, исправленная в commit 2580afac.
-- Текущий commit запускает только owner-private `build-and-deliver` через `[build-only-a1-497]`. На момент записи APK/artifact/SHA ещё не подтверждены. Не объявлять APK собранной до получения workflow SUCCESS и независимой проверки ZIP/APK.
-- Runtime HONOR 50, звук и Suggest после установки остаются **NOT TESTED** до фактической проверки владельцем.
+- Цель достигнута: CELIKOM **100.41 / Android versionCode 24025669**, package `pro.celikom.yandex.nativeclonelab`, install mode строго `UPDATE_EXISTING` поверх установленной 100.40.
+- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; CI signer verification PASS. `first_install_authorized=false`; `product_release=false`.
+- Public Stable остаётся **100.31 / 24025659**. Stable/OTA/Floki/сайт/публичный каталог не публиковались и не менялись.
+- A1-574 source fix: `542b31cb06b73cbc1b4111e9dfaadfc83599511f`; private version-gate/config commit: `0a70ff1850f198c93a80a02bbfa9768778a211ef`; A1-563 version-contract correction: `2580afac3a690402c374bbe04500d620c8b21fd2`; built Android source HEAD: `b7e363ecb0dcb4633edbf7b39f6de389173071bc`.
+- Validation: owner-private validation [run 52116918529 — SUCCESS]; A1-562 [run 52116918437 — SUCCESS]; A1-563 [run 52117493151 — SUCCESS]; full owner build [run 52117897719 — SUCCESS].
+- GitHub Actions artifact: `celikom-a1-497-24025669-update-center-owner-test-private`, ID `17979168775`, ZIP size **52,754,676 bytes**, ZIP SHA-256 `0f656dc2debc311aab15b2856e936af481c6af52bf2bfb642e800826c385714e`.
+- APK: `CELIKOM-A1-497-24025669-UPDATE-CENTER-OWNER-CANDIDATE.apk`; size **72,630,310 bytes**; SHA-256 `8e544d8fb099eb31c5c5f90c17896b1872214912935901ba94a4573bf04845c5`. All four SHA256SUMS entries match the extracted files.
+- Exact-scope proof status `PASS`; GOLDEN audio-core integrity, current-song/ID-A/ID-B/UI regressions, final signed helper+DEX/source provenance, package and signature checks all PASS.
+- Nested module `assets/lspatch/modules/pro.celikom.a1exitwitness.apk`, `classes4.dex` contains `SuggestionRequestGate`, `TrackRequestResponse`, `track_request_submitted`, `track_pending`, `track_already_approved`; A1-574 binary inclusion independently confirmed.
+- Provenance caveat: `song_status_open_item` names A1-574, but `combined_changes` array in this artifact stops at A1-573. This is an omission in the descriptive array only; source commit and DEX markers confirm A1-574 code is in the APK. Workflow summary has been corrected for future builds; current APK was not repacked.
+- **Runtime NOT TESTED:** `native_runtime_tested=false`, `audio_tested=false`, account prompt not tested. Следующий шаг — владелец устанавливает APK поверх 100.40, проверяет четыре Suggest сценария и присылает полный diagnostic TXT. Upload проверить отдельно.
+- Не удалять приложение и не очищать данные. Никаких новых сборок, Stable/OTA/Floki/publication без анализа HONOR 50 диагностики и отдельного разрешения владельца.
 
----
 
 ## АКТУАЛЬНО — 27.12.2026 / A1-573: ПРИВАТНАЯ 100.40 / 24025668 СОБРАНА И ВЫДАНА
 

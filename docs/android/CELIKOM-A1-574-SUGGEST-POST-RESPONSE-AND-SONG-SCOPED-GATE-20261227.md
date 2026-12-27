@@ -3,8 +3,9 @@
 **Дата:** 27.12.2026  
 **Репозиторий:** `manufact-test/nomusic`  
 **Ветка:** `main`  
-**Source commit:** `542b31cb06b73cbc1b4111e9dfaadfc83599511f`  
-**Режим:** source-only; приватная APK не собиралась, публичный релиз не запускался.
+**Source fix commit:** `542b31cb06b73cbc1b4111e9dfaadfc83599511f`  
+**Built Android source commit:** `b7e363ecb0dcb4633edbf7b39f6de389173071bc`  
+**Режим:** private owner-signed APK 100.41 / 24025669 собрана; `UPDATE_EXISTING`; HONOR 50 runtime ещё не проверен; публичный релиз не запускался.
 
 ## 1. Входные материалы и диагностика
 
@@ -56,10 +57,12 @@
 ## 4. Validation
 
 - A1-506 UI/source regression — [run 52114182638: SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52114182638).
-- A1-562 same-read derived-child source-only checks — [run 52114182617: SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52114182617).
-- A1-563 Android diagnostic Java compile, ID-A/WebPanel/ID-B regressions, pure-Java suites and protected-file verification — [run 52114182624: SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52114182624).
-- A1-573 private-target validation — [run 52114182667: SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52114182667); build-and-deliver was not authorized and was skipped.
-- No APK, no artifact, no OTA, no Stable/Floki/public publication.
+- A1-562 same-read derived-child source-only checks at version 100.41 — [run 52116918437: SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52116918437).
+- A1-563 Android diagnostic Java compile, ID-A/WebPanel/ID-B regressions, pure-Java suites and protected-file verification — [run 52117493151: SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52117493151).
+- Owner-private validation before build — [run 52116918529: SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52116918529).
+- Full private owner build/package/signature/provenance/artifact upload — [run 52117897719: SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52117897719).
+- A1-497 exact scope proof: `PASS`; GOLDEN audio-core integrity, current-song/ID-A/ID-B/UI regression gates, final signed helper+DEX/source provenance, package and signature checks all PASS.
+- No Stable/OTA/Floki/public publication.
 
 ## 5. Protected scope
 
@@ -74,7 +77,7 @@
 
 ## 6. Next owner test
 
-После отдельного разрешения собрать приватную `UPDATE_EXISTING` APK; до такого разрешения ничего не собирать.
+Приватная APK уже собрана. Установить её вручную поверх существующей 100.40 в режиме `UPDATE_EXISTING`; не удалять приложение и не очищать данные.
 
 На HONOR 50 проверить:
 1. На новой песне нажать отправку и дождаться завершения ID-B proof, не переключая текущую песню до результата.
@@ -82,6 +85,19 @@
 3. Пока предыдущая песня ожидает ID-B proof, перейти на другую песню и отправить её: новый запрос не должен блокироваться старым.
 4. Закрыть/открыть WebPanel на той же песне: карточка receipt сохраняется, отдельного CTA badge «Уже отправлена» нет.
 5. Проверить другую песню и другой account scope — receipt не должен протекать между ними.
-6. Upload проверить отдельно; этот flow не менялся.
+6. Upload проверить отдельно; этот flow не менялся. После теста прислать полный diagnostic TXT.
 
 **Важно:** если песня меняется до завершения точного ID-B proof, текущая операция обязана завершиться `STALE_IDENTITY` без POST. Не ослаблять это правило ради ускорения.
+
+
+## 7. Private APK build result
+
+- Workflow run: [52117897719 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52117897719).
+- GitHub Actions artifact: `celikom-a1-497-24025669-update-center-owner-test-private`, ID `17979168775`, ZIP size **52,754,676 bytes**; archive SHA-256 `0f656dc2debc311aab15b2856e936af481c6af52bf2bfb642e800826c385714e`.
+- APK: `CELIKOM-A1-497-24025669-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025669`; upstream versionName `2025.10.4 #120.1gpr`; size **72,630,310 bytes**.
+- APK SHA-256: `8e544d8fb099eb31c5c5f90c17896b1872214912935901ba94a4573bf04845c5`. APK SHA, README, provenance and exact-scope-proof hashes all match `SHA256SUMS.txt`.
+- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; CI verified the expected owner signature.
+- `UPDATE_EXISTING`; `first_install_authorized=false`; `product_release=false`; `native_runtime_tested=false`; `audio_tested=false`.
+- Nested module APK `assets/lspatch/modules/pro.celikom.a1exitwitness.apk`, `classes4.dex` contains A1-574 markers `SuggestionRequestGate`, `TrackRequestResponse`, `track_request_submitted`, `track_pending` and `track_already_approved`.
+- Provenance caveat: `song_status_open_item` records A1-574, but `combined_changes` array ends at A1-573. This is a descriptive-list omission only; the APK source commit is `b7e363ecb0dcb4633edbf7b39f6de389173071bc`, and the A1-574 DEX markers were independently verified. The workflow summary was corrected for future builds; this already-built APK was not repacked.
+- Package-only build: **no HONOR 50 runtime acceptance**. Runtime, playback and Suggest still require owner verification.

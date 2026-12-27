@@ -1,17 +1,19 @@
-# АКТУАЛЬНО — 27.12.2026 / A1-574: SUGGEST POST FIXES В MAIN; SOURCE-ONLY CHECKS PASS, APK НЕ СОБИРАЛАСЬ
+# АКТУАЛЬНО — 27.12.2026 / A1-574: ПРИВАТНАЯ APK 100.41 / 24025669 СОБРАНА; ЖДЁМ HONOR 50 RUNTIME TEST
 
 **Сначала прочитать:** [A1-574 Suggest POST / per-song gate handoff](CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md), затем [A1-573 runtime handoff](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), [A1-572 runtime handoff](CELIKOM-A1-572-10040-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md), исторический [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
 
-- Текущий source HEAD: `542b31cb06b73cbc1b4111e9dfaadfc83599511f`.
-- HONOR 50 тест A1-573 выявил четыре проблемы: общий Suggest busy silently dropped requests для следующих песен; клиент игнорировал server `duplicate/track_state` и выдавал ложный success; CTA badge «Уже отправлена» дублировал карточку; первая операция могла закончиться `STALE_IDENTITY`, если песня менялась до завершения ID-B proof.
-- A1-574 исправляет Suggest-only flow: per-song `SuggestionRequestGate`; stale callbacks старой песни не затрагивают новую; все ранние выходы возвращают UI status; Android разбирает фактический POST response и отличает duplicate/pending/approved от новой заявки; отдельный CTA badge скрыт additive CSS.
-- Исходные HTML/CSS/JS WebPanel сохранены; `requestStatus` остаётся display-only и не используется как action gate. ID-A gates и ID-B proof criteria не менялись.
-- CI: A1-506 [52114182638 PASS](https://github.com/manufact-test/nomusic/actions/runs/52114182638); A1-562 [52114182617 PASS](https://github.com/manufact-test/nomusic/actions/runs/52114182617); A1-563 [52114182624 PASS](https://github.com/manufact-test/nomusic/actions/runs/52114182624); A1-573 validation [52114182667 PASS](https://github.com/manufact-test/nomusic/actions/runs/52114182667).
-- **APK не собиралась.** Нет нового artifact, OTA, Stable/Floki/public release. Public Stable остаётся **100.31 / 24025659**. Приватную `UPDATE_EXISTING` APK собирать только после прямого разрешения владельца.
-- Следующий шаг: после разрешения — приватная APK и HONOR 50 runtime test по A1-574 handoff. Если песня меняется до завершения точного ID-B proof, операция должна отменяться как `STALE_IDENTITY`; ID-B/ID-A protections не ослаблять.
+- Текущий Android source HEAD пакета: `b7e363ecb0dcb4633edbf7b39f6de389173071bc`. A1-574 source fix: `542b31cb06b73cbc1b4111e9dfaadfc83599511f`.
+- HONOR 50 диагностика A1-573 выявила четыре проблемы Suggest: общий busy silently dropped следующие песни; клиент игнорировал server `duplicate/track_state` и показывал ложный success; лишний CTA badge дублировал карточку; первая операция могла закончиться `STALE_IDENTITY`, если песня менялась до ID-B proof.
+- A1-574 исправляет Suggest-only flow: per-song `SuggestionRequestGate`; новая песня supersedes старый in-flight request; stale callback не затрагивает новую песню; Android разбирает фактический POST response и различает новую заявку / duplicate / pending / reviewed / approved; отдельный CTA badge скрыт additive CSS.
+- Исходные HTML/CSS/JS WebPanel сохранены; `requestStatus` остаётся display-only, не используется как action gate. ID-A gates и ID-B proof criteria не ослаблялись.
+- Приватная owner-signed APK **100.41 / versionCode 24025669** собрана: [workflow run 52117897719 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52117897719), artifact ID `17979168775`. APK `CELIKOM-A1-497-24025669-UPDATE-CENTER-OWNER-CANDIDATE.apk`, размер **72,630,310 bytes**, SHA-256 `8e544d8fb099eb31c5c5f90c17896b1872214912935901ba94a4573bf04845c5`. Owner signer verified: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Режим строго `UPDATE_EXISTING` поверх 100.40; `first_install_authorized=false`, `product_release=false`. Не удалять приложение и не очищать данные. Public Stable остаётся **100.31 / 24025659**. Stable/OTA/Floki/сайт/публичный каталог не менялись.
+- CI: A1-506 [52114182638 PASS](https://github.com/manufact-test/nomusic/actions/runs/52114182638); A1-562 [52116918437 PASS](https://github.com/manufact-test/nomusic/actions/runs/52116918437); A1-563 [52117493151 PASS](https://github.com/manufact-test/nomusic/actions/runs/52117493151); owner-private build [52117897719 PASS](https://github.com/manufact-test/nomusic/actions/runs/52117897719). APK hash and all four bundle checksums independently verified.
+- Вложенный module APK внутри host APK проверен: `classes4.dex` содержит `SuggestionRequestGate`, `TrackRequestResponse`, `track_request_submitted`, `track_pending`, `track_already_approved`. Значит A1-574 код реально включён в пакет.
+- Внимание к provenance: поле `song_status_open_item` перечисляет A1-574, но массив `combined_changes` в созданном `BUILD-PROVENANCE.json` остановился на A1-573. Это пропуск описательной строки, не бинарного кода: source commit пакета — b7e3..., а DEX-маркеры A1-574 проверены. Workflow summary исправлен для будущих сборок; текущий APK не перепаковывался.
+- **Runtime на HONOR 50, звук и Suggest после установки ещё NOT TESTED.** Следующий шаг — владелец вручную устанавливает APK поверх 100.40, проверяет четыре сценария A1-574 и присылает полный diagnostic TXT. Upload проверить отдельно.
 - **Строгие запреты:** ID-A detection/binding/action gates; ID-B proof latch/resolver criteria; GOLDEN audio core/ExoPlayer/Media3/Source/Period/DataSource/FileInfo/Decoder/PCM/AudioTrack; backend/API/DB/admin; Upload; Windows; extension; сайт/Floki; OTA/Update Center; signer/secrets/keys.
 
----
 
 # АКТУАЛЬНО — 27.12.2026 / A1-573: ПРИВАТНАЯ APK 100.40 СОБРАНА; ЖДЁМ HONOR 50 RUNTIME TEST
 

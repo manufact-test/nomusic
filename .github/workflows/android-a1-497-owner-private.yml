@@ -837,7 +837,8 @@ jobs:
                    "A1-566 exact current ID-B selected for proposal/upload POST; ID-A remains the separate action-gate identity",
                    "A1-569 bounded wait for late exact ID-B proof before either administrative POST; no ID-A fallback",
                     "A1-571 latch exact renderer-time ID-B proof for one account/song/revision-bound administrative submission; no MediaItem re-capture after proof capture",
-                    "A1-573 persist the server-confirmed Suggest receipt across WebView recreation, scoped to account session and ID-A; clear after admin review"
+                    "A1-573 persist the server-confirmed Suggest receipt across WebView recreation, scoped to account session and ID-A; clear after admin review",
+                     "A1-574 parse the actual Suggest POST response and isolate in-flight requests per song; distinguish new/duplicate/pending/reviewed/approved outcomes"
                ],
               "single_apk": True,
               "owner_signer_verified": True,
