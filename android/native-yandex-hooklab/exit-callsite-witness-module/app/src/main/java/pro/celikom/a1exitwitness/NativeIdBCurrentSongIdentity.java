@@ -230,6 +230,10 @@ final class NativeIdBCurrentSongIdentity {
     }
 
     synchronized void clear() {
+        clearLocked();
+    }
+
+    private void clearLocked() {
         proof=null;
         accountScope=null;
         retryAtMs=0L;

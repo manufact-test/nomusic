@@ -368,7 +368,7 @@ final class NativeCelikomBackgroundPresence {
                     if(!isCurrentContributionSubmission(before,pinned,scope))
                         return false;
                     return idbIdentity.isCurrentSubmission(
-                        submission,songState.state(),scope,SystemClock.elapsedRealtime());
+                        submission,songState.state(),scope);
                 }
 
                 @Override public String currentId() {
@@ -384,7 +384,7 @@ final class NativeCelikomBackgroundPresence {
                     NativeCurrentSong.State latest=songState.state();
                     boolean current=isCurrentContributionSubmission(before,pinned,scope)
                         &&idbIdentity.isCurrentSubmission(
-                            submission,latest,scope,SystemClock.elapsedRealtime());
+                            submission,latest,scope);
                     String resolved=current?id:null;
                     String outcome=current?reason:"STALE_IDENTITY";
                     idbIdentity.finishSubmission(submission);
