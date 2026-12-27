@@ -60,7 +60,7 @@ public final class NativeIdBSubmissionWaitTest {
             @Override public String currentId(){attempts.incrementAndGet();return proof.get();}
         },(id,outcome)->{result.set(id);reason.set(outcome);});
         scheduler.runCurrent();
-        scheduler.advanceBy(7_000L);
+        scheduler.advanceBy(32_000L);
         proof.set("17198338");
         scheduler.advanceBy(NativeIdBSubmissionWait.DEFAULT_RETRY_INTERVAL_MS);
         equal("17198338",result.get(),"late exact ID-B must be returned");

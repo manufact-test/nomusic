@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * This class only retries the supplied proof resolver; it never derives an ID.
  */
 final class NativeIdBSubmissionWait {
-    static final long DEFAULT_TIMEOUT_MS=15_000L;
+    static final long DEFAULT_TIMEOUT_MS=45_000L;
     static final long DEFAULT_RETRY_INTERVAL_MS=250L;
 
     interface Scheduler { boolean postDelayed(Runnable task,long delayMs); }

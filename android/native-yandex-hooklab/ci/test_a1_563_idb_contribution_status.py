@@ -230,7 +230,7 @@ def main():
     assert "Objects.equals(scope,latestScope)" in submit_identity
     assert "ADMIN_IDB_RESOLUTION" in submit_identity
     wait_source = read(SUBMISSION_WAIT)
-    assert "DEFAULT_TIMEOUT_MS=15_000L" in wait_source
+    assert "DEFAULT_TIMEOUT_MS=45_000L" in wait_source
     assert "DEFAULT_RETRY_INTERVAL_MS=250L" in wait_source
     assert "PROOF_TIMEOUT" in wait_source
     assert "STALE_IDENTITY" in wait_source
