@@ -344,31 +344,31 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
 
  // Native receipt storage is separate from ID-B status and persists even before
  // asynchronous auth/me hydration; tests exercise actual write/read/migration logic.
- assert.match(javaSource,/rememberSuggestionReceipt\\(suggestionPublisherId,status\\)/);
- assert.match(javaSource,/suggestionReceiptStatusFor\\(publisherTrackId\\)/);
- assert.match(javaSource,/NativeSuggestionReceiptScope\\.remember\\(/,
+ assert.ok(javaSource.includes("rememberSuggestionReceipt(suggestionPublisherId,status)"));
+ assert.ok(javaSource.includes("suggestionReceiptStatusFor(publisherTrackId)"));
+ assert.ok(javaSource.includes("NativeSuggestionReceiptScope.remember("),
    "receipt must be committed synchronously under stable or provisional session scope");
- assert.match(javaSource,/NativeSuggestionReceiptScope\\.read\\(/,
+ assert.ok(javaSource.includes("NativeSuggestionReceiptScope.read("),
    "receipt restoration must read stable and legacy session keys");
- assert.match(javaSource,/NativeSuggestionReceiptScope\\.clear\\(/);
- assert.match(javaSource,/NativeOwnerSession\\.suggestionReceiptLegacyScopes\\(activity\\)/);
- assert.match(javaSource,/NativeOwnerSession\\.rememberSuggestionReceiptAccount\\(activity,data\\)/);
- assert.doesNotMatch(javaSource,/clearSuggestionReceiptAccountScope\\(activity\\)/,
+ assert.ok(javaSource.includes("NativeSuggestionReceiptScope.clear("));
+ assert.ok(javaSource.includes("NativeOwnerSession.suggestionReceiptLegacyScopes(activity)"));
+ assert.ok(javaSource.includes("NativeOwnerSession.rememberSuggestionReceiptAccount(activity,data)"));
+ assert.doesNotMatch(javaSource,/clearSuggestionReceiptAccountScope\(activity\)/,
    "login must not clear the account scope saved with the authenticated session");
- assert.match(javaSource,/send\\("suggest-stage"/);
- assert.match(script,/if\\(event==="suggest-stage"\\)/);
- assert.match(javaSource,/"suggestionReceiptStatus",suggestionReceiptStatus/);
- assert.match(javaSource,/getSharedPreferences\\(SUGGESTION_RECEIPTS_PREFS,0\\)/);
- assert.match(receiptScopeSource,/static boolean remember\\(/);
- assert.match(receiptScopeSource,/static String read\\(/);
- assert.match(receiptScopeSource,/preferenceKeyForScope\\(currentSessionScope,publisherId\\)/);
- assert.match(ownerSessionSource,/NativeSuggestionReceiptScope\\.fromUserId\\(nextUserId\\)/);
- assert.match(ownerSessionSource,/rememberLegacyScope\\(p,previousScope,previousEncrypted\\)/);
- assert.match(ownerSessionSource,/putString\\("suggestion_receipt_account_scope",nextScope\\)/);
- assert.match(javaSource,/if\\(data!=null&&adminSerial==adminRequestSerial/);
- assert.match(javaSource,/NativeOwnerSession\\.rememberSuggestionReceiptAccount\\(activity,data\\)/);
- assert.match(javaSource,/contribution\\.available&&"reviewed"\\.equals\\(contribution\\.requestStatus\\)/);
- assert.match(javaSource,/private static boolean isAcceptedSuggestionStatus\\(String status\\)/);
+ assert.ok(javaSource.includes('send("suggest-stage"'));
+ assert.match(script,/if\(event==="suggest-stage"\)/);
+ assert.ok(javaSource.includes('"suggestionReceiptStatus",suggestionReceiptStatus'));
+ assert.ok(javaSource.includes('getSharedPreferences(SUGGESTION_RECEIPTS_PREFS,0)'));
+ assert.ok(receiptScopeSource.includes("static boolean remember("));
+ assert.ok(receiptScopeSource.includes("static String read("));
+ assert.ok(receiptScopeSource.includes("preferenceKeyForScope(currentSessionScope,publisherId)"));
+ assert.ok(ownerSessionSource.includes("NativeSuggestionReceiptScope.fromUserId(nextUserId)"));
+ assert.ok(ownerSessionSource.includes("rememberLegacyScope(p,previousScope,previousEncrypted)"));
+ assert.ok(ownerSessionSource.includes('putString("suggestion_receipt_account_scope",nextScope)'));
+ assert.ok(javaSource.includes("if(data!=null&&adminSerial==adminRequestSerial"));
+ assert.ok(javaSource.includes("NativeOwnerSession.rememberSuggestionReceiptAccount(activity,data)"));
+ assert.ok(javaSource.includes('contribution.available&&"reviewed".equals(contribution.requestStatus)'));
+ assert.ok(javaSource.includes("private static boolean isAcceptedSuggestionStatus(String status)"));
 
 
 assert.match(script,/if\(suggestionSubmitting\|\|suggestionSubmittedIdentity===suggestionIdentity\(\)\)return;/,
