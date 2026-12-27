@@ -1053,7 +1053,7 @@ final class NativeCelikomWebPanel {
                 final String suggestionPublisherId=publisherForAction(suggested);
                 String actionIdentity=suggested.id+"|"+suggested.revision+"|"
                     +control.ownerEpoch()+"|"+(suggestionPublisherId==null?"":suggestionPublisherId);
-                NativeSuggestionRequestGate.Ticket requestTicket=
+                SuggestionRequestGate.Ticket requestTicket=
                     suggestionRequests.begin(actionIdentity);
                 if(requestTicket==null) {
                     sendSuggestionResult(requestId,"busy");
