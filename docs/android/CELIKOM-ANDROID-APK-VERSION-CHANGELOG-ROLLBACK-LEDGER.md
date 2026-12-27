@@ -10,7 +10,7 @@
 - **Подпись:** прежний owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `owner_signer_verified=true`. Mode `UPDATE_EXISTING`, `first_install_authorized=false`, `product_release=false`.
 - **PASS:** A1-506 UI `52102068088`; A1-571 private/protected validation `52102068015`; A1-562 ID-B source/JVM `52102068054`; A1-511 full compile/JVM `52102068016`; owner-private build run `52102718436` — SUCCESS. GOLDEN audio-core integrity, current-song/ID-A/WebPanel/ID-B regressions, account-specific gates, DEX/provenance/signature/package checks — PASS.
 - **Runtime НЕ проверен:** `build_mode=PACKAGE_ONLY_NO_EMULATOR_RUNTIME_TEST`, `native_runtime_tested=false`, `audio_tested=false`; Redroid guest runtime не запускался из-за известного инфраструктурного ограничения. Работу Suggest/Upload на HONOR 50 должен подтвердить владелец.
-- **Следующий шаг:** установить новую APK поверх текущей CELIKOM 100.40; не удалять приложение и не очищать данные. Проверить отправку предложения, затем прислать свежий diagnostic TXT.
+- **Текущий статус:** A1-572 APK выдана владельцу; ждём установки поверх текущей CELIKOM 100.40 и свежую диагностику HONOR 50. Не удалять приложение и не очищать данные. До runtime-подтверждения не объявлять Suggest/Upload исправленными.
 - **Публичная Stable остаётся 100.31 / 24025659.** Stable, OTA, Floki, сайт, production и публичная публикация не менялись.
 - **Не менять:** ID-A action gates, GOLDEN audio core, backend/API/БД/admin, Windows, extension, OTA/Update Center и signer/secrets.
 

@@ -1,14 +1,17 @@
-# АКТУАЛЬНО — 27.12.2026 / A1-572: НОВАЯ ПРИВАТНАЯ APK 100.40 ГОТОВА, ЖДЁМ HONOR 50 RUNTIME
+# АКТУАЛЬНО — 27.12.2026 / A1-572: ПРИВАТНАЯ 100.40 ГОТОВА, ЖДЁМ НОВУЮ HONOR 50 ДИАГНОСТИКУ
 
-**Первым прочитать:** [A1-571/A1-572 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
+**Сначала прочитать:** [A1-572 runtime handoff](CELIKOM-A1-572-10040-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md), затем Android version/rollback ledger и исторический [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
 
-- HONOR 50 diagnostics показали точный ID-B `114056472`, но A1-571 latch сравнивал owner SLOT_B holder с renderer Period и отбрасывал proof. `ADMIN_IDB_RESOLUTION` завершился `STALE_IDENTITY`; POST не достигнут.
-- Source fix: `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. Holder и renderer Period теперь привязаны отдельно.
-- Suggest UI: нет отдельной плашки «Проверяем публичный ID песни…»; кнопка показывает «Отправляем…», после подтверждённого ответа сервера появляется карточка результата.
-- **Новая приватная APK готова:** [Actions run 52102718436 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52102718436), artifact `17972984096`. SHA-256 `4ee7dc209f259e08b4d6e7734b9695e5b51a19453362a3b6bdcd70a9b7c2c1ee`, size 72 630 310 байт. Signer прежний и verified; `UPDATE_EXISTING`, versionCode `24025668`.
-- PASS: A1-506 UI `52102068088`; A1-571 private/protected validation `52102068015`; A1-562 ID-B source/JVM `52102068054`; A1-511 full compile/JVM `52102068016`; owner-private build `52102718436` — SUCCESS.
-- Runtime на HONOR 50 ещё не подтверждён (`native_runtime_tested=false`, `audio_tested=false`). Установить поверх текущей 100.40, не удалять приложение и не очищать данные. Проверить Suggest и прислать свежий diagnostic TXT.
-- Public Stable 100.31 / 24025659 не трогать. Не запускать OTA, Floki, сайт или публичную публикацию. First-install запрещён.
+- A1-571 HONOR 50 диагностика: точный ID-B `114056472` существовал, но proof latch сравнивал owner SLOT_B holder с renderer Period. `ADMIN_IDB_RESOLUTION` завершился `STALE_IDENTITY`, POST не достигнут.
+- A1-572 исправляет holder/renderer binding и убирает отдельную плашку «Проверяем публичный ID песни…». Кнопка показывает «Отправляем…»; карточка «Предложение отправлено» появляется только после серверного `track_request_submitted`.
+- Приватная APK 100.40 / `24025668` собрана: [run 52102718436 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52102718436), artifact `17972984096`. APK SHA-256 `4ee7dc209f259e08b4d6e7734b9695e5b51a19453362a3b6bdcd70a9b7c2c1ee`; owner signer verified; `UPDATE_EXISTING`.
+- CI/source/JVM/Android compile/package/signature checks — PASS. Но `native_runtime_tested=false`, `audio_tested=false`: реальный runtime на HONOR 50 ещё не подтверждён.
+- **Текущая задача:** владелец будет передавать в этот чат свежую диагностику и новые правки. Сначала изучить handoff и подтвердить контекст, затем **ждать**. Не начинать новые изменения вслепую. Когда диагностика придёт — анализировать именно её, подтвердить реальный POST и UI result; Suggest и Upload проверять отдельно.
+- **Ничего не трогать:** ID-A/action gates и stale protections; GOLDEN audio core/ExoPlayer/Media3/Source/Period/DataSource/FileInfo/Decoder/PCM/AudioTrack; backend/API/БД/admin; Windows; extension; сайт; Floki; OTA/Update Center; signer/secrets.
+- Public Stable остаётся **100.31 / 24025659**. Не выпускать новую APK/versionCode, не запускать first-install, OTA, Stable, Floki, production или публичную публикацию без нового прямого указания владельца. Текущая A1-572 APK — только приватная проверка `UPDATE_EXISTING`.
+- При входе обязательно получить фактический HEAD `main`. Ничего не коммитить до свежей диагностики и согласованной конкретной правки.
+
+---
 
 ---
 
