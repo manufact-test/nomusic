@@ -150,10 +150,7 @@ final class NativeCelikomBackgroundPresence {
                 }
                 @Override public void resolve(String title,String artist,String album,
                         long durationMs,NativeWindowSongPresence.MetadataReply reply) {
-                    NativeCurrentSongStatusTrace.Context trace=
-            ExitCallsiteWitness.customerSongStatusTraceContext(
-                before.stateSequence,before.song,before.ownerEpoch,before.stateSequence,
-                null,0L,0L,0L,null,false,SystemClock.elapsedRealtime());
+                    NativeCurrentSongStatusTrace.Context trace=traceContext(null);
                     long generation=windowPresence.generation();
                     AtomicInteger attempts=new AtomicInteger();
                     NativeWindowSongPresence.resolveMetadata((path,response)->{
@@ -347,7 +344,10 @@ final class NativeCelikomBackgroundPresence {
             return;
         }
 
-        NativeCurrentSongStatusTrace.Context trace=traceContext(null);
+        NativeCurrentSongStatusTrace.Context trace=
+            ExitCallsiteWitness.customerSongStatusTraceContext(
+                before.stateSequence,before.song,before.ownerEpoch,before.stateSequence,
+                null,0L,0L,0L,null,false,SystemClock.elapsedRealtime());
         ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
             "ADMIN_IDB_RESOLUTION","STARTED",0L,"BOUNDED_WAIT");
         AtomicReference<String> lastResolvedId=new AtomicReference<>();
