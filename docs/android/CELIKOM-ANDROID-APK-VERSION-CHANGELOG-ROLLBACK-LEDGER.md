@@ -1,3 +1,18 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-580: ПРИВАТНАЯ CELIKOM 100.46 / 24025674 СОБРАНА, ЖДЁМ РЕАЛЬНУЮ ДИАГНОСТИКУ HONOR 50
+
+- **Source APK HEAD:** `fcf0963ad7cf17fb9a8fe093c11eca23ad4ff11e`; owner-only [Actions run 52178613556 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52178613556), оба job `validate-private-target-generators` и `build-and-deliver` SUCCESS. Artifact ID **18004256040**; private ZIP **52 762 905 bytes**, ZIP upload SHA-256 `10a8d33368ed3da8e829f0f7e074fbf168d71304e5eb38172da9c66c57d01e51`.
+- **APK:** `CELIKOM-A1-497-24025674-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, CELIKOM **100.46 / Android versionCode 24025674**, размер **72 638 502 bytes**, SHA-256 **`f08582f1990d921bd506fe7d2146183c5f4ce73f7fbe7b185c762d133fb968ca`**. Файл передан владельцу в предыдущем чате, проверен SHA-256 фактического APK.
+- **Только `UPDATE_EXISTING` поверх 100.45**; не удалять CELIKOM, не очищать данные. Signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `first_install_authorized=false`, `product_release=false`.
+- A1-579/580: открыть Suggest и автоматически прочитать существующую серверную заявку без локальной записи. Ранее в `CELIKOM-A1-Diagnostics-1798405008942.txt` для «Нахуй — Зануда» наблюдались `idb_id=1944608` (A1-513), затем `SELECTED_MEDIAITEM_UNAVAILABLE`, `DIFFERENT_DATASOURCE` и `SOURCE_SETTER_ID_UNAVAILABLE`. Старый TXT не связывает `GET version-status` именно с `1944608` и `request_status` — причина этого конкретного появления красного unknown ещё **не доказана**.
+- Изменения: `NativeCelikomBackgroundPresence.java` (добавлены этапы trace по resolve/GET/response/stale/store), `NativeCelikomWebPanel.java` (открытие формы и payload), новая `NativeCustomerStatusError.java` (пустая строка error успешного GET нормализуется в null), tests/source guards. Защищённые ID-A/ID-B resolver/proof, GOLDEN audio и Upload не менялись. Первая версия тестов была исправлена перед сборкой; итоговый owner-only build SUCCESS.
+- **HONOR 50 runtime пока NOT TESTED** (`native_runtime_tested=false`, `audio_tested=false`). Не считать ошибку из старой диагностики устранённой до проверки новой 100.46. Не заявлять, что GET для `1944608` был, пока trace этого не подтверждает. Ожидать новую полную диагностику + скриншоты от владельца. Зафиксировать первый реально потерянный переход.
+- Контроль: server `pending` → «Предложение уже на проверке», `reviewed` → «Предложение рассмотрено», обе без повторного POST; при `none/none` с прежними gates обычная отправка доступна, пока без собственного POST; stale A→B не переносится; Upload без регрессий.
+- **Public Stable:** по-прежнему **100.31 / 24025659**, никаких Stable/OTA/Floki/site/public-catalogue публикаций.
+- Следующие **отдельные** задачи: (1) исчезновение собственной отметки после отправки и перехода в альбом; (2) последней — первая песня при запуске с «Проверяем…». Не менять код/собирать APK до отдельного ДЗ и разрешения владельца.
+- Актуальная подробная передача: [A1-580 HONOR 50 handoff](CELIKOM-A1-580-10046-SUGGEST-SERVER-STATUS-HONOR50-HANDOFF-20261228.md).
+
+---
+
 ## АКТУАЛЬНО — 27.12.2026 / A1-579: ПРИВАТНАЯ CELIKOM 100.45 / 24025673 СОБРАНА, ОЖИДАЕТ HONOR 50 RUNTIME
 
 - A1-579 source fix commit: `788419ebc6dbbd3a82194e0dbfafd95a33a1274b`; version-gate/config commit: `a7b1d3dc865c19408da38adc1bc0322a9faa30b7`; final owner build/source HEAD: `6cc44963adb8da95af317ae3cac6a7e8baaca8ed`.
