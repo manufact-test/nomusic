@@ -49,12 +49,14 @@ assert.match(originalHtml,/data-contribution-suggest/,
   "suggest form exposes the independent ID-B proposal mark");
 assert.match(originalHtml,/data-contribution-upload/,
   "upload form exposes the independent ID-B version mark");
-assert.match(originalHtml,/data-contribution-suggest-button/,
-  "legacy HTML retains the primary Suggest CTA badge slot");
+assert.doesNotMatch(originalHtml,/data-contribution-suggest-button/,
+  "the primary Suggest CTA must not contain a duplicate status badge");
 assert.match(originalHtml,/data-contribution-upload-button/,
   "main Upload button exposes its ID-B badge");
 assert.match(javaSource,/SUGGESTION_CSS = "\[data-contribution-suggest\]\{display:none!important\}"/,
-  "the duplicate panel status is hidden while the primary Suggest button badge remains visible");
+  "the duplicate panel status remains hidden without adding a badge to the primary Suggest button");
+assert.doesNotMatch(javaSource,/data-contribution-suggest-button|suggestionButtonBadge/,
+  "the primary Suggest button has no secondary status label");
 assert.match(javaSource,/private final SuggestionRequestGate suggestionRequests/,
   "native Suggest requests are scoped to a song identity");
 assert.match(javaSource,/static final class SuggestionRequestGate/,
@@ -195,7 +197,7 @@ const buildRenderer = new Function([
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
   "setSuggestionSubmitting(value) { suggestionSubmitting=value; suggestionStage=value?\"idb_wait\":\"\"; if(value) suggestionRequestIdentity=suggestionIdentity(); },",
   "setSuggestionStage(stage) { suggestionStage=stage; },",
-  "setSuggestionSubmitted(status) { suggestionSubmittedIdentity=suggestionIdentity(); suggestionResultStatus=status; },",
+  "applySuggestionResult,",
   "get state() { return currentSongState; } };"
 ].join("\n"));
 
@@ -278,7 +280,8 @@ assert.equal(suggestionWaitUi.q("[data-suggest-submit]").textContent,"Отпра
 const suggestionResultUi=buildRenderer();
 suggestionResultUi.q("[data-suggest-panel]").hidden=false;
 suggestionResultUi.renderCurrentSong(payload());
-suggestionResultUi.setSuggestionSubmitted("track_request_submitted");
+suggestionResultUi.setSuggestionSubmitting(true);
+suggestionResultUi.applySuggestionResult("track_request_submitted");
 suggestionResultUi.renderCurrentSong(payload({stateSequence:2}));
 assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,false,
   "a confirmed server submission must open the existing result card");
@@ -295,6 +298,19 @@ assert.equal(suggestionResultUi.q("[data-suggest-result]").hidden,true,
 assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
 
 
+
+const failedSuggestionUi=buildRenderer();
+failedSuggestionUi.q("[data-suggest-panel]").hidden=false;
+failedSuggestionUi.renderCurrentSong(payload());
+failedSuggestionUi.setSuggestionSubmitting(true);
+failedSuggestionUi.applySuggestionResult("track_changed");
+assert.equal(failedSuggestionUi.q("[data-suggest-result]").hidden,true,
+  "TRACK_CHANGED must never render as a successful submission");
+assert.equal(failedSuggestionUi.q("[data-suggest-submit]").hidden,false,
+  "a rejected stale request must leave the current song eligible for a new attempt");
+assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
+  "Текущая песня изменилась. Откройте форму заново.");
+
  // A1-576: server-confirmed receipt survives WebView destruction/recreation
  // and revision changes; exact current ID-B pending status also blocks resubmission.
  const persistedReceiptUi=buildRenderer();
@@ -302,10 +318,6 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
  persistedReceiptUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted"}));
  assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,false,
    "persisted server-confirmed receipt restores the Suggest result card");
- assert.equal(persistedReceiptUi.q("[data-contribution-suggest-button]").textContent,
-   "Уже отправлена");
- assert.equal(persistedReceiptUi.q("[data-contribution-suggest-button]").hidden,false,
-   "persisted receipt must be visible inside the primary Suggest button");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
    "Песня передана администраторам на\u00a0рассмотрение.");

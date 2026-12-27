@@ -15,6 +15,7 @@ PRESENCE = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/m
 BACKGROUND = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
 SUBMISSION_WAIT = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBSubmissionWait.java"
 NOTIFICATION = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java"
+RECEIPT_SCOPE = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java"
 
 
 def read(path):
@@ -112,7 +113,8 @@ def main():
     assert "contribution.revision" in render and "contribution.ownerEpoch" in render
     assert 'text("[data-contribution-suggest]"' in render
     assert 'text("[data-contribution-upload]"' in render
-    assert 'text("[data-contribution-suggest-button]"' in render
+    assert 'text("[data-contribution-suggest-button]"' not in render
+    assert "suggestionButtonBadge" not in render
     assert 'text("[data-contribution-upload-button]"' in render
     assert 'const serverRequestPending=contributionCurrent&&contribution.requestStatus==="pending";' in render
     assert "serverRequestPending" in render
@@ -124,10 +126,16 @@ def main():
     for marker in [
         "data-contribution-suggest",
         "data-contribution-upload",
-        "data-contribution-suggest-button",
         "data-contribution-upload-button",
     ]:
         assert marker in html, f"missing WebPanel badge slot: {marker}"
+
+    assert "data-contribution-suggest-button" not in html
+    assert 'suggestionReceiptStatusFor(\n            publisherTrackId,song,exactPublisherTrackId!=null)' in current_web
+    assert "rememberSuggestionReceipt(suggested,suggestionPublisherId,status)" in current_web
+    receipt_scope = read(RECEIPT_SCOPE)
+    assert "songFingerprint" in receipt_scope and "receipt_v2_" in receipt_scope
+    assert "allowLegacyIdOnly" in receipt_scope
 
     # The current ID-B is the intersection of A1-512 signed same-read
     # Source/DataSource evidence and the exact A1-513 selected MediaItem.
@@ -357,6 +365,7 @@ def main():
         "docs/android/CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md",
         "docs/android/CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md",
         "docs/android/CELIKOM-A1-575-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md",
+        "docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md",
         "docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md",
         # A1-570 owner-approved packaging preparation only. Protected ID-A,
         # audio, exact ID-B source and signing remain checked separately.

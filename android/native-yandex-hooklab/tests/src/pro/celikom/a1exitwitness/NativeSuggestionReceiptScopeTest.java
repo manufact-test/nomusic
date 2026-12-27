@@ -46,53 +46,91 @@ public final class NativeSuggestionReceiptScopeTest {
 
         String publisherOne="1944608";
         String publisherTwo="148827378";
-        Memory prefs=new Memory();
+        String songOne=NativeSuggestionReceiptScope.songFingerprint(
+                "Нахуй","Зануда","Альбом один",184000L);
+        String songOneAgain=NativeSuggestionReceiptScope.songFingerprint(
+                "Нахуй","Зануда","Альбом один",184000L);
+        String songTwo=NativeSuggestionReceiptScope.songFingerprint(
+                "Жулики","Не будите спящих","Делай свое дело",201000L);
+        expect(songOne!=null&&songOne.equals(songOneAgain),
+                "same song metadata must produce a stable fingerprint");
+        expect(songTwo!=null&&!songOne.equals(songTwo),
+                "different songs must never share a fingerprint");
 
-        // No auth/me response yet: receipt is written synchronously under the
-        // current encrypted-session fingerprint and survives WebView recreation.
+        Memory prefs=new Memory();
         expect(NativeSuggestionReceiptScope.remember(
-                prefs,null,oldScopeOne,new String[0],publisherOne,
+                prefs,null,oldScopeOne,new String[0],publisherOne,songOne,
                 "track_request_submitted"),
                 "receipt must be stored provisionally before async account hydration");
         String provisionalKey=NativeSuggestionReceiptScope.preferenceKeyForScope(
-                oldScopeOne,publisherOne);
+                oldScopeOne,publisherOne,songOne);
         expect("track_request_submitted".equals(prefs.get(provisionalKey)),
-                "provisional receipt must be committed immediately");
+                "provisional song-bound receipt must be committed immediately");
         expect("track_request_submitted".equals(NativeSuggestionReceiptScope.read(
-                prefs,null,oldScopeOne,new String[0],publisherOne)),
+                prefs,null,oldScopeOne,new String[0],publisherOne,songOne,false)),
                 "a new WebView must restore the provisional receipt");
+        expect("".equals(NativeSuggestionReceiptScope.read(
+                prefs,null,oldScopeOne,new String[0],publisherOne,songTwo,false)),
+                "same numeric Publisher ID must not transfer a receipt to another song");
 
         // Token refresh rotates ciphertext. The old session scope is retained
         // for the same authenticated account, then migrated to its stable key.
         expect("track_request_submitted".equals(NativeSuggestionReceiptScope.read(
-                prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},publisherOne)),
+                prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},
+                publisherOne,songOne,false)),
                 "receipt must survive session ciphertext rotation");
         String stableKey=NativeSuggestionReceiptScope.preferenceKeyForScope(
-                "account:"+accountA,publisherOne);
+                "account:"+accountA,publisherOne,songOne);
         expect("track_request_submitted".equals(prefs.get(stableKey)),
-                "legacy receipt must migrate to the stable account key");
+                "legacy session receipt must migrate to the stable song-bound account key");
         expect(!prefs.values.containsKey(provisionalKey),
-                "legacy key must be removed only after stable-key persistence");
+                "provisional key must be removed only after stable-key persistence");
 
         expect(NativeSuggestionReceiptScope.remember(
-                prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},publisherTwo,
-                "track_pending"),
+                prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},
+                publisherTwo,songTwo,"track_pending"),
                 "second song receipt must persist under the stable account");
         expect("track_pending".equals(NativeSuggestionReceiptScope.read(
-                prefs,accountA,oldScopeThree,new String[]{oldScopeTwo},publisherTwo)),
+                prefs,accountA,oldScopeThree,new String[]{oldScopeTwo},
+                publisherTwo,songTwo,false)),
                 "second song receipt must survive another token refresh");
         expect("".equals(NativeSuggestionReceiptScope.read(
-                prefs,accountB,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},publisherOne)),
+                prefs,accountB,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},
+                publisherOne,songOne,false)),
                 "another account must not inherit the receipt");
+
+        // A1-576 ID-only receipt migration is allowed only with exact source-bound ID-A.
+        String legacyPublisher="777777";
+        String legacyKey=NativeSuggestionReceiptScope.preferenceKeyForScope(
+                oldScopeOne,legacyPublisher);
+        expect(prefs.put(legacyKey,"track_pending"),
+                "legacy test receipt must be available for migration");
+        expect("".equals(NativeSuggestionReceiptScope.read(
+                prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},
+                legacyPublisher,songTwo,false)),
+                "ID-only legacy receipt must not attach without exact ID-A");
+        expect("track_pending".equals(NativeSuggestionReceiptScope.read(
+                prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},
+                legacyPublisher,songTwo,true)),
+                "exact ID-A may migrate a legacy receipt into the song-bound key");
+        String migratedLegacyKey=NativeSuggestionReceiptScope.preferenceKeyForScope(
+                "account:"+accountA,legacyPublisher,songTwo);
+        expect("track_pending".equals(prefs.get(migratedLegacyKey))
+                        &&!prefs.values.containsKey(legacyKey),
+                "legacy receipt must migrate only after stable song-bound persistence");
+
         expect(!NativeSuggestionReceiptScope.remember(
-                prefs,accountA,oldScopeTwo,new String[0],publisherTwo,"unknown"),
+                prefs,accountA,oldScopeTwo,new String[0],
+                publisherTwo,songTwo,"unknown"),
                 "unrecognized server states must never be persisted");
 
         NativeSuggestionReceiptScope.clear(
-                prefs,accountA,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},publisherOne);
+                prefs,accountA,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},
+                publisherOne,songOne,false);
         expect("".equals(NativeSuggestionReceiptScope.read(
-                prefs,accountA,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},publisherOne)),
-                "clear must remove stable and legacy copies");
+                prefs,accountA,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},
+                publisherOne,songOne,false)),
+                "clear must remove stable and provisional copies for this song");
         System.out.println("NATIVE_SUGGESTION_RECEIPT_SCOPE_PASS");
     }
 }
