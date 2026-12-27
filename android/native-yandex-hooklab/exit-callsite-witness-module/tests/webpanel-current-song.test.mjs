@@ -1024,7 +1024,6 @@ assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
   "Песня уже предложена");
 assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
   "Версия на проверке");
-  "Уже предложена");
 assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
   "На проверке");
 assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,false);
@@ -1055,7 +1054,6 @@ assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
   "Предложение рассмотрено");
 assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
   "Версия доступна");
-  "Рассмотрена");
 assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
   "Доступна");
 assertButtons(false,false,"none",contributionUi);
