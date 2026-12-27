@@ -719,32 +719,26 @@ final class NativeCelikomWebPanel {
      * It never changes ID-A detection, native action gates, ID-B proof or API.
      */
     private static boolean isAcceptedSuggestionStatus(String status) {
-        return "track_request_submitted".equals(status)
-                ||"track_pending".equals(status)
-                ||"track_already_approved".equals(status);
+        return NativeSuggestionReceiptScope.isAcceptedStatus(status);
     }
 
-    private String suggestionReceiptPreferenceKeyForScope(String scope,String publisherId) {
-        if(scope==null||scope.isEmpty()||publisherId==null
-                ||!publisherId.matches("[1-9][0-9]{0,23}"))return null;
-        try {
-            byte[] digest=java.security.MessageDigest.getInstance("SHA-256")
-                .digest((scope+"|"+publisherId).getBytes(StandardCharsets.US_ASCII));
-            StringBuilder key=new StringBuilder("receipt_");
-            for(byte value:digest) {
-                key.append(Character.forDigit((value>>>4)&15,16));
-                key.append(Character.forDigit(value&15,16));
+    private NativeSuggestionReceiptScope.Preferences suggestionReceiptPreferences() {
+        final SharedPreferences prefs=activity.getApplicationContext()
+            .getSharedPreferences(SUGGESTION_RECEIPTS_PREFS,0);
+        return new NativeSuggestionReceiptScope.Preferences() {
+            @Override public String get(String key) {
+                try { return prefs.getString(key,""); }
+                catch(RuntimeException unavailable) { return ""; }
             }
-            return key.toString();
-        } catch(java.security.NoSuchAlgorithmException|RuntimeException unavailable) {
-            return null;
-        }
-    }
-
-    private String suggestionReceiptPreferenceKey(String publisherId) {
-        if(!control.hasSession())return null;
-        String scope=NativeOwnerSession.suggestionReceiptAccountScope(activity);
-        return scope==null?null:suggestionReceiptPreferenceKeyForScope("account:"+scope,publisherId);
+            @Override public boolean put(String key,String status) {
+                try { return prefs.edit().putString(key,status).commit(); }
+                catch(RuntimeException unavailable) { return false; }
+            }
+            @Override public boolean remove(String key) {
+                try { return prefs.edit().remove(key).commit(); }
+                catch(RuntimeException unavailable) { return false; }
+            }
+        };
     }
 
     private java.util.LinkedHashSet<String> suggestionReceiptLegacyScopes() {
@@ -756,69 +750,52 @@ final class NativeCelikomWebPanel {
         return scopes;
     }
 
-    private void removeLegacySuggestionReceiptKeys(SharedPreferences.Editor editor,String publisherId) {
-        for(String scope:suggestionReceiptLegacyScopes()) {
-            String legacyKey=suggestionReceiptPreferenceKeyForScope(scope,publisherId);
-            if(legacyKey!=null)editor.remove(legacyKey);
-        }
+    private String[] suggestionReceiptLegacyScopeArray() {
+        return suggestionReceiptLegacyScopes().toArray(new String[0]);
     }
 
     private String suggestionReceiptStatusFor(String publisherId) {
-        String key=suggestionReceiptPreferenceKey(publisherId);
-        if(key==null)return "";
-        SharedPreferences prefs=activity.getApplicationContext()
-            .getSharedPreferences(SUGGESTION_RECEIPTS_PREFS,0);
-        try {
-            String status=prefs.getString(key,"");
-            if(isAcceptedSuggestionStatus(status))return status;
-            for(String scope:suggestionReceiptLegacyScopes()) {
-                String legacyKey=suggestionReceiptPreferenceKeyForScope(scope,publisherId);
-                String legacyValue=legacyKey==null?null:prefs.getString(legacyKey,"");
-                if(isAcceptedSuggestionStatus(legacyValue)) {
-                    SharedPreferences.Editor editor=prefs.edit().putString(key,legacyValue);
-                    removeLegacySuggestionReceiptKeys(editor,publisherId);
-                    editor.commit();
-                    return legacyValue;
-                }
-            }
-        } catch(RuntimeException unavailable) { }
-        return "";
+        return NativeSuggestionReceiptScope.read(
+            suggestionReceiptPreferences(),
+            NativeOwnerSession.suggestionReceiptAccountScope(activity),
+            catalogueStatusSessionScope(),
+            suggestionReceiptLegacyScopeArray(),
+            publisherId);
     }
 
     private void rememberSuggestionReceipt(String publisherId,String status) {
         if(!isAcceptedSuggestionStatus(status))return;
-        SharedPreferences prefs=activity.getApplicationContext()
-            .getSharedPreferences(SUGGESTION_RECEIPTS_PREFS,0);
-        String key=suggestionReceiptPreferenceKey(publisherId);
-        if(key!=null) {
-            SharedPreferences.Editor editor=prefs.edit().putString(key,status);
-            removeLegacySuggestionReceiptKeys(editor,publisherId);
-            editor.commit();
-            return;
-        }
-        if(!control.hasSession())return;
+        String accountScope=NativeOwnerSession.suggestionReceiptAccountScope(activity);
+        String sessionScope=catalogueStatusSessionScope();
+        boolean stored=NativeSuggestionReceiptScope.remember(
+            suggestionReceiptPreferences(),accountScope,sessionScope,
+            suggestionReceiptLegacyScopeArray(),publisherId,status);
+        traceSuggestion("SUGGEST_RECEIPT",stored?"STORED":"FAILED",
+            accountScope==null?"PROVISIONAL_SESSION_SCOPE":"ACCOUNT_SCOPE");
+        if(accountScope!=null||!control.hasSession())return;
         final long receiptOwnerEpoch=control.ownerEpoch();
         control.customerGet("auth/me",(data,error)->{
             if(data==null||receiptOwnerEpoch!=control.ownerEpoch())return;
             NativeOwnerSession.rememberSuggestionReceiptAccount(activity,data);
-            String resolvedKey=suggestionReceiptPreferenceKey(publisherId);
-            if(resolvedKey==null)return;
-            SharedPreferences.Editor editor=prefs.edit().putString(resolvedKey,status);
-            removeLegacySuggestionReceiptKeys(editor,publisherId);
-            editor.commit();
+            String resolvedScope=NativeOwnerSession.suggestionReceiptAccountScope(activity);
+            if(resolvedScope==null)return;
+            String migrated=NativeSuggestionReceiptScope.read(
+                suggestionReceiptPreferences(),resolvedScope,catalogueStatusSessionScope(),
+                suggestionReceiptLegacyScopeArray(),publisherId);
+            if(isAcceptedSuggestionStatus(migrated))
+                traceSuggestion("SUGGEST_RECEIPT","MIGRATED","LEGACY_TO_ACCOUNT_SCOPE");
             NativeCurrentSong.State current=songState.state();
             if(current!=null&&current.ownerEpoch==receiptOwnerEpoch)publishSongState(current);
         });
     }
 
     private void clearSuggestionReceipt(String publisherId) {
-        String key=suggestionReceiptPreferenceKey(publisherId);
-        SharedPreferences prefs=activity.getApplicationContext()
-            .getSharedPreferences(SUGGESTION_RECEIPTS_PREFS,0);
-        SharedPreferences.Editor editor=prefs.edit();
-        if(key!=null)editor.remove(key);
-        removeLegacySuggestionReceiptKeys(editor,publisherId);
-        editor.commit();
+        NativeSuggestionReceiptScope.clear(
+            suggestionReceiptPreferences(),
+            NativeOwnerSession.suggestionReceiptAccountScope(activity),
+            catalogueStatusSessionScope(),
+            suggestionReceiptLegacyScopeArray(),
+            publisherId);
     }
 
     private String catalogueStatusSessionScope() {
@@ -919,12 +896,19 @@ final class NativeCelikomWebPanel {
                 if(previousAdmin!=null&&currentAdminRequest(adminSerial,ownerEpoch,accountScope))
                     send("admin",json("allowed",previousAdmin.booleanValue()),revealOnce);
                 control.customerGet("auth/me",(data,error)->{
-                    if(!currentAdminRequest(adminSerial,ownerEpoch,accountScope))return;
-                    if(data!=null) {
+                    // Token refresh rotates the encrypted-session fingerprint without
+                    // changing the authenticated account or owner epoch. Hydrate the
+                    // stable receipt scope before the admin-only session-fingerprint
+                    // fence below, otherwise this valid auth/me result is discarded.
+                    if(data!=null&&adminSerial==adminRequestSerial
+                            &&ownerEpoch==control.ownerEpoch()&&control.hasSession()) {
                         NativeOwnerSession.rememberSuggestionReceiptAccount(activity,data);
-                        send("profile",data);
                         NativeCurrentSong.State current=songState.state();
                         if(current!=null)publishSongState(current);
+                    }
+                    if(!currentAdminRequest(adminSerial,ownerEpoch,accountScope))return;
+                    if(data!=null) {
+                        send("profile",data);
                         boolean allowed=control.diagnosticAccessAllowedForAccount(data);
                         rememberAdminFor(accountScope,allowed);
                         send("admin",json("allowed",allowed),
@@ -1044,7 +1028,6 @@ final class NativeCelikomWebPanel {
                 return;
             case "login":
                 control.login(email,password,status->{
-                    if("signed_in".equals(status))NativeOwnerSession.clearSuggestionReceiptAccountScope(activity);
                     send("auth",json("status",status));
                     if("signed_in".equals(status)) {
                         // A1-486: trial activation requires an explicit Start after email verification.
@@ -1058,7 +1041,6 @@ final class NativeCelikomWebPanel {
                 return;
             case "verify":
                 control.verify(email,d.optString("code",""),status->{
-                    if("signed_in".equals(status))NativeOwnerSession.clearSuggestionReceiptAccountScope(activity);
                     send("auth",json("status",status));
                     if("signed_in".equals(status)) {
                         // A1-486: trial activation requires an explicit Start after email verification.
