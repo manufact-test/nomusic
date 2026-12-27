@@ -341,9 +341,17 @@ assert.equal(audioPendingUi.q("[data-suggest-note]").textContent,
   "Версия этой песни уже находится на проверке. Предложение не отправлено.");
 
 // A reviewed proposal is terminal and blocks a second submission.
+const authoritativePendingUi=buildRenderer();
+authoritativePendingUi.q("[data-suggest-panel]").hidden=false;
+authoritativePendingUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted",contribution:{
+  available:true,requestStatus:"pending",audioStatus:"none",revision:1,ownerEpoch:5
+}}));
+assert.equal(authoritativePendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на проверке",
+  "server pending state overrides the local just-submitted receipt");
+
 const reviewedUi=buildRenderer();
 reviewedUi.q("[data-suggest-panel]").hidden=false;
-reviewedUi.renderCurrentSong(payload({contribution:{
+reviewedUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted",contribution:{
   available:true,requestStatus:"reviewed",audioStatus:"none",revision:1,ownerEpoch:5
 }}));
 assert.equal(reviewedUi.q("[data-suggest-result]").hidden,false);
