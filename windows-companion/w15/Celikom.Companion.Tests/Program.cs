@@ -3199,7 +3199,7 @@ try
              !CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
                  ordinaryOriginal, ordinaryOriginal.TrackId, "none", false),
              "W231 another track or an unconfirmed read cannot supply the caption");
-        foreach (var stale in new[] {
+        foreach (var captionGuardSnapshot in new[] {
             ordinaryOriginal with { Enabled = false },
             ordinaryOriginal with { HeartbeatFresh = false },
             ordinaryOriginal with { PlayerUnavailable = true },
@@ -3211,7 +3211,7 @@ try
             ordinaryOriginal with { Source = "ACTIVE_REPLACEMENT", Status = "NATIVE_SOURCE_VERIFIED" }
         })
             Test(!CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
-                    stale, stale.TrackId, "none", true),
+                    captionGuardSnapshot, captionGuardSnapshot.TrackId, "none", true),
                  "W231 stale, recovering, mapped and CELIKOM playback keep their existing status");
 
         using (var unverifiedOriginal = await SendW141Heartbeat(new {
