@@ -1,3 +1,41 @@
+Latest extension checkpoint: **0.4.119**, privately delivered. Main line below track shows actual playback source only; all proposal/upload/moderation/catalog statuses remain inside action panels. Read CELIKOM-EXTENSION-119-AUDIO-ONLY-MAIN-BADGE-20261227.md first.
+
+## Private owner0.4.119 delivered —27 December2026
+
+ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.119.zip
+Final source280a1c91367b550d44654f89967695c69a47fa10; build52105596476 attempt1.
+2529907bytes; SHA256 0ad8366f6a90ed0cbfbced0534c82175d6b9f3532817f9722c50e6427726a992.
+Independent protected spool verification52107158293 / job161121483032 PASS.
+Owner approval/delivery commitcb9c39ab64ce82742616d59144deea99366350db.
+Delivery52107304691 / job161121954230 PASS: trusted approval/source/spool/receipt,
+authorized versioned/latest HTTPS200 exact size/SHA256; independent Work anonymous401.
+public_stable remainsnull; no Store/customer release. Owner acceptance pending.
+
+603 extension tests, package/manifest/security74files PASS. Complete support/native
+regression52106264994 / job161118635318 SUCCESS at5578308603e3dcff9b24be55ae88af882794f862.
+Verified extension tree identical to final ZIP source280a1c9. Existing browser timeout
+assertion was updated from removed catalog-error/absence text to actual request
+progress/recovery plus stable original-source label. No check was removed or weakened.
+Native Chrome PASS: popup scroll/no ResizeObserver loop, decoded audio/transition,
+promo/manual close/45s, original-media diagnostics and upload/support recovery.
+
+Initial scoped run52105152788 stopped on unrelated pre-existing Android571/572 docs
+missing final newlines. Dedicated existing support workflow's UI triggers expanded;
+no Android docs or unrelated CI guard changed here. A native assertion initially
+expected the now-deliberately-removed catalog message; adapted to new requested UI,
+then full checks passed. Artifact's duplicate native step was still running when
+delivery was verified and is NOT claimed passed. Obsolete119A/119B candidates never
+approved/delivered. Busy older artifact jobs delayed final build; first preflight
+refused safely before receipt existed. Retried only after the actual build staged.
+
+Shared main refreshed throughout. Preserved completed independent W229 runner audit
+52106404663 before reusing maintenance. No server/API/admin/Android/Windows runtime,
+auth, playback behavior, diagnostics118 or permissions changes. Restore original
+dropdown, not detached window/sidebar. Main lower line is playback-source only;
+catalog/proposal/moderation states remain available inside Upload/Suggest panels.
+No initial catalog-loading placeholder, stale cached availability, account prompt
+or catalog-error text is shown in that source line. Top operational status retained.
+
 Latest extension checkpoint: **0.4.118**, private support evidence deployed and owner ZIP verified. Read CELIKOM-EXTENSION-118-PRIVATE-SUPPORT-EVIDENCE-20261226.md first. Both support kinds preserve the same sanitized snapshot; strict PHP validation, customer-API privacy and private admin export. Android/Windows implementations unchanged.
 
 ## Installed and privately delivered —26 December2026
