@@ -55,10 +55,12 @@ assert.match(ownerSource,/connection\.getErrorStream\(\)/,
   "HTTP 409 duplicate/approval responses must be read");
 assert.doesNotMatch(javaSource,/if\(!control\.hasSession\(\)\|\|suggestionBusy\)return;/,
   "native Suggest must never silently drop a click while another song is resolving");
-assert.ok(javaSource.includes('control.customerGet("tracks/version-status?service=yandex&track_id="+trackIdB'),
-  "Suggest checks the exact resolved ID-B against the read-only status API before POST");
-assert.match(javaSource,/SuggestionPreflight\.resolve\(/,
-  "the preflight blocks existing pending/reviewed/approved tracks");
+assert.match(javaSource,/background\.resolveContributionIdForSubmit\(suggested/,
+  "Suggest requires the existing exact ID-B submission proof");
+assert.match(javaSource,/control\.requestTrack\(trackIdB/,
+  "Suggest uses the existing authenticated server POST path");
+assert.doesNotMatch(javaSource,/SuggestionPreflight/,
+  "informational requestStatus is not promoted into a new action gate");
 function extractNestedClass(source, marker) {
   const start = source.indexOf(marker);
   assert.ok(start >= 0, "missing nested Java contract: " + marker);
