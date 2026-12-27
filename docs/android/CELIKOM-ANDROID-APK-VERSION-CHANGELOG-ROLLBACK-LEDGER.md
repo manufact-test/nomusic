@@ -1,4 +1,18 @@
-## АКТУАЛЬНО — 27.12.2026 / A1-570: ПРИВАТНАЯ CELIKOM 100.40 / 24025668 ВЫДАНА
+## АКТУАЛЬНО — 27.12.2026 / A1-571: ПРИВАТНАЯ ПЕРЕСБОРКА CELIKOM 100.40 / 24025668 ВЫДАНА
+
+- **Владелец отдельно разрешил приватную APK после завершения A1-571 source-only исправления.** Это пересборка того же versionCode `24025668`, не новая публичная версия. Режим строго `UPDATE_EXISTING`; first-install запрещён.
+- **Owner-private build:** [run 52098931334 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52098931334), artifact ID `17972272453`, ZIP size **52 751 733 байта**, ZIP SHA-256 `296bde7041a2448fabf99728c63d3b4a1db7e18c4c4d9e6ea02ac156b8889e35`.
+- **APK:** `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, internal version **100.40**, Android `versionCode=24025668`, upstream Yandex `versionName=2025.10.4 #120.1gpr`, size **72 630 310 байт**, SHA-256 `1868b02cbc483d45599b4d013fdd512d3ebbf1ec88a7579690a7d7afcbd707cc`.
+- **Подпись:** постоянный owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `owner_signer_verified=true`, сертификат совпал с установленным. `UPDATE_EXISTING`, `first_install_authorized=false`, `product_release=false`.
+- **Source snapshot APK:** `7486c9365537e888e5ae88d5f229dfc94428225b` (ветка `main`). Последующий `f3a96a7bb8028eaf6da808c6e086600996c1e19e` исправляет только ожидание A1-563 static test от имени A1-570 к A1-571; APK source не меняет.
+- **PASS:** exact full-diff/prebuild; GOLDEN audio-core integrity; pinned XAPK/source generation; Android module Gradle build; ID-A/WebPanel/ID-B and account-specific regressions; pure-Java A1-571 identity/wait tests; final package, signer, package/version and provenance verification. Build run `52098931334` завершился `success`.
+- **Runtime НЕ проверен:** `build_mode=PACKAGE_ONLY_NO_EMULATOR_RUNTIME_TEST`, `native_runtime_tested=false`, `audio_tested=false`, Redroid Android 13 gate не запускался из-за известного guest infrastructure limitation. APK собрана и подписана, но работу на HONOR 50 должен подтвердить владелец.
+- **Следующий шаг:** установить эту пересборку поверх уже установленной CELIKOM 100.40 на HONOR 50; не удалять приложение и не очищать данные. Проверить Suggest и Upload, затем прислать свежий diagnostic TXT.
+- **Публичная Stable остаётся 100.31 / 24025659.** Stable, OTA, Floki, сайт, production и публичная публикация не менялись и не запускались.
+- **Не трогать:** ID-A action gates, GOLDEN аудиоядро, backend/API/БД/admin, Windows, extension, OTA/Update Center и signer/secrets.
+
+---
+## ИСТОРИЯ — 27.12.2026 / A1-570: ПЕРВАЯ ПРИВАТНАЯ CELIKOM 100.40 / 24025668 ВЫДАНА (ЗАМЕНЕНА A1-571)
 
 - **Владелец разрешил и получил новую приватную APK.** Внутренняя версия **100.40**, Android versionCode **24025668**. Предыдущая приватная 100.39 / 24025667 сохранена как update base. Режим строго `UPDATE_EXISTING`; first-install запрещён.
 - **Build:** [A1-570 owner-private run 52090138650 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52090138650), artifact ID `17968742477`. APK `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, размер **72 626 214 байт**, SHA-256 `e44e04465947f4a321f71258d11a2823eea16a59b7674971af625a0e5e3dbf77`.

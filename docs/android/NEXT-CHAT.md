@@ -1,4 +1,17 @@
-# АКТУАЛЬНО — 27.12.2026 / A1-571: 100.40 — АДМИН-ОТПРАВКА НЕ ЗАВЕРШАЕТСЯ, НУЖЕН УЗКИЙ ID-B FIX
+# АКТУАЛЬНО — 27.12.2026 / A1-571: ПРИВАТНАЯ APK 100.40 ПЕРЕСОБРАНА, ЖДЁМ HONOR 50
+
+**Первым прочитать:** [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
+
+- **Выдана приватная пересборка:** CELIKOM 100.40 / `versionCode=24025668`, `UPDATE_EXISTING`, пакет `pro.celikom.yandex.nativeclonelab`.
+- **APK:** [скачать CELIKOM A1-571 100.40](sandbox:/mnt/data/CELIKOM-A1-571-10040-24025668.apk). SHA-256 `1868b02cbc483d45599b4d013fdd512d3ebbf1ec88a7579690a7d7afcbd707cc`, размер 72 630 310 байт.
+- **Owner-private CI:** [run 52098931334 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52098931334), artifact `17972272453`. APK собрана из source snapshot `7486c9365537e888e5ae88d5f229dfc94428225b`, постоянный signer сохранён.
+- Full-diff/prebuild, GOLDEN audio-core, module build, ID-A/WebPanel/ID-B regressions, account-specific gates, pure-Java tests, package/signature/provenance — PASS.
+- **Runtime ещё не подтверждён:** `native_runtime_tested=false`, `audio_tested=false`. Не считать Suggest/Upload исправленными на телефоне до свежей диагностики HONOR 50.
+- **Установка:** поверх уже установленной CELIKOM 100.40; не удалять приложение и не очищать данные. Проверить предложение песни и загрузку версии, затем прислать diagnostic TXT.
+- **Публичная Stable остаётся 100.31 / 24025659.** Не запускать OTA, Stable, Floki, сайт или публичную публикацию. First-install запрещён.
+
+---
+# ИСТОРИЯ — A1-571 SOURCE-ONLY HANDOFF ДО ОТДЕЛЬНОЙ АВТОРИЗАЦИИ ПРИВАТНОЙ APK
 
 **Первым прочитать:** [CELIKOM A1-571 — 100.40 transient ID-B proof / Suggest-Upload handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`. Перед любым действием получить фактический HEAD.
 
@@ -9,7 +22,7 @@
 - **ID-A не трогать:** не ослаблять `NativeCurrentSong`/revision, `publisherTrackId`, `songState.same`, `publisherForAction`, `matchesPublisherForAction`, `canSuggestWindow`, `canUploadWindow` и action gates. Если ID-A pin сменился или отсутствует — отменить POST, показать причину, разблокировать кнопку. Не использовать ID-B как замену ID-A.
 - **Не трогать аудио:** GOLDEN 24025620, ExoPlayer/Media3, Source/Period/DataSource, FileInfo strict flow, Cipher/Decoder/PCM/AudioTrack, routing, Start/Stop, очередь и «Моя волна». Не добавлять новые audio/player hooks.
 - **Не трогать остальное:** backend/API/DB/admin, Windows, extension, сайт, Floki, OTA/Update Center, signer/secrets, A1-514. Только Android submission proof consumer + UI feedback + tests.
-- **Разрешено сейчас:** узкая source-only правка и тесты в `main`. **Запрещено без нового поручения:** APK/versionCode, Stable/OTA/Floki/publication. После source-only проверок отчитаться и остановиться.
+- **На момент этого handoff:** была разрешена только source-only правка. Позднее владелец отдельно разрешил приватную пересборку 100.40; актуальный APK и дальнейшие действия указаны в верхнем блоке. Stable/OTA/Floki/publication по-прежнему запрещены.
 
 ---
 
