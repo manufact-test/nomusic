@@ -15,9 +15,6 @@
 
 # ИСТОРИЯ — A1-570 / ПРИВАТНАЯ APK 100.40 ВЫДАНА (SUPERSEDED BY A1-571)
 
-# ИСТОРИЯ — A1-570 / ПРИВАТНАЯ APK 100.40 ВЫДАНА (SUPERSEDED BY A1-571)
-
-
 **Первым прочитать:** [CELIKOM A1-569/A1-570 — ID-B bounded wait и выпуск 100.40](CELIKOM-A1-569-BOUNDED-IDB-ADMIN-SUBMISSION-WAIT-20261227.md). Единственная рабочая ветка — `main`. APK собрана из source snapshot `ac9da03c10f09fc7744e786f3b81a4c547c46dc9`; текущий docs-only HEAD может быть новее — перед новой работой перепроверить `main`.
 
 - **Выданный файл:** `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`; внутренняя версия **100.40**, Android `versionCode=24025668`, исходный Yandex `versionName=2025.10.4 #120.1gpr`.
