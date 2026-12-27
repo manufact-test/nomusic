@@ -1,14 +1,18 @@
-## АКТУАЛЬНО — 27.12.2026 / A1-572: SOURCE FIX ПО HONOR 50 ДИАГНОСТИКЕ, ПРИВАТНАЯ ПЕРЕСБОРКА 100.40
+## АКТУАЛЬНО — 27.12.2026 / A1-572: ПРИВАТНАЯ CELIKOM 100.40 / 24025668 СОБРАНА И ВЫДАНА
 
 - **Runtime evidence:** владелец прислал screenshot и `CELIKOM-A1-Diagnostics-1798370354330.txt` после установки A1-571 100.40 / `24025668`.
 - **Фактический отказ:** `ADMIN_IDB_RESOLUTION STARTED / BOUNDED_WAIT` → `FAILED / STALE_IDENTITY` примерно через 19.864 секунды; административный POST не был достигнут.
-- **Точный ID-B существовал:** A1-562 signed same-read и A1-513 exact selected MediaItem доказали ID `114056472` для «А мы на любовь гадали». В той же диагностике после этого ID-A snapshot перешёл на другую песню/revision; stale guard корректно не позволил отправить устаревшую заявку.
+- **Точный ID-B существовал:** A1-562 signed same-read и A1-513 exact selected MediaItem доказали ID `114056472` для «А мы на любовь гадали». Затем ID-A snapshot перешёл на другую песню/revision; stale guard корректно не позволил отправить устаревшую заявку.
 - **Корень дефекта A1-571 latch:** A1-562 join хранит owner-selected SLOT_B holder, а A1-513 resolution хранит renderer Period. Код ошибочно сравнивал `owner[7]` / read-join с renderer Period. Из-за разных объектов proof latch не принимал уже существующее доказательство.
-- **Исправление source-only в main:** commit `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. В `A1512IdBJoin` поле уточнено как `periodOrHolder`; A1-562 holder сравнивается с holder, A1-513 renderer Period остаётся отдельной привязкой. Revalidation сохраняет тот же owner holder и ID-A song snapshot.
-- **Suggest UI:** убрана отдельная плашка «Проверяем публичный ID песни…»; состояние ожидания отображается на кнопке «Отправляем…». При `track_request_submitted` показывается карточка «Предложение отправлено»; callback старой песни игнорируется после смены song identity.
-- **PASS:** [A1-506 UI regressions](https://github.com/manufact-test/nomusic/actions/runs/52102068088), [A1-571 protected/private source validation](https://github.com/manufact-test/nomusic/actions/runs/52102068015), [A1-562 ID-B source/JVM regressions](https://github.com/manufact-test/nomusic/actions/runs/52102068054). Полный A1-511 compile/JVM run `52102068016` ещё выполняется на момент этого handoff.
-- **Следующий артефакт:** приватная пересборка CELIKOM 100.40 / `24025668`, прежний signer, строго `UPDATE_EXISTING`; сборка запускается отдельно после прохождения owner prebuild gate. До результата новый APK не считать выданным.
-- **Не менять:** ID-A action gates, GOLDEN audio core, backend/API/БД/admin, Windows, extension, OTA/Update Center и signer/secrets. Public Stable остаётся 100.31 / 24025659; Stable/OTA/Floki/publication не запускать.
+- **Исправление source-only в main:** commit `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. В `A1512IdBJoin` поле уточнено как `periodOrHolder`; A1-562 holder сравнивается с holder, A1-513 renderer Period остаётся отдельной привязкой.
+- **Suggest UI:** убрана отдельная плашка «Проверяем публичный ID песни…»; ожидание отображается на кнопке «Отправляем…». При подтверждённом `track_request_submitted` показывается карточка «Предложение отправлено»; callback старой песни игнорируется после смены song identity.
+- **Новая приватная APK:** [Actions run 52102718436 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52102718436), artifact ID `17972984096`, ZIP size **52 752 166 байт**. APK `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, internal **100.40**, `versionCode=24025668`, size **72 630 310 байт**, SHA-256 `4ee7dc209f259e08b4d6e7734b9695e5b51a19453362a3b6bdcd70a9b7c2c1ee`.
+- **Подпись:** прежний owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `owner_signer_verified=true`. Mode `UPDATE_EXISTING`, `first_install_authorized=false`, `product_release=false`.
+- **PASS:** A1-506 UI `52102068088`; A1-571 private/protected validation `52102068015`; A1-562 ID-B source/JVM `52102068054`; A1-511 full compile/JVM `52102068016`; owner-private build run `52102718436` — SUCCESS. GOLDEN audio-core integrity, current-song/ID-A/WebPanel/ID-B regressions, account-specific gates, DEX/provenance/signature/package checks — PASS.
+- **Runtime НЕ проверен:** `build_mode=PACKAGE_ONLY_NO_EMULATOR_RUNTIME_TEST`, `native_runtime_tested=false`, `audio_tested=false`; Redroid guest runtime не запускался из-за известного инфраструктурного ограничения. Работу Suggest/Upload на HONOR 50 должен подтвердить владелец.
+- **Следующий шаг:** установить новую APK поверх текущей CELIKOM 100.40; не удалять приложение и не очищать данные. Проверить отправку предложения, затем прислать свежий diagnostic TXT.
+- **Публичная Stable остаётся 100.31 / 24025659.** Stable, OTA, Floki, сайт, production и публичная публикация не менялись.
+- **Не менять:** ID-A action gates, GOLDEN audio core, backend/API/БД/admin, Windows, extension, OTA/Update Center и signer/secrets.
 
 ---
 

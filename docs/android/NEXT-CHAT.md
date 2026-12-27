@@ -1,15 +1,17 @@
-# АКТУАЛЬНО — 27.12.2026 / A1-572: ИСПРАВЛЕН ID-B PROOF LATCH, ГОТОВИМ ПРИВАТНУЮ 100.40 ПЕРЕСБОРКУ
+# АКТУАЛЬНО — 27.12.2026 / A1-572: НОВАЯ ПРИВАТНАЯ APK 100.40 ГОТОВА, ЖДЁМ HONOR 50 RUNTIME
 
 **Первым прочитать:** [A1-571/A1-572 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
 
-- HONOR 50 diagnostics показали: точный ID-B `114056472` был подтверждён, но A1-571 latch сравнивал owner SLOT_B holder с renderer Period и отбрасывал proof. `ADMIN_IDB_RESOLUTION` завершился `STALE_IDENTITY`; POST не достигнут.
-- Source-only fix в main: `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. Holder и renderer Period теперь привязаны отдельно.
+- HONOR 50 diagnostics показали точный ID-B `114056472`, но A1-571 latch сравнивал owner SLOT_B holder с renderer Period и отбрасывал proof. `ADMIN_IDB_RESOLUTION` завершился `STALE_IDENTITY`; POST не достигнут.
+- Source fix: `706c201dde13d2fcde8b795f8cb7f66c65bdaf0a`. Holder и renderer Period теперь привязаны отдельно.
 - Suggest UI: нет отдельной плашки «Проверяем публичный ID песни…»; кнопка показывает «Отправляем…», после подтверждённого ответа сервера появляется карточка результата.
-- PASS: A1-506 UI `52102068088`; A1-571 private/protected validation `52102068015`; A1-562 ID-B source/JVM `52102068054`. Full A1-511 compile/JVM run `52102068016` был ещё в процессе.
-- Следующий APK: приватная CELIKOM 100.40 / `24025668`, прежняя подпись, только `UPDATE_EXISTING`. До появления нового build artifact предыдущую A1-571 APK не считать исправленной.
+- **Новая приватная APK готова:** [Actions run 52102718436 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52102718436), artifact `17972984096`. SHA-256 `4ee7dc209f259e08b4d6e7734b9695e5b51a19453362a3b6bdcd70a9b7c2c1ee`, size 72 630 310 байт. Signer прежний и verified; `UPDATE_EXISTING`, versionCode `24025668`.
+- PASS: A1-506 UI `52102068088`; A1-571 private/protected validation `52102068015`; A1-562 ID-B source/JVM `52102068054`; A1-511 full compile/JVM `52102068016`; owner-private build `52102718436` — SUCCESS.
+- Runtime на HONOR 50 ещё не подтверждён (`native_runtime_tested=false`, `audio_tested=false`). Установить поверх текущей 100.40, не удалять приложение и не очищать данные. Проверить Suggest и прислать свежий diagnostic TXT.
 - Public Stable 100.31 / 24025659 не трогать. Не запускать OTA, Floki, сайт или публичную публикацию. First-install запрещён.
 
 ---
+
 
 # ИСТОРИЯ — A1-571: ПРИВАТНАЯ APK 100.40 ПЕРЕСОБРАНА ДО HONOR 50 RUNTIME TEST
 

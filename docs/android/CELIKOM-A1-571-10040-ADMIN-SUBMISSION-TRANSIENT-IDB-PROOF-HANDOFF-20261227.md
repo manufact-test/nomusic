@@ -43,8 +43,8 @@ The A1-571 100.40 APK did not complete Suggest submission on the owner phone. Th
 - Последняя частная APK для HONOR 50: **100.40 / versionCode `24025668`**, пакет `pro.celikom.yandex.nativeclonelab`, режим `UPDATE_EXISTING`, signer владельца сохранён.
 - Последняя сборка: A1-571 private rebuild, source snapshot `7486c9365537e888e5ae88d5f229dfc94428225b`; run `52098931334`, artifact `17972272453`. APK SHA-256: `1868b02cbc483d45599b4d013fdd512d3ebbf1ec88a7579690a7d7afcbd707cc`. Предыдущая сборка A1-570 — историческая.
 - Публичная Stable остаётся **100.31 / `24025659`**. Не менять.
-- Новая диагностика подтверждает запуск 100.40 на HONOR 50: `WINDOW_BUILD_VERSION` содержит `V24025668`. Это runtime-наблюдение, но **административная отправка не подтверждена**.
-- В этом задании нет разрешения на новую APK, OTA, Stable, Floki, сайт или production publication.
+- Предыдущая A1-571 APK на HONOR 50 не выполнила административную отправку; причина зафиксирована в разделе 0.2. Новая A1-572 correction APK собрана, но её runtime на HONOR 50 ещё не проверен.
+- Владелец разрешил только приватную пересборку того же 100.40 / `24025668` для `UPDATE_EXISTING`. Это не разрешает новый versionCode, Stable, OTA, Floki, сайт или production publication.
 
 ## 2. Единственный диагностический источник
 
