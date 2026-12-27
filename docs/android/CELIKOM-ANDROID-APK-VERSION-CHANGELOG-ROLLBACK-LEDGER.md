@@ -1,3 +1,22 @@
+## ГОТОВО — 27.12.2026 / A1-576: ПРИВАТНАЯ CELIKOM 100.43 / 24025671 СОБРАНА
+
+- Владелец сообщил, что 100.42 после блокировки/выхода теряет отметки Suggest, уже предложенные песни снова выглядят доступными для предложения. 100.42 не считать runtime-принятой.
+- Причина: receipt scope зависел от шифротекста AES-GCM session; после refresh менялись ciphertext/ключ. Стабильный account scope не устанавливался надёжно из login/refresh response, а fallback запись ожидала async auth/me. В WebPanel CSS дополнительно скрывал badge внутри главной кнопки Suggest.
+- A1-576: account scope теперь берётся из authenticated session response; прежние session-scope keys сохраняются для миграции; auth/me hydration не отбрасывается только из-за смены session fingerprint; receipt записывается синхронно в provisional scope сразу после подтверждённого POST и мигрирует в стабильный account scope. Stable read не выполняет повторные SharedPreferences commits.
+- UI: primary Suggest button badge теперь видим; дублирующий panel-level badge скрыт. Если exact current ID-B сообщает `requestStatus=pending`, внутри панели показывается «Предложение уже на проверке», повторная отправка скрыта. Главная CTA, Upload и ID-A action gates не менялись.
+- ID-A detection/binding/action gates, ID-B resolver/proof latch и GOLDEN audio core не изменялись. ID-B proof по-прежнему обязателен; POST без точного подтверждения запрещён.
+- APK source commit: `3d96a55f7e0e7a21976a2c6327111eb1c0fcf4d8`. Позднейшие коммиты обновляют только тестовую проверку version guard и документы.
+- Build [workflow 52134560467 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52134560467); artifact ID `17986536063`; [full owner-test bundle](https://github.com/manufact-test/nomusic/actions/runs/52134560467/artifacts/17986536063).
+- APK: `CELIKOM-A1-497-24025671-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode **24025671** (internal label **100.43**); versionName `2025.10.4 #120.1gpr`; size **72,634,406 bytes**; SHA-256 `14a4812dbad6d6dd5b3cae157b30ae160240f7fca9e11dc9cf1c5af961ff127d`.
+- Bundle: `celikom-a1-497-24025671-update-center-owner-test-private.zip`; size **52,759,196 bytes**; SHA-256 `e749f4dc7a38f607ecb7a5f49cf6c8dfa911d2c3b81671cda90e9d1449fad27b`. Bundle contains APK, README, BUILD-PROVENANCE and SHA256SUMS.
+- Owner signer v3 verified; one signer; fingerprint `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, matches the installed owner signer. Embedded module APK was independently inspected: DEX contains `suggestion_receipt_account_scope`, `serverRequestPending`, `SUGGEST_RECEIPT`, `Уже предложена`, `track_pending` and `rememberSuggestionReceiptAccount`. Builder also verifies the embedded module bytes match the module APK compiled from this source commit.
+- `first_install_authorized=false`, `product_release=false`, mode `UPDATE_EXISTING`. Install strictly over **100.42**; do not uninstall or clear app data. Public Stable remains **100.31 / 24025659**. Stable/OTA/Floki/site/public catalogue unchanged.
+- **Runtime caveat:** `native_runtime_tested=false`, `audio_tested=false`; package-only build, no HONOR 50 runtime or playback test. Build/DEX/signature verification is not device acceptance.
+- After installation verify: (1) submit one song, navigate away, screen-lock, reopen; primary Suggest button must still show «Уже отправлена»; (2) exact ID-B pending song must show «Уже предложена» and hide duplicate submit inside panel; (3) account isolation; (4) Upload unchanged. Test first-song ID-B proof/POST separately; A1-576 did not modify the resolver. Do not blindly resubmit «Зануда — Нахуй» if it still appears as unsubmitted; export diagnostics.
+- Runtime PASS only after fresh HONOR 50 diagnostic TXT confirms these cases.
+
+---
+
 ## ГОТОВО — 27.12.2026 / A1-575: ПРИВАТНАЯ CELIKOM 100.42 / 24025670 СОБРАНА И ВЫДАНА
 
 - Владелец прямо разрешил завершить работу и выпустить новую приватную APK. Разрешение использовано только для owner-private `UPDATE_EXISTING`; **не** для Stable, OTA, Floki, first-install или публичной публикации.

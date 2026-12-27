@@ -1,3 +1,56 @@
+# CELIKOM A1-576 FOLLOW-UP — private 100.43 receipt persistence and ID-B pending UI
+
+**Date:** 2026-12-27  
+**Repository:** `manufact-test/nomusic`  
+**Branch:** `main`  
+**APK source commit:** `3d96a55f7e0e7a21976a2c6327111eb1c0fcf4d8`  
+**Status:** private APK built and signed; HONOR 50 runtime acceptance pending.
+
+## 1. Owner report that invalidated 100.42
+
+After installing 100.42, the owner reported that Suggest marks disappeared after song switching, screen lock, exit or reopening; songs already proposed appeared available for submission again. Treat 100.42 as failed runtime acceptance.
+
+## 2. Root cause and changes
+
+- The receipt key depended on encrypted AES-GCM session ciphertext, which changes when a session is re-saved/refreshed.
+- The stable account scope was not always established from login/refresh response; the async auth/me fallback could be rejected by the old session-fingerprint fence.
+- A1-576 derives stable account scope from the authenticated session response, preserves previous encrypted-session scope hashes for migration, hydrates account scope before the stale fingerprint early-return, and writes a provisional receipt synchronously immediately after server-confirmed POST.
+- Legacy session-scope receipts migrate to the stable account scope. Stable reads do not perform repeated preference cleanup commits.
+- The primary Suggest button badge was being explicitly hidden by CSS. A1-576 shows the badge in the main button and hides the duplicate panel-level status.
+- Exact current ID-B `requestStatus=pending` now shows «Предложение уже на проверке» and hides the duplicate submit inside the open Suggest panel. The main Suggest CTA and Upload action remain unchanged; ID-A gates remain unchanged.
+
+## 3. Protected boundaries
+
+A1-576 does not modify ID-A detection/binding/action gates, ID-B resolver/proof latch, source-period-holder binding, GOLDEN audio core, backend/API/DB/admin, Upload implementation, Windows, Chrome Extension, website/Floki, OTA/Update Center or signer/secrets. Exact ID-B proof remains mandatory before POST.
+
+## 4. Private 100.43 package
+
+- APK: `CELIKOM-A1-497-24025671-UPDATE-CENTER-OWNER-CANDIDATE.apk`
+- Package: `pro.celikom.yandex.nativeclonelab`
+- VersionCode: **24025671** (internal label **100.43**); Android versionName `2025.10.4 #120.1gpr`
+- Size: **72,634,406 bytes**
+- APK SHA-256: `14a4812dbad6d6dd5b3cae157b30ae160240f7fca9e11dc9cf1c5af961ff127d`
+- Owner signer v3 verified; one signer; fingerprint `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`
+- Build run [52134560467 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52134560467); artifact ID `17986536063`; [full owner-test bundle](https://github.com/manufact-test/nomusic/actions/runs/52134560467/artifacts/17986536063)
+- ZIP size **52,759,196 bytes**; ZIP SHA-256 `e749f4dc7a38f607ecb7a5f49cf6c8dfa911d2c3b81671cda90e9d1449fad27b`
+- Install mode `UPDATE_EXISTING` over **100.42**; `first_install_authorized=false`; `product_release=false`. Public Stable remains **100.31 / 24025659**.
+- Embedded module DEX markers independently inspected; builder verifies embedded module bytes match the current compiled module.
+- Provenance: `native_runtime_tested=false`, `audio_tested=false`. No HONOR 50 runtime/playback acceptance yet.
+
+## 5. Owner test plan
+
+Install 100.43 over 100.42 without uninstalling or clearing app data.
+
+1. Propose a song, switch away, screen-lock, exit/reopen WebPanel; main Suggest button must retain «Уже отправлена».
+2. For an exact current ID-B pending request, main button must show «Уже предложена» and the panel must not allow duplicate submit.
+3. Check receipt isolation across accounts and songs.
+4. Check Upload separately; implementation was not changed.
+5. Test first-song ID-B proof/POST separately; A1-576 did not modify the resolver. If it fails, export full diagnostics. Do not blindly resubmit «Зануда — Нахуй» if it still appears unsubmitted.
+
+Runtime PASS only after fresh HONOR 50 diagnostic TXT confirms these cases.
+
+---
+
 # CELIKOM A1-575 — Suggest receipt account scope + POST stage feedback
 **Date:** 2026-12-27  
 **Repository:** `manufact-test/nomusic`  

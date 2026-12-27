@@ -1,4 +1,4 @@
-> **АКТУАЛЬНО / 27.12.2026 / A1-575:** Приватная **100.42 / 24025670** собрана, подписана и передана владельцу для HONOR 50. Owner-private run [52127846739 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127846739), artifact ID `17983812858`; APK SHA-256 `97a6a046593d2ceb74666178d89f4609fe286892a8759d7f280ed14dcdc4850a`, размер **72,634,406 bytes**. Установка строго `UPDATE_EXISTING` поверх 100.41, прежняя owner-подпись подтверждена; `first_install_authorized=false`, `product_release=false`. Public Stable остаётся **100.31 / 24025659**. Source-only A1-562/A1-563, exact full-diff gate и owner build PASS. **HONOR 50 runtime acceptance ещё pending**: provenance указывает `native_runtime_tested=false`, `audio_tested=false`. Устанавливать поверх 100.41 без удаления приложения и очистки данных; после проверки прислать полный diagnostic TXT. См. [A1-575 handoff](CELIKOM-A1-575-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md) и [NEXT-CHAT](NEXT-CHAT.md).
+> **АКТУАЛЬНО / 27.12.2026 / A1-576:** Приватная **100.43 / 24025671** собрана, подписана и передана владельцу для HONOR 50. Owner-private run [52134560467 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52134560467), artifact ID `17986536063`; APK SHA-256 `14a4812dbad6d6dd5b3cae157b30ae160240f7fca9e11dc9cf1c5af961ff127d`, размер **72,634,406 bytes**. Установка строго `UPDATE_EXISTING` поверх 100.42; прежняя owner-подпись подтверждена; `first_install_authorized=false`, `product_release=false`. Public Stable остаётся **100.31 / 24025659**. A1-576 source/UI/receipt tests and owner build gates PASS. **HONOR 50 runtime acceptance ещё pending**: `native_runtime_tested=false`, `audio_tested=false`. Устанавливать поверх 100.42 без удаления приложения и очистки данных; после проверки прислать полный diagnostic TXT. См. [A1-576 follow-up](CELIKOM-A1-575-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md) и [NEXT-CHAT](NEXT-CHAT.md).
 
 > **ИСТОРИЧЕСКАЯ ЗАПИСЬ / A1-562 / 100.38:** Приватная 100.38 / 24025666 была собрана и выдана ранее. После неё были выданы приватные 100.39 / 24025667 и 100.40 / 24025668 (текущий HONOR 50 кандидат A1-570, см. актуальную запись выше). Исторические SHA, run и диагностики ниже относятся к прошлым пакетам и не задают текущий versionCode.
 
@@ -6,9 +6,9 @@
 
 > **ВАЖНО ДЛЯ ТЕКУЩЕГО PRIVATE ID-B ЦИКЛА / A1-575:** предыдущая 100.41 / 24025669 не прошла runtime-тест. Владелец разрешил приватную 100.42 / 24025670 только в режиме UPDATE_EXISTING поверх 100.41. Не удалять приложение и не очищать данные. Stable/OTA/Floki/root/publication и first-install не трогать.
 
-## 0. Текущий приватный ID-B цикл A1-575 и обязательный порядок owner APK
+## 0. Текущий приватный ID-B цикл A1-576 и обязательный порядок owner APK
 
-**Сейчас:** CELIKOM 100.42 / 24025670 уже собрана и выдана владельцу. Следующий шаг — установить её поверх 100.41 без удаления приложения и очистки данных, выполнить HONOR 50 runtime-проверку Suggest/receipt/Upload и прислать полный diagnostic TXT. Никаких новых APK, Stable/OTA/Floki/first-install действий без отдельного разрешения.
+**Сейчас:** CELIKOM 100.43 / 24025671 собрана и выдана владельцу. Следующий шаг — установить её поверх 100.42 без удаления приложения и очистки данных, выполнить HONOR 50 runtime-проверку receipt persistence, exact ID-B pending duplicate suppression, Upload и first-song ID-B proof/POST; затем прислать полный diagnostic TXT. Никаких новых APK, Stable/OTA/Floki/first-install действий без отдельного разрешения.
 
 ### Единственный допустимый private build workflow
 
