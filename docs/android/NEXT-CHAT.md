@@ -1,4 +1,22 @@
-# АКТУАЛЬНО — 27.12.2026 / A1-570: ПРИВАТНАЯ APK 100.40 ВЫДАНА; ЖДЁМ HONOR 50
+# АКТУАЛЬНО — 27.12.2026 / A1-571: 100.40 — АДМИН-ОТПРАВКА НЕ ЗАВЕРШАЕТСЯ, НУЖЕН УЗКИЙ ID-B FIX
+
+**Первым прочитать:** [CELIKOM A1-571 — 100.40 transient ID-B proof / Suggest-Upload handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`. Перед любым действием получить фактический HEAD.
+
+- **Последняя частная APK на HONOR 50:** 100.40 / `24025668`, `UPDATE_EXISTING`; публичная Stable остаётся 100.31 / `24025659`.
+- **Последняя диагностика:** `CELIKOM-A1-Diagnostics-1798365844918.txt`, build marker `V24025668`. Это TXT, не скриншот. Не возвращаться к старым изображениям и не повторять прежний разбор первой песни 100.38.
+- **Главный факт:** точный ID-B `143534969` для «А мы на любовь гадали» — Татем — доказан A1-512/A1-513, но selected MediaItem после exact события исчезает через 2 мс. Два старых admin resolver запуска завершаются `STALE_IDENTITY` из-за смены закреплённого revision; третий запуск ещё ожидал при экспорте. Успешного POST нет.
+- **Главная задача:** исправить только consumer/lifetime уже точного ID-B proof для Android Suggest/Upload и дать пользователю видимую реакцию во время ожидания. Проверить 45s/250ms wait против внутреннего 1000ms retry, повторную проверку того же MediaItem и `isCurrentContributionSubmission`.
+- **ID-A не трогать:** не ослаблять `NativeCurrentSong`/revision, `publisherTrackId`, `songState.same`, `publisherForAction`, `matchesPublisherForAction`, `canSuggestWindow`, `canUploadWindow` и action gates. Если ID-A pin сменился или отсутствует — отменить POST, показать причину, разблокировать кнопку. Не использовать ID-B как замену ID-A.
+- **Не трогать аудио:** GOLDEN 24025620, ExoPlayer/Media3, Source/Period/DataSource, FileInfo strict flow, Cipher/Decoder/PCM/AudioTrack, routing, Start/Stop, очередь и «Моя волна». Не добавлять новые audio/player hooks.
+- **Не трогать остальное:** backend/API/DB/admin, Windows, extension, сайт, Floki, OTA/Update Center, signer/secrets, A1-514. Только Android submission proof consumer + UI feedback + tests.
+- **Разрешено сейчас:** узкая source-only правка и тесты в `main`. **Запрещено без нового поручения:** APK/versionCode, Stable/OTA/Floki/publication. После source-only проверок отчитаться и остановиться.
+
+---
+
+# ИСТОРИЯ — A1-570 / ПРИВАТНАЯ APK 100.40 ВЫДАНА (SUPERSEDED BY A1-571)
+
+# ИСТОРИЯ — A1-570 / ПРИВАТНАЯ APK 100.40 ВЫДАНА (SUPERSEDED BY A1-571)
+
 
 **Первым прочитать:** [CELIKOM A1-569/A1-570 — ID-B bounded wait и выпуск 100.40](CELIKOM-A1-569-BOUNDED-IDB-ADMIN-SUBMISSION-WAIT-20261227.md). Единственная рабочая ветка — `main`. APK собрана из source snapshot `ac9da03c10f09fc7744e786f3b81a4c547c46dc9`; текущий docs-only HEAD может быть новее — перед новой работой перепроверить `main`.
 
@@ -9,6 +27,7 @@
 - **Runtime на телефоне не проверялся:** `native_runtime_tested=false`, `audio_tested=false`; сборка была package-only, без emulator runtime. Не считать исправление подтверждённым до диагностики HONOR 50.
 - **Следующий шаг владельца:** установить 100.40 вручную поверх уже установленной CELIKOM 100.39, не удаляя приложение и не очищая данные. Проверить обычное воспроизведение, отправку предложения, информационные статусы и загрузку версии; затем прислать свежий diagnostic TXT.
 - До разбора TXT ничего нового не собирать. Не трогать ID-A/action gates, аудиоядро/GOLDEN, FileInfo, backend/API/БД/admin, Windows, extension и OTA.
+
 
 ---
 
