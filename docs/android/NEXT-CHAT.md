@@ -3,7 +3,7 @@
 **Первым прочитать:** [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
 
 - **Выдана приватная пересборка:** CELIKOM 100.40 / `versionCode=24025668`, `UPDATE_EXISTING`, пакет `pro.celikom.yandex.nativeclonelab`.
-- **APK:** [скачать CELIKOM A1-571 100.40](sandbox:/mnt/data/CELIKOM-A1-571-10040-24025668.apk). SHA-256 `1868b02cbc483d45599b4d013fdd512d3ebbf1ec88a7579690a7d7afcbd707cc`, размер 72 630 310 байт.
+- **APK:** `CELIKOM-A1-497-24025668-UPDATE-CENTER-OWNER-CANDIDATE.apk` находится в приватном Actions artifact [17972272453](https://github.com/manufact-test/nomusic/actions/runs/52098931334/artifacts/17972272453). SHA-256 `1868b02cbc483d45599b4d013fdd512d3ebbf1ec88a7579690a7d7afcbd707cc`, размер 72 630 310 байт.
 - **Owner-private CI:** [run 52098931334 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52098931334), artifact `17972272453`. APK собрана из source snapshot `7486c9365537e888e5ae88d5f229dfc94428225b`, постоянный signer сохранён.
 - Full-diff/prebuild, GOLDEN audio-core, module build, ID-A/WebPanel/ID-B regressions, account-specific gates, pure-Java tests, package/signature/provenance — PASS.
 - **Runtime ещё не подтверждён:** `native_runtime_tested=false`, `audio_tested=false`. Не считать Suggest/Upload исправленными на телефоне до свежей диагностики HONOR 50.
