@@ -1,12 +1,13 @@
-# A1-571 owner-authorized private 100.40 rebuild with the transient ID-B proof latch.
-# A1-571: latch the exact renderer-time ID-B proof for one account-bound admin submission; retain bounded A1-569 wait; ID-A and audio remain unchanged.
+# A1-573 owner-authorized private 100.40 rebuild with persistent Suggest receipt after WebView recreation.
+# A1-571: retain the exact renderer-time ID-B proof for one account-bound admin submission and bounded A1-569 wait; ID-A and audio remain unchanged.
+# A1-573: persist only a server-confirmed Suggest receipt by account-session + ID-A, restore it after WebView recreation, and clear it after admin review.
 # A1-562 same-read Source/DataSource/selected-MediaItem proof remains the only ID-B source.
-# A1-571 source, Java compilation, pure-Java and protected-scope tests MUST pass before owner installation. Never publish production APK here.
+# A1-573 source, Java compilation, pure-Java and protected-scope tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes the exact source-scope gate, shared native regressions, one persistent-signer package build and a private Actions artifact only.
 # ID-A action gates, ID-B issuer checks, GOLDEN audio and existing FileInfo behavior remain protected.
 # CELIKOM 100.40 / 24025668 is rebuilt from current main for private UPDATE_EXISTING testing; public Stable remains 100.31 / 24025659.
-# Owner explicitly authorized this A1-571 private rebuild on 2026-12-27; no Stable/OTA/Floki/publication.
-name: CELIKOM A1-571 100.40 private transient ID-B proof latch (UPDATE_EXISTING)
+# Owner explicitly authorized this A1-573 private rebuild on 2026-12-27; no Stable/OTA/Floki/publication.
+name: CELIKOM A1-573 100.40 private Suggest receipt persistence (UPDATE_EXISTING)
 env:
   CELIKOM_A1_SOURCE_VERSION_CODE: '24025668'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
@@ -748,11 +749,11 @@ jobs:
             } > "$bundle/README-A1-405-RU.tmp"
           else
             {
-              echo "CELIKOM A1-571 / 100.40 / 24025668 — приватная проверка A1-571 (сохранение точного transient ID-B proof для одного admin submission), с сохранением A1-569 bounded wait; UPDATE_EXISTING поверх установленной CELIKOM 100.40."
-              echo "Это приватная пересборка CELIKOM 100.40 с исправлением A1-571 и тем же versionCode 24025668. Скачай APK из чата и установи поверх уже установленной CELIKOM 100.40; подпись остаётся прежней."
+              echo "CELIKOM A1-573 / 100.40 / 24025668 — приватная проверка A1-573 (сохранение подтверждённого результата Suggest после закрытия и повторного открытия CELIKOM), с сохранением A1-571 exact ID-B proof и A1-569 bounded wait; UPDATE_EXISTING поверх установленной CELIKOM 100.40."
+              echo "Это приватная пересборка CELIKOM 100.40 с исправлением A1-573 и тем же versionCode 24025668. Скачай APK из чата и установи поверх уже установленной CELIKOM 100.40; подпись остаётся прежней."
               echo "Не удаляй CELIKOM и не очищай данные. Режим установки — UPDATE_EXISTING с прежней подписью."
               echo "Пакет предназначен только для HONOR 50 runtime-проверки; не публикуется в Stable, OTA, Floki или публичный каталог. Публичная 100.31 / 24025659 остаётся без изменений."
-              echo "После установки проверь обычное воспроизведение, две информационные отметки по предложению/версии и отправку предложения песни; проверь, что карточка в админке ведёт на тот же трек в Яндекс Музыке. При возможности проверь загрузку версии. Затем пришли диагностический TXT."
+              echo "После установки проверь обычное воспроизведение; отправь предложение песни; закрой CELIKOM и открой снова на той же песне — карточка «Уже отправлена» должна восстановиться, повторная отправка должна быть недоступна. Проверь другую песню и очистку receipt после admin review. Upload проверь отдельно. Затем пришли диагностический TXT."
               echo "ID-A, его action gates и аудиоповедение не меняются. Только административные POST используют доказанный публичный ID-B; статусы A1-563 информационные."
             } > "$bundle/README-A1-405-RU.tmp"
           fi
@@ -821,7 +822,7 @@ jobs:
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
                "song_status_state": "A1_487_OWNER_GOLDEN_UNCHANGED_A1_491_FLOKI_CATALOGUE_IDENTITY_OWNER_UNVERIFIED",
-               "song_status_open_item": "100.40 first-song A1-562 ID-B PASS. A1-563 shared contribution statuses, A1-564 offline TXT probe, A1-566 ID-B admin POST, A1-569 bounded wait and A1-571 renderer-time transient ID-B proof latch included in this private rebuild; HONOR 50 runtime acceptance pending; ID-A/audio unchanged.",
+               "song_status_open_item": "100.40 first-song A1-562 ID-B PASS. A1-563 shared contribution statuses, A1-564 offline TXT probe, A1-566 ID-B admin POST, A1-569 bounded wait, A1-571 renderer-time transient ID-B proof latch and A1-573 persistent server-confirmed Suggest receipt included in this private rebuild; HONOR 50 runtime acceptance pending; ID-A/audio unchanged.",
               "combined_changes": [
                    "GOLDEN FileInfo patcher, Cipher and signed vendor XAPK preserved byte-for-byte; original Yandex single player/queue preserved",
                    "A1-480 exact signed factory string-result mode namespace for known CELIKOM/original FileInfo URLs; no vendor cache deletion",
@@ -833,7 +834,8 @@ jobs:
                    "A1-564 offline TXT decoder boundary analysis only; no runtime audio hook",
                    "A1-566 exact current ID-B selected for proposal/upload POST; ID-A remains the separate action-gate identity",
                    "A1-569 bounded wait for late exact ID-B proof before either administrative POST; no ID-A fallback",
-                    "A1-571 latch exact renderer-time ID-B proof for one account/song/revision-bound administrative submission; no MediaItem re-capture after proof capture"
+                    "A1-571 latch exact renderer-time ID-B proof for one account/song/revision-bound administrative submission; no MediaItem re-capture after proof capture",
+                    "A1-573 persist the server-confirmed Suggest receipt across WebView recreation, scoped to account session and ID-A; clear after admin review"
                ],
               "single_apk": True,
               "owner_signer_verified": True,
