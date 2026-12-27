@@ -101,3 +101,39 @@
 - Nested module APK `assets/lspatch/modules/pro.celikom.a1exitwitness.apk`, `classes4.dex` contains A1-574 markers `SuggestionRequestGate`, `TrackRequestResponse`, `track_request_submitted`, `track_pending` and `track_already_approved`.
 - Provenance caveat: `song_status_open_item` records A1-574, but `combined_changes` array ends at A1-573. This is a descriptive-list omission only; the APK source commit is `b7e363ecb0dcb4633edbf7b39f6de389173071bc`, and the A1-574 DEX markers were independently verified. The workflow summary was corrected for future builds; this already-built APK was not repacked.
 - Package-only build: **no HONOR 50 runtime acceptance**. Runtime, playback and Suggest still require owner verification.
+
+
+## 8. HONOR 50 runtime result and A1-575 follow-up — 27.12.2026
+
+The owner installed and tested private APK 100.41 / 24025669 on HONOR 50. Runtime acceptance was **not** achieved. Three distinct symptoms were reported:
+
+1. First song: Suggest showed «Отправляем…», but no request was submitted. Diagnostic sequence shows the ID-B pending wakeup rejected with `PENDING_OWNER_NOT_MATCH`; the later `ADMIN_IDB_RESOLUTION` ended with `STALE_IDENTITY`. No POST was reached. The old UI label incorrectly described the ID-B wait as POST.
+2. Second song: the suggestion was accepted and stayed visible while switching tracks, but the local submitted receipt disappeared after album/My Wave/WebPanel/lock-screen transitions. A1-573 stored receipts under a key derived from `catalogueStatusSessionScope()`, which hashes the encrypted session blob. AES-GCM re-encryption changes that blob and therefore changes the receipt key for the same account.
+3. `Зануда — Нахуй`: the song was already in the admin queue, but the UI showed Suggest. Diagnostic observed ID-B `1944608` in an exact current-period read, then the selected MediaItem became unavailable. The first positive read owner join reported `DIFFERENT_DATASOURCE` / `SOURCE_SETTER_ID_UNAVAILABLE`; no A1-571 proof latch was confirmed for this ID-B. Two ID-A candidate values (`148827378` and `44041076`) were also observed for the same snapshot. Do not assume either candidate is authoritative and do not bypass ID-A/ID-B checks.
+
+### A1-575 source follow-up
+
+- Receipt identity is now a stable SHA-256 scope derived from authenticated `auth/me.user.id`, combined with the publisher track ID. Raw account IDs are not stored in the receipt key.
+- `NativeOwnerSession` records up to 16 previous encrypted-session scope hashes per account during session save/clear. WebPanel checks the stable account key, then the current and remembered legacy keys; a matching legacy receipt is migrated to the stable key. Login/account switching clears the active scope pointer before `auth/me` repopulates it. Current song state is republished after account scope is known.
+- Suggest button feedback is split: «Проверяем песню…» while exact ID-B proof is pending; «Отправляем…» only after exact proof and final song/publisher identity checks, immediately before `requestTrack`.
+- Added trace events for Suggest gate, ID-B wait, POST start/completion and result. Added JVM account-scope tests and WebPanel stage regression assertions.
+- No changes to ID-A binding, ID-B resolver/proof latch, `SuggestionRequestGate` identity criteria, backend/API/DB/admin, Upload, or GOLDEN audio sources.
+
+### Source-only CI and release state
+
+- A1-506 UI/source regression: [52125082361 — PASS](https://github.com/manufact-test/nomusic/actions/runs/52125082361).
+- A1-562 ID-B same-read/source contracts: [52125082341 — PASS](https://github.com/manufact-test/nomusic/actions/runs/52125082341).
+- A1-574 private validation: [52125082324 — PASS](https://github.com/manufact-test/nomusic/actions/runs/52125082324); `build-and-deliver` was skipped. Only prebuild-evidence artifact was uploaded; **no APK was built**.
+- A1-563 full Android diagnostic Java compile and protected-boundary regressions: run [52125082239](https://github.com/manufact-test/nomusic/actions/runs/52125082239) is pending at the time of this document. The previous compile attempt caught a missing `SharedPreferences` import; fixed in commit `6b1a951`. Do not mark the source series fully validated until the latest A1-563 run passes.
+- Last private APK remains 100.41 / 24025669. Stable remains 100.31 / 24025659. No APK, OTA, Stable, or public publication was produced by A1-575.
+
+### Required next steps
+
+1. Confirm latest A1-563 source-only run completes successfully, including pure-Java `NativeSuggestionReceiptScopeTest` and protected ID-A/ID-B/audio boundary checks.
+2. Wait for explicit owner authorization before building any APK.
+3. After an authorized private build and UPDATE_EXISTING install, test:
+   - ID-B wait vs actual POST button text and trace;
+   - receipt persistence across WebPanel reopen, album, My Wave and screen lock;
+   - receipt isolation between accounts;
+   - `Зануда — Нахуй` local receipt migration and exact ID-B server status, without bypassing proof.
+4. Upload must be checked separately and its implementation must remain unchanged.

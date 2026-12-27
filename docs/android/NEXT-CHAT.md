@@ -1,4 +1,24 @@
-# АКТУАЛЬНО — 27.12.2026 / A1-574: ПРИВАТНАЯ APK 100.41 / 24025669 СОБРАНА; ЖДЁМ HONOR 50 RUNTIME TEST
+# АКТУАЛЬНО — 27.12.2026 / A1-575: SOURCE FIXES В MAIN; CI ЧАСТИЧНО PASS; НОВОЙ APK НЕТ
+
+**Сначала прочитать:** [A1-575 Suggest receipt account scope + POST stage](CELIKOM-A1-575-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md), затем [A1-574 Suggest POST / per-song gate](CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md), [A1-573 receipt persistence](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), [стандарт релизов](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md) и [APK ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md). Единственная рабочая ветка — `main`.
+
+- Текущий main HEAD: `6b1a951f8a92f7f07b0a0036458ec4b5880410a8`. A1-575 source commit: `9db0902d65fcf43797822822565543f92886a50b`; последующие test/guard fixes: `d09b15a27a34fe06710515403d46994abcac2ad1`, `a558ccc27635b1b359fd4939cbefec529d8488cc`, `12a09dd190cf11cbb82a851c86089618880a5c52`, import fix `6b1a951f8a92f7f07b0a0036458ec4b5880410a8`.
+- Последняя приватная APK остаётся **100.41 / versionCode 24025669**; она была протестирована на HONOR 50 и показала три runtime-проблемы. Новая APK не создавалась. Public Stable остаётся **100.31 / 24025659**.
+- Runtime findings:
+  1. Первая песня: UI показывал «Отправляем…» до завершения ID-B proof. Диагностика: pending wakeup отклонён как `PENDING_OWNER_NOT_MATCH`, затем `ADMIN_IDB_RESOLUTION` завершился `STALE_IDENTITY`; POST не достигнут. A1-575 разделяет UI-этапы «Проверяем песню…» и «Отправляем…», но не ослабляет ID-B.
+  2. Вторая песня: локальный receipt исчезал после переходов/повторного открытия WebPanel/блокировки. Старый receipt key зависел от зашифрованного session blob, который меняется при AES-GCM re-encryption. A1-575 переводит ключ на стабильный hash account ID и мигрирует доступные legacy session scopes.
+  3. `Зануда — Нахуй`: ID-B `1944608` наблюдался, но same-read owner join показал `DIFFERENT_DATASOURCE`, затем selected MediaItem стал unavailable; A1-571 proof latch для этого ID-B не подтверждён. В диагностике также присутствуют два ID-A candidate values `148827378` и `44041076` для того же snapshot. Не выбирать ID вручную и не обходить proof.
+- A1-575 меняет только receipt persistence / Suggest progress feedback / диагностические события. ID-A, ID-B resolver/proof latch, action gates и GOLDEN audio core не менялись.
+- CI:
+  - A1-506 [52125082361 — PASS](https://github.com/manufact-test/nomusic/actions/runs/52125082361).
+  - A1-562 [52125082341 — PASS](https://github.com/manufact-test/nomusic/actions/runs/52125082341).
+  - A1-574 private validation [52125082324 — PASS](https://github.com/manufact-test/nomusic/actions/runs/52125082324); `build-and-deliver` **SKIPPED**, artifact содержит только prebuild evidence, APK artifact отсутствует.
+  - A1-563 source-only [52125082239](https://github.com/manufact-test/nomusic/actions/runs/52125082239) ещё выполняется. Предыдущий compile run поймал отсутствующий import `SharedPreferences`; import добавлен в `6b1a951`. Не считать A1-563 PASS, пока latest run не завершится успешно.
+- **Никаких APK / OTA / Stable / public publication.** Сборка — только по прямому запросу владельца.
+- **Строгие запреты:** ID-A detection/binding/action gates; ID-B resolver/proof latch/source-period-holder binding; GOLDEN audio core/ExoPlayer/Media3/Source/Period/DataSource/FileInfo/Decoder/PCM/AudioTrack; backend/API/DB/admin; Upload; Windows; Chrome Extension; сайт/Floki; OTA/Update Center; signer/secrets/keys.
+
+---
+
 
 **Сначала прочитать:** [A1-574 Suggest POST / per-song gate handoff](CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md), затем [A1-573 runtime handoff](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), [A1-572 runtime handoff](CELIKOM-A1-572-10040-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md), исторический [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
 
