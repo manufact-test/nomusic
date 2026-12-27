@@ -3198,7 +3198,7 @@ try
                  ordinaryOriginal, "999", "none"),
              "W231 another track cannot supply the caption");
         var rememberedOriginal = new CompactContributionMemory();
-        rememberedOriginal.EnsureAccount("caption-install", "owner@example.test");
+        rememberedOriginal.BindAccount(true, "https://api.celikom.example", "caption-install", "owner@example.test");
         rememberedOriginal.RememberVersion(ordinaryOriginal.TrackId, "none", DateTimeOffset.UtcNow);
         Test(rememberedOriginal.TryGetVersion(ordinaryOriginal.TrackId, out var rememberedCaption) &&
              CompactPlaybackPresentation.OriginalCaptionWithoutReplacement(
