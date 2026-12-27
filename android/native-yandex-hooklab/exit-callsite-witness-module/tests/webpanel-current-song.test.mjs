@@ -360,8 +360,8 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
 
  // Native receipt storage is separate from ID-B status and persists even before
  // asynchronous auth/me hydration; tests exercise actual write/read/migration logic.
- assert.ok(javaSource.includes("rememberSuggestionReceipt(suggestionPublisherId,status)"));
- assert.ok(javaSource.includes("suggestionReceiptStatusFor(publisherTrackId)"));
+ assert.ok(javaSource.includes("rememberSuggestionReceipt(suggested,suggestionPublisherId,status)"));
+ assert.ok(javaSource.includes("suggestionReceiptStatusFor(\n            publisherTrackId,song,exactPublisherTrackId!=null)"));
  assert.ok(javaSource.includes("NativeSuggestionReceiptScope.remember("),
    "receipt must be committed synchronously under stable or provisional session scope");
  assert.ok(javaSource.includes("NativeSuggestionReceiptScope.read("),
@@ -377,7 +377,10 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
  assert.ok(javaSource.includes('getSharedPreferences(SUGGESTION_RECEIPTS_PREFS,0)'));
  assert.ok(receiptScopeSource.includes("static boolean remember("));
  assert.ok(receiptScopeSource.includes("static String read("));
- assert.ok(receiptScopeSource.includes("preferenceKeyForScope(currentSessionScope, publisherId)"));
+ assert.match(receiptScopeSource,/preferenceKeyForScope\(\s*currentSessionScope,publisherId,songFingerprint\)/);
+assert.ok(receiptScopeSource.includes("songFingerprint"));
+assert.ok(receiptScopeSource.includes("receipt_v2_"));
+assert.ok(javaSource.includes("exactPublisherTrackId!=null"));
  assert.ok(ownerSessionSource.includes("NativeSuggestionReceiptScope.fromUserId(nextUserId)"));
  assert.ok(ownerSessionSource.includes("rememberLegacyScope(p,previousScope,previousEncrypted)"));
  assert.ok(ownerSessionSource.includes('putString("suggestion_receipt_account_scope",nextScope)'));
