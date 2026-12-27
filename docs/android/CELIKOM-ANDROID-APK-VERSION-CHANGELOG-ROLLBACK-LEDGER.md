@@ -1,3 +1,17 @@
+## В ПРОЦЕССЕ — 27.12.2026 / A1-575: ПРИВАТНАЯ CELIKOM 100.42 / 24025670
+
+- Владелец прямо разрешил завершить работу и выпустить новую приватную APK. Разрешение относится только к owner-private `UPDATE_EXISTING`; **не** к Stable, OTA, Floki, first-install или публичной публикации.
+- Предыдущая приватная **100.41 / 24025669** не прошла HONOR 50 runtime-проверку трёх Suggest-сценариев. A1-575 исправляет стабильность receipt после обновления сессии, миграцию legacy receipt keys и неверную индикацию ID-B wait/POST.
+- Новый кандидат: **100.42 / Android versionCode 24025670**, package `pro.celikom.yandex.nativeclonelab`, установка строго поверх **100.41**. `first_install_authorized=false`, `product_release=false`.
+- Постоянный owner signer остаётся SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Public Stable остаётся **100.31 / 24025659**.
+- A1-575 source commit: `9db0902d65fcf437978364671d5c3a390e8c4a0e`? No — use actual source prep commit below: `9b5c0e174182e467389364671d5c3a390e8c4a0e`. Latest pre-trigger main HEAD: `2868b270b0e72cab566d2fbd078ebd3528715cb8`.
+- Source-only validation: A1-563 [run 52126991984 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52126991984); A1-562 [run 52127073919 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127073919). Owner-private prebuild validation [run 52127073780 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52127073780); build job correctly skipped before the explicit build marker.
+- The present commit carries `[build-only-a1-497]` and triggers exactly one private owner-signed 100.42 build. At commit time the APK/artifact does not yet exist; record its run, artifact, file size, signer and SHA-256 only after verified SUCCESS.
+- **Runtime caveat:** the first-song ID-B path remains fail-closed if exact proof is not available; the new UI must say «Проверяем песню…» and must not claim POST before proof. «Зануда — Нахуй» receipt restoration depends on the legacy local receipt key still existing; if the app still shows «Предложить», do not resubmit blindly—send diagnostics. Upload is checked separately and unchanged.
+- After delivery, install 100.42 over 100.41 without uninstalling or clearing app data. Test first-song ID-B wait/POST, second-song receipt persistence across switching/album/My Wave/WebPanel reopen/screen lock, «Зануда» legacy receipt migration, account isolation and Upload separately. Runtime PASS only after fresh HONOR 50 diagnostics.
+
+---
+
 ## ГОТОВО — 27.12.2026 / A1-574: ПРИВАТНАЯ CELIKOM 100.41 / 24025669 СОБРАНА И ВЫДАНА
 
 - Владелец явно запросил сборку приватной APK после A1-574.
