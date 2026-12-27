@@ -13,9 +13,6 @@
 
 ---
 
----
-
-
 # ИСТОРИЯ — A1-571: ПРИВАТНАЯ APK 100.40 ПЕРЕСОБРАНА ДО HONOR 50 RUNTIME TEST
 
 **Первым прочитать:** [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
