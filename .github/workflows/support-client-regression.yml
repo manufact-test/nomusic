@@ -12,6 +12,7 @@ on:
       # Popup-source labels share the same support/upload UI and native regression.
       - 'extension/src/popup/version-status.ts'
       - 'extension/popup/popup.html'
+      - 'scripts/test-upload-recovery-browser.mjs'
       - 'extension/tests/popup-presentation.test.mjs'
       - 'extension/tests/version-status-live.test.mjs'
       - 'extension/tests/popup-upload.integration.test.mjs'

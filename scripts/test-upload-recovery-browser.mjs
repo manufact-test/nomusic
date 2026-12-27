@@ -17,7 +17,7 @@ try{
  const nativeTimeout=window.setTimeout.bind(window);
  window.setTimeout=(fn,ms,...args)=>nativeTimeout(fn,ms===30000||ms===60000?500:ms,...args);
  const state={enabled:false,phase:'STOPPED',bridge:{healthy:true},track:{id:'1944599',confidence:260,ambiguous:false,metadata:{title:'Папиросы',artist:'Зануда',durationMs:200820}}};
- let blockStart=false,blockVersion=false,finishStart,posts=0;
+ let blockStart=false,blockVersion=false,finishStart,posts=0,versionReads=0;
  const access={allowed:true,source:'promo',reason:'promo_active',valid_until:null};
  window.chrome={runtime:{getURL:p=>new URL('../'+p,location.href).href,getManifest:()=>({version:'0.4.47'}),sendMessage:async m=>{
   if(m.type==='CELIKOM_STATUS_GET')return structuredClone(state);
@@ -25,7 +25,7 @@ try{
    if(m.enabled&&blockStart)return new Promise(resolve=>finishStart=resolve);
    state.enabled=m.enabled;state.phase=m.enabled?'READY':'STOPPED';return structuredClone(state);
   }
-  if(m.action==='track-status')return blockVersion?new Promise(()=>{}):{ok:true,status:'none'};
+  if(m.action==='track-status'){versionReads++;return blockVersion?new Promise(()=>{}):{ok:true,status:'none'};}
   if(m.action==='status')return {ok:true,available:true,signedIn:true,user:{email:'fixture@example.org'}};
   if(m.action==='entitlement'||m.action==='access-preview')return {ok:true,entitlement:access};
   if(m.action==='benefits')return {ok:true,referrals_available:false,rewards_available:true,rewards:{issuance_enabled:true,
@@ -97,9 +97,9 @@ try{
   delete state.replacementError;
   q('[data-action=start]').click();await until(()=>state.phase==='READY'&&q('[data-status]').textContent==='Включён · играет оригинал','manual retry takes effect');
   q('[data-action=stop]').click();await wait(20);
-  document.body.dataset.recoveryStep='version timeout';blockVersion=true;state.track.id='1944612';await until(()=>q('[data-version-status]').textContent.includes('Не удалось проверить'),'version timeout');
-  check(q('[data-version-status]').textContent.includes('Не удалось проверить'),'stalled version check leaves loading state');
-  blockVersion=false;state.track.id='1944613';await until(()=>q('[data-version-status]').textContent.includes('ещё не загружена'),'fresh version');check(q('[data-version-status]').textContent.includes('ещё не загружена'),'fresh song recovers version check');
+  document.body.dataset.recoveryStep='version timeout';const beforeStall=versionReads;blockVersion=true;state.track.id='1944612';await until(()=>versionReads>beforeStall,'version request starts');
+  await wait(600);check(q('[data-version-status]').textContent==='Играет оригинал','stalled catalog request never replaces playback-source label');
+  const beforeFresh=versionReads;blockVersion=false;state.track.id='1944613';await until(()=>versionReads>beforeFresh&&q('[data-version-status]').textContent==='Играет оригинал','fresh version request resumes with source label preserved');
   check(posts===0,'no unintended POST');
   document.body.dataset.recoveryStep='native connection return';
   const storageListeners=new Set(),runtimeListeners=new Set(),hints=[],stored={enabled:true,testTrackId:''};
