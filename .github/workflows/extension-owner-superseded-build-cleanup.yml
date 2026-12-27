@@ -1,0 +1,28 @@
+name: Cancel superseded private extension119 builds
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/extension-owner-superseded-build-cleanup.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cancel-only-old-extension119:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Free slots held by already superseded119 builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for pair in '52106264935:5578308603e3dcff9b24be55ae88af882794f862' '52107514426:ce787388ec8befee8d4d168c5021678e4c81e94e'; do
+            run="${pair%%:*}"; source="${pair#*:}"
+            actual="$(gh api "repos/manufact-test/nomusic/actions/runs/$run" --jq '[.path,.head_sha,.head_branch,.event]|@tsv')"
+            expected="$(printf '.github/workflows/extension-build.yml\t%s\tmain\tpush' "$source")"
+            [[ "$actual" == "$expected" ]]
+            state="$(gh api "repos/manufact-test/nomusic/actions/runs/$run" --jq .status)"
+            if [[ "$state" != completed ]]; then gh run cancel "$run" --repo manufact-test/nomusic; fi
+          done
