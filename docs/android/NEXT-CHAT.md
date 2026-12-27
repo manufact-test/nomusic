@@ -15,7 +15,7 @@
 - **Строгие запреты:** ID-A detection/binding/action gates; ID-B proof latch/resolver criteria; GOLDEN audio core/ExoPlayer/Media3/Source/Period/DataSource/FileInfo/Decoder/PCM/AudioTrack; backend/API/DB/admin; Upload; Windows; extension; сайт/Floki; OTA/Update Center; signer/secrets/keys.
 
 
-# АКТУАЛЬНО — 27.12.2026 / A1-573: ПРИВАТНАЯ APK 100.40 СОБРАНА; ЖДЁМ HONOR 50 RUNTIME TEST
+# ИСТОРИЯ — 27.12.2026 / A1-573: ПРИВАТНАЯ APK 100.40 СОБРАНА (SUPERSEDED BY A1-574 / 100.41)
 
 **Сначала прочитать:** [A1-573 runtime и source handoff](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), затем [A1-572 runtime handoff](CELIKOM-A1-572-10040-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md), исторический [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md) и Android version/rollback ledger. Единственная рабочая ветка — `main`.
 
