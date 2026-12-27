@@ -1,4 +1,4 @@
-# A1-575 owner-authorized private 100.42 build: stable Suggest receipts across session rotation and honest ID-B wait/POST progress.
+# A1-575 100.42 owner-authorized private build: stable Suggest receipts across session rotation and honest ID-B wait/POST progress.
 # Compatibility anchor for the A1-563 legacy scope regression: A1-571 100.40 remains a historical private UPDATE_EXISTING baseline.
 # A1-571: retain the exact renderer-time ID-B proof for one account-bound admin submission and bounded A1-569 wait; ID-A and audio remain unchanged.
 # A1-573/A1-575: persist server-confirmed Suggest receipts under a stable authenticated-account scope, migrate legacy encrypted-session keys, restore after WebView recreation and clear after admin review.
