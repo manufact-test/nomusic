@@ -1,5 +1,5 @@
-name: CELIKOM A1-563 ID-B shared status and decoder boundary (source-only, no APK)
-# A1-563: source-only decoder boundary and shared ID-B contribution status; no audio/ID-A scope change and no APK.
+name: CELIKOM A1-571 transient ID-B proof latch and admin submission (source-only, no APK)
+# A1-571: exact renderer-time ID-B proof latch, account-bound one-shot submission, and UI wait states; no audio/ID-A scope change and no APK.
 
 on:
   push:
