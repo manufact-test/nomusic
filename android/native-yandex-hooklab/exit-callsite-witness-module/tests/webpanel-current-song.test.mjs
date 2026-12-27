@@ -10,6 +10,11 @@ const javaPath = resolve(
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java"
 );
 const javaSource = readFileSync(javaPath, "utf8");
+const ownerPath = resolve(
+  here,
+  "../app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java"
+);
+const ownerSource = readFileSync(ownerPath, "utf8");
 const literalMatch = javaSource.match(
   /private static final String NATIVE_JS = ("(?:\\.|[^"\\])*");/s
 );
@@ -32,10 +37,24 @@ assert.match(originalHtml,/data-contribution-suggest/,
   "suggest form exposes the independent ID-B proposal mark");
 assert.match(originalHtml,/data-contribution-upload/,
   "upload form exposes the independent ID-B version mark");
-assert.match(originalHtml,/data-contribution-suggest-button/,
-  "main Suggest button exposes its ID-B badge");
+assert.doesNotMatch(originalHtml,/data-contribution-suggest-button/,
+  "main Suggest button must not duplicate the result with an inline badge");
 assert.match(originalHtml,/data-contribution-upload-button/,
   "main Upload button exposes its ID-B badge");
+assert.doesNotMatch(script,/suggestionButtonBadge/,
+  "Suggest state belongs in the form, not a second CTA badge");
+assert.match(script,/suggestionActiveRequestId=String\(\+\+suggestionRequestSerial\)/,
+  "every Suggest tap receives its own request correlation ID");
+assert.match(script,/String\(data\.request_id\|\|""\)!==suggestionActiveRequestId/,
+  "late responses from another song cannot settle the active request");
+assert.match(javaSource,/private final NativeSuggestionRequestGate suggestionRequests/,
+  "native Suggest requests are scoped to a song identity");
+assert.doesNotMatch(javaSource,/if\(!control\.hasSession\(\)\|\|suggestionBusy\)return;/,
+  "native Suggest must never silently drop a click while another song is resolving");
+assert.match(ownerSource,/NativeTrackRequestResponse\.resolve\(/,
+  "native Suggest outcome must be parsed from the server response body");
+assert.match(ownerSource,/connection\.getErrorStream\(\)/,
+  "409 duplicate/approval responses must be read");
 assert.equal(script.includes("suggestionRequestState"),false,
   "the old separate suggest-presence result must not control action availability");
 const suggestionCheckStart=script.indexOf("function checkSuggestionRequest(){");
@@ -94,6 +113,7 @@ const buildRenderer = new Function([
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
   "let suggestionSubmitting = false, suggestionFailure = \"\";",
   "let suggestionRequestIdentity = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
+  "let suggestionRequestSerial=0, suggestionActiveRequestId=\"\";",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   modeRendererSource,
   rendererSource,
@@ -207,7 +227,6 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
    "Песня передана администраторам на\u00a0рассмотрение.");
  assert.equal(persistedReceiptUi.q("[data-suggest-submit]").hidden,true);
- assert.equal(persistedReceiptUi.q("[data-contribution-suggest-button]").textContent,"Уже отправлена");
  persistedReceiptUi.renderCurrentSong(payload({
    id:"new-media-session-for-same-track",revision:9,stateSequence:10,
    suggestionReceiptStatus:"track_request_submitted"
@@ -229,7 +248,19 @@ assert.equal(suggestionResultUi.q("[data-suggest-submit]").hidden,false);
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
    "Эта песня уже находится у администраторов на\u00a0рассмотрении.");
 
- // A song change during the ID-B wait safely cancels the pinned request and
+ // Reviewed and audio-pending outcomes must not be presented as a new submission.
+const reviewedReceiptUi=buildRenderer();
+reviewedReceiptUi.q("[data-suggest-panel]").hidden=false;
+reviewedReceiptUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_reviewed"}));
+assert.equal(reviewedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение рассмотрено");
+const versionPendingUi=buildRenderer();
+versionPendingUi.q("[data-suggest-panel]").hidden=false;
+versionPendingUi.renderCurrentSong(payload());
+versionPendingUi.setSuggestionSubmitted("track_version_pending");
+versionPendingUi.renderCurrentSong(payload({stateSequence:2}));
+assert.equal(versionPendingUi.q("[data-suggest-result-title]").textContent,"Версия уже на проверке");
+
+// A song change during the ID-B wait safely cancels the pinned request and
  // shows why it was cancelled instead of silently dropping the callback.
  const cancelledSuggestionUi=buildRenderer();
  cancelledSuggestionUi.q("[data-suggest-panel]").hidden=false;
@@ -993,7 +1024,6 @@ assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
   "Песня уже предложена");
 assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
   "Версия на проверке");
-assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,
   "Уже предложена");
 assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
   "На проверке");
@@ -1025,7 +1055,6 @@ assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
   "Предложение рассмотрено");
 assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
   "Версия доступна");
-assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,
   "Рассмотрена");
 assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
   "Доступна");
@@ -1051,7 +1080,6 @@ assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,true,
   "unproven ID-B must not show a proposal mark");
 assert.equal(contributionUi.q("[data-contribution-upload]").hidden,true,
   "unproven ID-B must not show an upload mark");
-assert.equal(contributionUi.q("[data-contribution-suggest-button]").hidden,true);
 assert.equal(contributionUi.q("[data-contribution-upload-button]").hidden,true);
 assertButtons(false,false,"none",contributionUi);
 
@@ -1075,7 +1103,6 @@ assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,true,
   "late prior-revision contribution state must be ignored");
 assert.equal(contributionUi.q("[data-contribution-upload]").hidden,true,
   "late prior-revision upload state must be ignored");
-assert.equal(contributionUi.q("[data-contribution-suggest-button]").hidden,true);
 assert.equal(contributionUi.q("[data-contribution-upload-button]").hidden,true);
 assertButtons(false,false,"none",contributionUi);
 console.log("A1_563_IDB_BADGES_DISPLAY_ONLY_AND_INDEPENDENT_OF_ACTION_GATES_PASS");

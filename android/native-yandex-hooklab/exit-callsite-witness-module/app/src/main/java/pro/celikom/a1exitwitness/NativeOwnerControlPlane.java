@@ -904,8 +904,7 @@ final class NativeOwnerControlPlane {
                 String token=access(generation);
                 if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
                     throw new IOException("track_changed");
-                submitTrackMultipart(trackId,author,song,token);
-                decision="track_request_submitted";
+                decision=submitTrackMultipart(trackId,author,song,token);
             } catch(Exception failure) {
                 decision="track_changed".equals(failure.getMessage())?"track_changed"
                     :sessionRejected(failure)?"login_required":"track_request_failed";
@@ -923,7 +922,7 @@ final class NativeOwnerControlPlane {
             && !value.matches("(?s).*[\\p{Cntrl}].*");
     }
 
-    private void submitTrackMultipart(String trackId,String artist,String title,
+    private String submitTrackMultipart(String trackId,String artist,String title,
             String bearer) throws Exception {
         String boundary="celikom-a1-"+java.util.UUID.randomUUID().toString();
         String[] keys={"service","track_id","artist","title"};
@@ -953,8 +952,42 @@ final class NativeOwnerControlPlane {
             c.setFixedLengthStreamingMode(body.length);
             try(java.io.OutputStream out=c.getOutputStream()) {out.write(body);}
             int status=c.getResponseCode();
-            if(status!=202)throw new HttpRejected(status);
+            if(status==401)return "login_required";
+            if(status==429)return "rate_limited";
+            if(status!=202&&status!=409)return "track_request_failed";
+            JSONObject response=readTrackRequestResponse(c,status);
+            JSONObject state=response.optJSONObject("track_state");
+            return NativeTrackRequestResponse.resolve(status,
+                response.optBoolean("duplicate",false),
+                response.optString("status",""),
+                response.optLong("request_id",0L),
+                state==null?"":state.optString("status",""),
+                state==null?"":state.optString("request_status",""),
+                response.optString("error",""));
         } finally {c.disconnect();}
+    }
+
+    private static JSONObject readTrackRequestResponse(
+            HttpsURLConnection connection,int status) throws IOException {
+        String mime=connection.getContentType();
+        if(mime==null||!mime.toLowerCase(java.util.Locale.ROOT)
+                .startsWith("application/json"))throw new IOException("not_json");
+        InputStream source=status>=400?connection.getErrorStream():connection.getInputStream();
+        if(source==null)throw new IOException("missing_response");
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        try(InputStream in=source) {
+            byte[] part=new byte[2048];
+            int n;
+            while((n=in.read(part))!=-1) {
+                if(bytes.size()+n>16384)throw new IOException("response_too_large");
+                bytes.write(part,0,n);
+            }
+        }
+        try {
+            return new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8));
+        } catch(JSONException invalid) {
+            throw new IOException("invalid_json_response",invalid);
+        }
     }
 
     /** Customer data APIs do not touch the audio route or activate a trial. */
