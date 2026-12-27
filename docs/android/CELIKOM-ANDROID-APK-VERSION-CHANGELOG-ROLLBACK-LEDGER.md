@@ -1,3 +1,15 @@
+## АКТУАЛЬНО — 27.12.2026 / A1-570: ПРИВАТНАЯ CELIKOM 100.40 / 24025668 АВТОРИЗОВАНА К СБОРКЕ
+
+- **Владелец отдельно разрешил новую приватную APK.** Следующий уникальный versionCode — **24025668**; внутреннее обозначение пакета — **100.40**. Режим строго `UPDATE_EXISTING` поверх уже выданной приватной 100.39 / 24025667. First-install запрещён.
+- **Исходный код:** `main`, source commit `c5fd9f68835843ed6cc88aeeae4731be362c24ee`. A1-569 добавляет bounded wait для уже существующего точного ID-B перед обоими административными POST: повтор каждые 250 мс, предел 45 секунд, fail-closed без fallback на ID-A.
+- **Prebuild validation:** [A1-570 private validation 52089437524 PASS](https://github.com/manufact-test/nomusic/actions/runs/52089437524). **A1-562 source-only 52089437528 PASS**; **A1-563 source/JVM 52089437504 PASS**. Android Java compile, ID-A/WebPanel/ID-B contribution regressions, pure-Java suites и защищённые audio/status/action-gate границы прошли.
+- **Build trigger:** этот commit запускает ровно один owner-signed private build 100.40 / 24025668 через `[build-only-a1-497]`. На момент записи APK ещё не собрана; run/artifact/hash будут внесены после проверки результата.
+- Постоянный owner signer остаётся прежним: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Никаких изменений сертификата, package identity или install mode.
+- **Публичная Stable остаётся 100.31 / 24025659.** Не запускать Stable promotion, OTA, Floki, публичную публикацию или rollout. Android runtime в CI не тестируется; цель новой APK — ручная проверка владельцем на HONOR 50.
+- **Не трогать:** ID-A action gates, аудиоядро/GOLDEN, Source/Period/Decoder/PCM/AudioTrack, FileInfo, backend/API/БД/admin, Windows, extension и OTA.
+
+---
+
 ## АКТУАЛЬНО — 27.12.2026 / A1-568: OWNER TEST PRIVATE 100.39, WAIT FOR HONOR 50
 
 - **Текущий строгий handoff:** [A1-568](CELIKOM-A1-568-10039-HONOR50-DIAGNOSTIC-WAIT-STRICT-HANDOFF-20261227.md). Private **100.39 / 24025667** подписана и передана владельцу, установку/функциональный результат ещё не подтвердили. Public Stable **100.31 / 24025659**, никаких OTA/Floki/promote.
