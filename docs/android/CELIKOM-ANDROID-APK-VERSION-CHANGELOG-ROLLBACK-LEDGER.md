@@ -1,3 +1,14 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-581: ПРИВАТНАЯ CELIKOM 100.47 / 24025675 СОБРАНА (HONOR 50 runtime PENDING)
+
+- **Source APK HEAD:** `c0bf7e13e9cb76592fee2ff77838eae9e09d1f12`. Owner-only [run 52183318568 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52183318568), оба job SUCCESS; artifact ID **18005566585**, private ZIP **52 762 154 байта**.
+- **APK:** `CELIKOM-A1-497-24025675-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, **CELIKOM 100.47 / versionCode 24025675**, размер **72 638 502 байта**, SHA-256 **`8393386ef52714180b637f586bfb2594271b2d78f29b5e3d9aec26f6e892cbb8`** (перепроверен из фактических APK bytes и совпадает с `BUILD-PROVENANCE.json`). Owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` не изменён.
+- Установка строго `UPDATE_EXISTING` поверх **100.46**, без удаления приложения и очистки данных. `first_install_authorized=false`, `product_release=false`, `audio_tested=false`, `native_runtime_tested=false`. **Public Stable остаётся 100.31 / 24025659**; OTA/Floki/site/public каталог не тронуты.
+- A1-581 устраняет ненужную инвалидацию уже подтверждённого Suggest-server-state при открытии read-only формы и ложную красную ошибку при ещё недоступном ID-B; сохраняет строгую блокировку POST до verified `NONE/NONE`. При подтверждённом `pending/reviewed` остаётся соответствующая карточка. Реальный source proof и protected ID-B resolver **не менялись**; при его отсутствии ожидание может продолжиться.
+- 100.46 диагностика: по смешанному TXT восемь успешных серверных GET (4 PENDING/4 NONE), но 56 неудачных попыток exact ID-B proof. 100.47 — только приватный кандидат до повторной диагностики HONOR 50.
+- Детали изменений, тестов, rollback и утреннего контрольного сценария: [A1-581 handoff](CELIKOM-A1-581-10047-SUGGEST-READ-STABILITY-HONOR50-HANDOFF-20261228.md).
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-580: ПРИВАТНАЯ CELIKOM 100.46 / 24025674 СОБРАНА, ЖДЁМ РЕАЛЬНУЮ ДИАГНОСТИКУ HONOR 50
 
 - **Source APK HEAD:** `fcf0963ad7cf17fb9a8fe093c11eca23ad4ff11e`; owner-only [Actions run 52178613556 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52178613556), оба job `validate-private-target-generators` и `build-and-deliver` SUCCESS. Artifact ID **18004256040**; private ZIP **52 762 905 bytes**, ZIP upload SHA-256 `10a8d33368ed3da8e829f0f7e074fbf168d71304e5eb38172da9c66c57d01e51`.

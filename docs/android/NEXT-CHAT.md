@@ -1,3 +1,16 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-581: приватная CELIKOM 100.47 / 24025675 СОБРАНА, ожидаем HONOR 50
+
+**Читать первой:** [A1-581 runtime handoff](CELIKOM-A1-581-10047-SUGGEST-READ-STABILITY-HONOR50-HANDOFF-20261228.md), затем A1-580/579 и API `TRACK-CONTRIBUTION-STATE.md`.
+
+- `manufact-test/nomusic`, `main`. Source APK `c0bf7e13e9cb76592fee2ff77838eae9e09d1f12`. Owner-only [Actions 52183318568 — оба job SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52183318568). Artifact **18005566585**; APK `CELIKOM-A1-497-24025675-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72 638 502 байта**, SHA-256 `8393386ef52714180b637f586bfb2594271b2d78f29b5e3d9aec26f6e892cbb8`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Только приватная UPDATE_EXISTING поверх 100.46**, без удаления приложения и очистки данных. `first_install_authorized=false`, `product_release=false`. Public Stable **100.31 / 24025659** без изменений.
+- 100.46 HONOR 50 diagnostics: серверные GET успешны при полном ID-B proof (8 ответов: 4 NONE, 4 PENDING); нестабильность вызвана отсутствием доказанного current ID-B после части переключений и ненужным уничтожением проверенного статуса на открытии Suggest.
+- A1-581: read-only открытие больше не вызывает `invalidatePending()`, прежний verified status удерживается на ту же песню при новом GET; unknown ID-B показывает ожидание без ложной красной ошибки. POST разрешён только по свежему подтверждённому NONE/NONE, без обхода ID-B/ID-A. Старые инвалидации после POST/Upload сохранены, защищённый ID-B resolver и аудиоядро не менялись.
+- Оба job APK PASS; A1-562 и A1-563 source-only PASS. **HONOR 50 runtime/звук ещё НЕ TESTED**. На некоторых песнях exact ID-B может остаться недоступным; нельзя считать полное исправление подтверждённым. Утром владелец отправит новую диагностику 100.47; до неё новые изменения не вносить.
+- Следующие отдельные вопросы: (1) исчезновение собственной отметки после отправки/альбома; (2) последней — первая песня висит на «Проверяем…». Не смешивать.
+
+---
+
 # CELIKOM — ПЕРЕДАЧА В СЛЕДУЮЩИЙ ЧАТ / 28.12.2026
 
 ## АКТУАЛЬНО: A1-580 — приватная APK 100.46 / 24025674 готова, ждём HONOR 50 диагностику
