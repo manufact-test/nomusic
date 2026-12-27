@@ -26,6 +26,7 @@ ALLOWED={
     # administrative display and request binding; never ID-A or audio.
     J+"NativeCelikomBackgroundPresence.java",
     J+"NativeIdBCurrentSongIdentity.java",
+    J+"NativeIdBSubmissionWait.java",
     J+"NativeTrackContributionPresence.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java",
@@ -47,6 +48,7 @@ ALLOWED={
     "android/native-yandex-hooklab/ci/a1_564_decoder_gap_probe.py",
     "android/native-yandex-hooklab/ci/test_a1_564_decoder_gap_probe.py",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java",
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java",
     "android/native-yandex-hooklab/ci/test_a1_495_status.py",
     "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts",
@@ -105,11 +107,12 @@ def main():
         path=J+name
         if git("rev-parse","HEAD:"+path)!=git("rev-parse",BASE+":"+path):
             raise SystemExit("A1_496_AUDIO_BASE_DRIFT: "+path)
-    # A1-563/A1-566 approved source-only by CI 52000554539.
+    # A1-563/A1-566/A1-569 approved source-only integration baseline.
     # Pin complete Java blobs; unexpected future edits fail the release.
-    idb_approved="44a77f29b49dcd7e38be99b012387c664cf96844"
+    idb_approved="0a78e733054ec3bf12454930e2eb84c7d4b2d151"
     for name in ("NativeCelikomBackgroundPresence.java",
                  "NativeIdBCurrentSongIdentity.java",
+                 "NativeIdBSubmissionWait.java",
                  "NativeTrackContributionPresence.java"):
         path=J+name
         if git("rev-parse","HEAD:"+path)!=git("rev-parse",idb_approved+":"+path):

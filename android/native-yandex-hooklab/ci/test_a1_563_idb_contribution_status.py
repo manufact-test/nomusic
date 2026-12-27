@@ -258,7 +258,7 @@ def main():
     # Release guard stays strict for the approved product sources and
     # only permits the unique private 100.39 package without modifying audio.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
-    assert 'idb_approved="44a77f29b49dcd7e38be99b012387c664cf96844"' in prebuild
+    assert 'idb_approved="0a78e733054ec3bf12454930e2eb84c7d4b2d151"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
     assert '!="24025667"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
@@ -290,6 +290,7 @@ def main():
         "docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md",
         "docs/api/TRACK-CONTRIBUTION-STATE.md",
         "docs/android/CELIKOM-A1-566-ANDROID-ADMIN-EXACT-IDB-SUBMISSION-SOURCE-ONLY-20261226.md",
+        "docs/android/CELIKOM-A1-569-BOUNDED-IDB-ADMIN-SUBMISSION-WAIT-20261227.md",
         # A1-567 owner-approved packaging preparation only. Protected ID-A,
         # audio, exact ID-B source and signing remain checked separately.
         ".github/workflows/android-a1-497-owner-private.yml",
