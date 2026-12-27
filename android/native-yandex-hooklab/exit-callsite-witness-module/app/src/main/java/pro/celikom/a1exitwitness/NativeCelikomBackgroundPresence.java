@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Status-only lifetime belongs to the application, not the WebView/Dialog.
@@ -149,7 +150,10 @@ final class NativeCelikomBackgroundPresence {
                 }
                 @Override public void resolve(String title,String artist,String album,
                         long durationMs,NativeWindowSongPresence.MetadataReply reply) {
-                    NativeCurrentSongStatusTrace.Context trace=traceContext(null);
+                    NativeCurrentSongStatusTrace.Context trace=
+            ExitCallsiteWitness.customerSongStatusTraceContext(
+                before.stateSequence,before.song,before.ownerEpoch,before.stateSequence,
+                null,0L,0L,0L,null,false,SystemClock.elapsedRealtime());
                     long generation=windowPresence.generation();
                     AtomicInteger attempts=new AtomicInteger();
                     NativeWindowSongPresence.resolveMetadata((path,response)->{
@@ -342,23 +346,59 @@ final class NativeCelikomBackgroundPresence {
             main.post(()->reply.accept(null));
             return;
         }
-        boolean queued=identityHandler.post(()->{
-            String idb=idbIdentity.currentId(
-                before,scope,SystemClock.elapsedRealtime());
-            main.post(()->{
-                NativeCurrentSong.State latest=songState.state();
-                String latestScope=sessionScope(appContext,control);
-                reply.accept(!closed
-                        &&sameIdentitySnapshot(before,latest)
-                        &&latest.song==pinned
-                        &&latest.revision==pinned.revision
-                        &&latest.ownerEpoch==control.ownerEpoch()
-                        &&control.hasSession()
-                        &&Objects.equals(scope,latestScope)
-                        ?idb:null);
-            });
-        });
-        if(!queued)main.post(()->reply.accept(null));
+
+        NativeCurrentSongStatusTrace.Context trace=traceContext(null);
+        ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+            "ADMIN_IDB_RESOLUTION","STARTED",0L,"BOUNDED_WAIT");
+        AtomicReference<String> lastResolvedId=new AtomicReference<>();
+        NativeIdBSubmissionWait.start(
+            (task,delayMs)->identityHandler.postDelayed(task,delayMs),
+            SystemClock::elapsedRealtime,
+            new NativeIdBSubmissionWait.Resolver() {
+                @Override public boolean isCurrent() {
+                    if(!isCurrentContributionSubmission(before,pinned,scope))
+                        return false;
+                    String expected=lastResolvedId.get();
+                    if(expected==null)return true;
+                    NativeCurrentSong.State latest=songState.state();
+                    return expected.equals(idbIdentity.currentId(
+                        latest,scope,SystemClock.elapsedRealtime()));
+                }
+
+                @Override public String currentId() {
+                    NativeCurrentSong.State latest=songState.state();
+                    if(!isCurrentContributionSubmission(before,pinned,scope))
+                        return null;
+                    String idb=idbIdentity.currentId(
+                        latest,scope,SystemClock.elapsedRealtime());
+                    lastResolvedId.set(idb);
+                    return idb;
+                }
+            },
+            (id,reason)->main.post(()->{
+                boolean current=isCurrentContributionSubmission(before,pinned,scope);
+                String resolved=current?id:null;
+                ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+                    "ADMIN_IDB_RESOLUTION",resolved==null?"FAILED":"READY",
+                    Math.max(0L,SystemClock.elapsedRealtime()-trace.startedAtElapsedMs),
+                    current?reason:"STALE_IDENTITY");
+                reply.accept(resolved);
+            }));
+    }
+
+    private boolean isCurrentContributionSubmission(
+            NativeCurrentSong.State before,
+            NativeCurrentSong.Snapshot pinned,
+            String scope) {
+        NativeCurrentSong.State latest=songState.state();
+        String latestScope=sessionScope(appContext,control);
+        return !closed&&before!=null&&pinned!=null
+                &&sameIdentitySnapshot(before,latest)
+                &&latest.song==pinned
+                &&latest.revision==pinned.revision
+                &&latest.ownerEpoch==control.ownerEpoch()
+                &&latest.signedIn&&control.hasSession()
+                &&Objects.equals(scope,latestScope);
     }
 
     NativeTrackContributionPresence.View contributionViewFor(

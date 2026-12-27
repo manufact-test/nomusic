@@ -13,6 +13,7 @@ EXIT = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/
 IDENTITY = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentity.java"
 PRESENCE = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackContributionPresence.java"
 BACKGROUND = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
+SUBMISSION_WAIT = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBSubmissionWait.java"
 NOTIFICATION = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java"
 
 
@@ -221,12 +222,20 @@ def main():
         background_source, "void resolveContributionIdForSubmit(",
         "NativeTrackContributionPresence.View contributionViewFor("
     )
+    assert "NativeIdBSubmissionWait.start(" in submit_identity
     assert "idbIdentity.currentId(" in submit_identity
     assert "sameIdentitySnapshot(before,latest)" in submit_identity
     assert "before.song!=pinned" in submit_identity
     assert "before.ownerEpoch!=control.ownerEpoch()" in submit_identity
     assert "Objects.equals(scope,latestScope)" in submit_identity
-    assert "?idb:null" in submit_identity
+    assert "ADMIN_IDB_RESOLUTION" in submit_identity
+    wait_source = read(SUBMISSION_WAIT)
+    assert "DEFAULT_TIMEOUT_MS=15_000L" in wait_source
+    assert "DEFAULT_RETRY_INTERVAL_MS=250L" in wait_source
+    assert "PROOF_TIMEOUT" in wait_source
+    assert "STALE_IDENTITY" in wait_source
+    assert "INVALID_IDB" in wait_source
+    assert "QUEUE_UNAVAILABLE" in wait_source
     suggest = between(current_web, 'case "suggest":', 'case "support":')
     upload = between(current_web, 'case "upload-submit":', 'case "diagnostics":')
     assert "background.resolveContributionIdForSubmit(suggested,trackIdB->" in suggest
@@ -262,9 +271,10 @@ def main():
         ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True
     ).splitlines()
     allowed = {
-        WEB, EXIT, IDENTITY, PRESENCE, BACKGROUND, NOTIFICATION,
+        WEB, EXIT, IDENTITY, PRESENCE, BACKGROUND, SUBMISSION_WAIT, NOTIFICATION,
         "android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs",
         "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java",
         "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java",
         "android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py",
         ".github/workflows/android-a1-511-current-period-track-id-jvm.yml",
