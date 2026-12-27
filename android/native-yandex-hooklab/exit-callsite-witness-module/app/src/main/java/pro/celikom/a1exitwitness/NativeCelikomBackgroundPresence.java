@@ -384,6 +384,20 @@ final class NativeCelikomBackgroundPresence {
         });
     }
 
+    /**
+     * A form opening is a read, not a mutation. Keep the currently verified
+     * account/song status visible until an exact-ID-B refresh replaces it.
+     * This never changes the POST/Upload invalidation path below.
+     */
+    void refreshContributionStatusForRead() {
+        if(closed)return;
+        NativeCurrentSong.State current=songState.state();
+        traceContributionStatus(traceContext(current,null),
+            "IDB_PRESENCE_REFRESH","STARTED","SUGGEST_FORM_READ_PRESERVE_VERIFIED");
+        forceContributionRefresh=true;
+        scheduleContributionWarm(current);
+    }
+
     void refreshContributionStatus() {
         if(closed)return;
         NativeCurrentSong.State current=songState.state();

@@ -395,7 +395,8 @@ assert.equal(reviewedUi.q("[data-contribution-suggest]").textContent,"Предл
 assert.equal(reviewedUi.suggestionServerStateAllowsSubmit(reviewedUi.state),false,
   "reviewed proposal cannot submit or POST");
 
-// Opening the form invalidates stale status and waits for the exact ID-B server read.
+// Opening the form waits for a new exact-ID-B read without losing verified
+// same-song state or allowing a POST from an old NONE result.
 const openedBeforeIdB=buildRenderer();
 openedBeforeIdB.q("[data-suggest-panel]").hidden=false;
 openedBeforeIdB.renderCurrentSong(payload());
@@ -403,7 +404,8 @@ assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,false);
 openedBeforeIdB.checkSuggestionRequest();
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "opening Suggest requests status only; it does not POST");
-assert.equal(openedBeforeIdB.state.contribution.available,false);
+assert.equal(openedBeforeIdB.state.contribution.available,true,
+  "read-only reopen keeps the last verified NONE state but blocks POST");
 assert.equal(openedBeforeIdB.state.contribution.refreshing,true);
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true,
   "no submit is exposed while server state is unknown");
@@ -420,6 +422,21 @@ assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "pending discovery produces zero Suggest POSTs");
 
+const knownPendingReopenUi=buildRenderer();
+knownPendingReopenUi.q("[data-suggest-panel]").hidden=false;
+knownPendingReopenUi.renderCurrentSong(payload({suggestionReceiptStatus:"",contribution:{
+  available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
+  revision:1,ownerEpoch:5
+}}));
+knownPendingReopenUi.checkSuggestionRequest();
+assert.equal(knownPendingReopenUi.state.contribution.available,true);
+assert.equal(knownPendingReopenUi.state.contribution.refreshing,true);
+assert.equal(knownPendingReopenUi.q("[data-suggest-result-title]").textContent,
+  "Предложение уже на проверке",
+  "reopening the same verified request must not flash a red error");
+assert.equal(knownPendingReopenUi.q("[data-suggest-submit]").hidden,true);
+assert.deepEqual(knownPendingReopenUi.sent.map(x=>x.name),["suggest-presence"]);
+
 const failedPresenceUi=buildRenderer();
 failedPresenceUi.q("[data-suggest-panel]").hidden=false;
 failedPresenceUi.renderCurrentSong(payload({contribution:{
@@ -430,7 +447,8 @@ assert.equal(failedPresenceUi.q("[data-suggest-submit]").hidden,true,
   "a failed/unknown status read must not permit submission");
 assert.equal(failedPresenceUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(failedPresenceUi.q("[data-suggest-note]").textContent,
-  "Не удалось проверить статус заявки. Отправка временно недоступна.");
+  "Проверяем статус существующей заявки…",
+  "missing proof is an unresolved check, not an HTTP failure");
 assert.equal(failedPresenceUi.suggestionServerStateAllowsSubmit(failedPresenceUi.state),false);
 
 const knownNoneUi=buildRenderer();

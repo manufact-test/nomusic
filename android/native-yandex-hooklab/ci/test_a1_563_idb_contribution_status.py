@@ -98,7 +98,7 @@ def main():
     # The old WebPanel request-status GET used publisherTrackId/ID-A. It is
     # replaced by a refresh of the shared exact-ID-B source.
     assert 'tracks/version-status?service=yandex&track_id="+publisherId' not in current_web
-    assert 'case "suggest-presence":\n                traceSuggestion("SUGGEST_PRESENCE_FORM","OPENED","REQUEST_STATUS_READ");\n                background.refreshContributionStatus();' in current_web
+    assert 'case "suggest-presence":\n                traceSuggestion("SUGGEST_PRESENCE_FORM","OPENED","REQUEST_STATUS_READ");\n                background.refreshContributionStatusForRead();' in current_web
     assert "IDB_PRESENCE_WEBVIEW_PAYLOAD" in current_web
     assert 'if(!p.hidden){checkSuggestionRequest();renderCurrentSong(currentSongState);}' in current_js
     assert 'case "upload-config":\n                background.refreshContributionStatus();' in current_web
@@ -248,6 +248,8 @@ def main():
     assert '"tracks/version-status?service=yandex&track_id="+id' in background_source
     assert "NativeTrackContributionPresence contributionPresence" in background_source
     assert "contributionPresence.invalidatePending()" in background_source
+    assert "refreshContributionStatusForRead()" in background_source
+    assert "SUGGEST_FORM_READ_PRESERVE_VERIFIED" in background_source
     assert "IDB_PRESENCE_ID_RESOLVE" in background_source
     assert "IDB_PRESENCE_GET" in background_source
     assert "NO_EXACT_IDB_PROOF" in background_source
@@ -349,7 +351,7 @@ def main():
     assert '"stage","idb_wait"' in current_web
 
     # Release guard stays strict for the approved product sources and
-    # only permits the unique private 100.46 UPDATE_EXISTING package over 100.45 without modifying audio.
+    # only permits the unique private 100.47 UPDATE_EXISTING package over 100.45 without modifying audio.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -357,13 +359,13 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025674"' in prebuild
+    assert '!="24025675"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025674'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025675'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
-    assert "A1-580 100.46" in owner_workflow
+    assert "A1-581 100.47" in owner_workflow
 
     changed = subprocess.check_output(
         ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True
