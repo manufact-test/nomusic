@@ -79,6 +79,8 @@ def main():
         current_js, "function checkSuggestionRequest(){", "let pendingModeIntent"
     )
     assert "suggestionSubmitting=false" not in suggestion_check
+    assert 'available:false,refreshing:true,requestStatus:"unknown"' in suggestion_check
+    assert "renderCurrentSong(currentSongState)" in suggestion_check
     assert "const previousSuggestionIdentity=suggestionIdentity();" in current_js
     assert "if(previousSuggestionIdentity!==suggestionIdentity())" in current_js
     assert 'const canSuggest=!refreshing&&effectiveStatus==="none"&&!!currentSongState.canSuggest&&allowedSigned;' in current_js
@@ -90,8 +92,8 @@ def main():
         'const track=q("[data-track]")'
     )
     assert "contribution" not in gate_block, "ID-B must not influence CTA availability"
-    assert 'submit.disabled=!canSuggest||suggestionSubmitting||duplicate||suggestionSubmitted;' in current_js
-    assert 'currentSongState.versionStatus!=="none"||!currentSongState.canSuggest' in current_js
+    assert 'submit.disabled=!canSuggest||!serverStateAllowsSuggest||suggestionSubmitting||duplicate||suggestionSubmitted;' in current_js
+    assert 'currentSongState.versionStatus!=="none"||!currentSongState.canSuggest||!serverStateAllowsSuggest' in current_js
 
     # The old WebPanel request-status GET used publisherTrackId/ID-A. It is
     # replaced by a refresh of the shared exact-ID-B source.
@@ -99,6 +101,7 @@ def main():
     assert 'case "suggest-presence":\n                background.refreshContributionStatus();' in current_web
     assert 'case "upload-config":\n                background.refreshContributionStatus();' in current_web
     assert '"contribution",contributionPayload' in current_web
+    assert 'contributionPayload.put("refreshing",contribution.refreshing);' in current_web
     assert "background.contributionViewFor(state)" in current_web
 
     # Exact current ID-B pending status may suppress duplicate submit inside
@@ -122,6 +125,9 @@ def main():
     assert 'text("[data-contribution-upload-button]"' in render
     assert 'const serverRequestPending=contributionCurrent&&contribution.requestStatus==="pending";' in render
     assert "serverRequestPending" in render
+    assert "contribution.refreshing" in render
+    assert "suggestionServerStateAllowsSubmit(currentSongState)" in render
+    assert "submit.hidden=!canSuggest||!serverStateAllowsSuggest||duplicate||suggestionSubmitted;" in render
     assert "contribution.canSuggest" not in render
     assert "contribution.canUpload" not in render
     assert "can_suggest" not in render and "can_upload" not in render
@@ -241,6 +247,8 @@ def main():
     assert "NativeTrackContributionPresence contributionPresence" in background_source
     assert "contributionPresence.invalidatePending()" in background_source
     assert "main.postDelayed(this,15_000L)" in background_source
+    assert "if(idb==null)" in background_source
+    assert "main.postDelayed(contributionRetry,1_000L)" in background_source
     assert "windowPresence.observe(" in background_source
     assert "String currentId=idbIdentity.currentId(" in background_source
     assert "!Objects.equals(scope,latestScope)" in background_source

@@ -31,6 +31,7 @@ public final class NativeTrackContributionPresenceTest {
         unknownIdbNeverQueriesOrDisplays();
         lateGetAfterSongSwitchIsIgnored();
         successfulPostInvalidatesOlderGet();
+        failedReadRemainsUnknown();
         accountAndOwnerChangesDropOldResponses();
         inconsistentPayloadFailsClosed();
     }
@@ -136,6 +137,10 @@ public final class NativeTrackContributionPresenceTest {
         // The successful POST path invalidates the in-flight GET, then requests
         // the refreshed state using the same still-proven ID-B.
         h.presence.invalidatePending();
+        NativeTrackContributionPresence.View invalidated=
+            h.presence.viewFor(4L,9L,"account-A");
+        equal(false,invalidated.available,"invalidated status is not authoritative");
+        equal(true,invalidated.refreshing,"refresh remains pending while exact ID-B is rechecked");
         h.presence.refresh(h.now.addAndGet(10L));
         equal("56016655",h.requests.get(1).id,"POST refresh uses exact ID-B");
 
@@ -150,6 +155,19 @@ public final class NativeTrackContributionPresenceTest {
         view=h.presence.viewFor(4L,9L,"account-A");
         equal("Песня уже предложена",view.suggestionLabel(),"post-POST state applied");
         equal("",view.uploadLabel(),"audio state remains independent");
+    }
+
+    private static void failedReadRemainsUnknown() {
+        Harness h=new Harness();
+        h.presence.observe("56016655",1L,7L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(null,"network_error");
+        NativeTrackContributionPresence.View view=
+            h.presence.viewFor(1L,7L,"account-A");
+        equal(false,view.available,"failed server read is not authoritative");
+        equal(false,view.refreshing,"failed read is no longer in progress");
+        equal("unknown",view.requestStatus,"failed read does not become request none");
+        equal("",view.suggestionLabel(),"failed read cannot show a proposal state");
     }
 
     private static void accountAndOwnerChangesDropOldResponses() {

@@ -154,8 +154,8 @@ final class NativeTrackContributionPresence {
             revision = acceptedRevision;
             ownerEpoch = acceptedOwnerEpoch;
             lastAttemptAt = 0L;
-            refreshing = false;
-            view = View.unknown(revision, ownerEpoch, accountScope);
+            refreshing = true;
+            view = View.unknown(revision, ownerEpoch, accountScope).withRefreshing(true);
         }
         notifyChanged();
         return true;

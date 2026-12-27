@@ -75,7 +75,15 @@ assert.match(javaSource,/background\.resolveContributionIdForSubmit\(suggested/,
 assert.match(javaSource,/control\.requestTrack\(trackIdB/,
   "Suggest uses the existing authenticated server POST path");
 assert.doesNotMatch(javaSource,/SuggestionPreflight/,
-  "informational requestStatus is not promoted into a new action gate");
+  "informational requestStatus is not promoted into a new native action gate");
+const suggestClickStart = script.indexOf('q("[data-suggest-submit]")?.addEventListener("click",()=>{');
+const suggestClickEnd = script.indexOf("\n});", suggestClickStart) + 4;
+assert.ok(suggestClickStart >= 0 && suggestClickEnd > suggestClickStart,
+  "Suggest click handler exists");
+const suggestClickSource = script.slice(suggestClickStart, suggestClickEnd);
+assert.ok(suggestClickSource.indexOf("!serverStateAllowsSuggest")
+  < suggestClickSource.indexOf('send("suggest"'),
+  "no Suggest POST can start until the current server state is NONE/NONE");
 function extractNestedClass(source, marker) {
   const start = source.indexOf(marker);
   assert.ok(start >= 0, "missing nested Java contract: " + marker);
@@ -138,12 +146,7 @@ try {
 }
 assert.equal(script.includes("suggestionRequestState"),false,
   "the old separate suggest-presence result must not control action availability");
-const suggestionCheckStart=script.indexOf("function checkSuggestionRequest(){");
-const suggestionCheckEnd=script.indexOf("\n}",suggestionCheckStart)+2;
-assert.ok(suggestionCheckStart>=0&&suggestionCheckEnd>suggestionCheckStart,
-  "shared ID-B refresh handler exists");
-assert.equal(script.slice(suggestionCheckStart,suggestionCheckEnd)
-  .includes("suggestionSubmitting=false"),false,
+assert.equal(suggestionCheckSource.includes("suggestionSubmitting=false"),false,
   "opening Suggest must not clear an in-flight proposal submission guard");
 assert.match(script,/const previousSuggestionIdentity=suggestionIdentity\(\);/,
   "the proposal guard is reset only when the current song identity changes");
@@ -160,6 +163,16 @@ const start = script.indexOf("function renderCurrentSong(data) {");
 const end = script.indexOf("\nfunction accountView(screen) {", start);
 assert.ok(start >= 0 && end > start, "Could not isolate the embedded renderCurrentSong function");
 const rendererSource = script.slice(start, end);
+const serverGateStart = script.indexOf("function suggestionServerStateAllowsSubmit(state){");
+const serverGateEnd = script.indexOf("\nfunction checkSuggestionRequest()", serverGateStart);
+assert.ok(serverGateStart >= 0 && serverGateEnd > serverGateStart,
+  "the Suggest form requires a current server-known no-request state");
+const serverGateSource = script.slice(serverGateStart, serverGateEnd);
+const suggestionCheckStart = script.indexOf("function checkSuggestionRequest(){");
+const suggestionCheckEnd = script.indexOf("\n}", suggestionCheckStart) + 2;
+assert.ok(suggestionCheckStart >= 0 && suggestionCheckEnd > suggestionCheckStart,
+  "opening Suggest starts the shared exact-ID-B status refresh");
+const suggestionCheckSource = script.slice(suggestionCheckStart, suggestionCheckEnd);
 const modeStart = script.indexOf("function settleModeResult() {");
 const modeEnd = script.indexOf("\nfunction maybeOpenNotificationUpload()", modeStart);
 assert.ok(modeStart >= 0 && modeEnd > modeStart,
@@ -180,6 +193,8 @@ const buildRenderer = new Function([
   "function note(selector, value, kind = \"info\") {",
   "  const el = q(selector); el.textContent = value == null ? \"\" : String(value); el.hidden = !value; el.dataset.kind = kind;",
   "}",
+  "const sent = [];",
+  "function send(name, data = {}) { sent.push({ name, data }); }",
   "function maybeOpenNotificationUpload() {}",
   "function maybeOpenNotificationSuggest() {}",
   "let currentSongState = {",
@@ -196,9 +211,11 @@ const buildRenderer = new Function([
   "let suggestionRequestIdentity = \"\", suggestionRequestToken = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
   "let suggestionTestRequestSerial = 0;",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
+  serverGateSource,
+  suggestionCheckSource,
   modeRendererSource,
   rendererSource,
-  "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
+  "return { renderCurrentSong, q, failManualStart, checkSuggestionRequest, suggestionServerStateAllowsSubmit, get sent() { return sent; }, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
   "setSuggestionSubmitting(value) { suggestionSubmitting=value; suggestionStage=value?\"idb_wait\":\"\"; if(value) { suggestionRequestIdentity=suggestionIdentity(); suggestionRequestToken=\"test-\"+(++suggestionTestRequestSerial); } else { suggestionRequestIdentity=\"\"; suggestionRequestToken=\"\"; } },",
   "setSuggestionStage(stage) { suggestionStage=stage; },",
@@ -214,28 +231,37 @@ const ui = buildRenderer();
 ui.q("[data-suggest-panel]").hidden = true;
 ui.q("[data-upload-panel]").hidden = true;
 
-const payload = (overrides = {}) => Object.assign({
-  hasTrack: true,
-  id: "media-session-A",
-  title: "Песня A",
-  artist: "Артист A",
-  duration: "03:02",
-  trackId: "111111111",
-  publisherTrackIdOwnerEpoch: 5,
-  revision: 1,
-  ownerEpoch: 5,
-  stateSequence: 1,
-  signed: true,
-  versionStatus: "none",
-  versionStatusRefreshing: false,
-  versionLabel: "Версии нет",
-  suggestionReceiptStatus: "",
-  connectionStatus: "working",
-  playbackStatus: "playing",
-  connectionLabel: "Работает",
-  canSuggest: true,
-  canUpload: true
-}, overrides);
+const payload = (overrides = {}) => {
+  const data = Object.assign({
+    hasTrack: true,
+    id: "media-session-A",
+    title: "Песня A",
+    artist: "Артист A",
+    duration: "03:02",
+    trackId: "111111111",
+    publisherTrackIdOwnerEpoch: 5,
+    revision: 1,
+    ownerEpoch: 5,
+    stateSequence: 1,
+    signed: true,
+    versionStatus: "none",
+    versionStatusRefreshing: false,
+    versionLabel: "Версии нет",
+    suggestionReceiptStatus: "",
+    connectionStatus: "working",
+    playbackStatus: "playing",
+    connectionLabel: "Работает",
+    canSuggest: true,
+    canUpload: true
+  }, overrides);
+  if (!Object.prototype.hasOwnProperty.call(overrides, "contribution")) {
+    data.contribution = {
+      available: true, refreshing: false, requestStatus: "none",
+      audioStatus: "none", revision: data.revision, ownerEpoch: data.ownerEpoch
+    };
+  }
+  return data;
+};
 
 const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) => {
   const suggest = target.q("[data-action=suggest]");
@@ -343,21 +369,111 @@ assert.equal(audioPendingUi.q("[data-suggest-note]").textContent,
 // A reviewed proposal is terminal and blocks a second submission.
 const authoritativePendingUi=buildRenderer();
 authoritativePendingUi.q("[data-suggest-panel]").hidden=false;
-authoritativePendingUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted",contribution:{
-  available:true,requestStatus:"pending",audioStatus:"none",revision:1,ownerEpoch:5
+authoritativePendingUi.renderCurrentSong(payload({suggestionReceiptStatus:"",contribution:{
+  available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",revision:1,ownerEpoch:5,can_suggest:false
 }}));
-assert.equal(authoritativePendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на проверке",
-  "server pending state overrides the local just-submitted receipt");
+assert.equal(authoritativePendingUi.q("[data-suggest-result]").hidden,false,
+  "a server pending request must show without any local receipt");
+assert.equal(authoritativePendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на проверке");
+assert.equal(authoritativePendingUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(authoritativePendingUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(authoritativePendingUi.suggestionServerStateAllowsSubmit(authoritativePendingUi.state),false,
+  "server pending plus can_suggest=false cannot submit or POST");
 
 const reviewedUi=buildRenderer();
 reviewedUi.q("[data-suggest-panel]").hidden=false;
-reviewedUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted",contribution:{
-  available:true,requestStatus:"reviewed",audioStatus:"none",revision:1,ownerEpoch:5
+reviewedUi.renderCurrentSong(payload({suggestionReceiptStatus:"",contribution:{
+  available:true,refreshing:false,requestStatus:"reviewed",audioStatus:"none",revision:1,ownerEpoch:5
 }}));
-assert.equal(reviewedUi.q("[data-suggest-result]").hidden,true);
+assert.equal(reviewedUi.q("[data-suggest-result]").hidden,false,
+  "a reviewed server request must show its terminal result without a local receipt");
+assert.equal(reviewedUi.q("[data-suggest-result-title]").textContent,"Предложение рассмотрено");
+assert.equal(reviewedUi.q("[data-suggest-result-note]").textContent,"Администраторы уже рассмотрели это предложение.");
 assert.equal(reviewedUi.q("[data-suggest-submit]").hidden,true);
 assert.equal(reviewedUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(reviewedUi.q("[data-contribution-suggest]").textContent,"Предложение рассмотрено");
+assert.equal(reviewedUi.suggestionServerStateAllowsSubmit(reviewedUi.state),false,
+  "reviewed proposal cannot submit or POST");
+
+// Opening the form invalidates stale status and waits for the exact ID-B server read.
+const openedBeforeIdB=buildRenderer();
+openedBeforeIdB.q("[data-suggest-panel]").hidden=false;
+openedBeforeIdB.renderCurrentSong(payload());
+assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,false);
+openedBeforeIdB.checkSuggestionRequest();
+assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
+  "opening Suggest requests status only; it does not POST");
+assert.equal(openedBeforeIdB.state.contribution.available,false);
+assert.equal(openedBeforeIdB.state.contribution.refreshing,true);
+assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true,
+  "no submit is exposed while server state is unknown");
+assert.equal(openedBeforeIdB.q("[data-suggest-submit]").disabled,true);
+assert.equal(openedBeforeIdB.q("[data-suggest-note]").textContent,"Проверяем статус существующей заявки…");
+openedBeforeIdB.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
+  revision:1,ownerEpoch:5,can_suggest:false
+}}));
+assert.equal(openedBeforeIdB.q("[data-suggest-result]").hidden,false,
+  "late exact-ID-B pending state reaches an already-open form");
+assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Предложение уже на проверке");
+assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
+assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
+  "pending discovery produces zero Suggest POSTs");
+
+const failedPresenceUi=buildRenderer();
+failedPresenceUi.q("[data-suggest-panel]").hidden=false;
+failedPresenceUi.renderCurrentSong(payload({contribution:{
+  available:false,refreshing:false,requestStatus:"unknown",audioStatus:"unknown",
+  revision:1,ownerEpoch:5
+}}));
+assert.equal(failedPresenceUi.q("[data-suggest-submit]").hidden,true,
+  "a failed/unknown status read must not permit submission");
+assert.equal(failedPresenceUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(failedPresenceUi.q("[data-suggest-note]").textContent,
+  "Не удалось проверить статус заявки. Отправка временно недоступна.");
+assert.equal(failedPresenceUi.suggestionServerStateAllowsSubmit(failedPresenceUi.state),false);
+
+const knownNoneUi=buildRenderer();
+knownNoneUi.q("[data-suggest-panel]").hidden=false;
+knownNoneUi.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,can_suggest:true
+}}));
+assert.equal(knownNoneUi.q("[data-suggest-submit]").hidden,false,
+  "only a confirmed NONE/NONE server response restores normal submission");
+assert.equal(knownNoneUi.q("[data-suggest-submit]").disabled,false);
+assert.equal(knownNoneUi.suggestionServerStateAllowsSubmit(knownNoneUi.state),true);
+
+const switchedPresenceUi=buildRenderer();
+switchedPresenceUi.q("[data-suggest-panel]").hidden=false;
+switchedPresenceUi.renderCurrentSong(payload());
+switchedPresenceUi.checkSuggestionRequest();
+switchedPresenceUi.renderCurrentSong(payload({
+  id:"media-session-B",title:"Песня B",artist:"Артист B",trackId:"222222222",
+  revision:2,stateSequence:2,contribution:{
+    available:false,refreshing:true,requestStatus:"unknown",audioStatus:"unknown",
+    revision:2,ownerEpoch:5
+  }
+}));
+switchedPresenceUi.renderCurrentSong(payload({
+  stateSequence:1,revision:1,contribution:{
+    available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
+    revision:1,ownerEpoch:5
+  }
+}));
+assert.equal(switchedPresenceUi.state.id,"media-session-B");
+assert.equal(switchedPresenceUi.q("[data-suggest-result]").hidden,true,
+  "late song A status cannot mark song B");
+assert.equal(switchedPresenceUi.q("[data-suggest-submit]").hidden,true);
+switchedPresenceUi.renderCurrentSong(payload({
+  id:"media-session-B",title:"Песня B",artist:"Артист B",trackId:"222222222",
+  revision:2,stateSequence:3,contribution:{
+    available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+    revision:2,ownerEpoch:5
+  }
+}));
+assert.equal(switchedPresenceUi.q("[data-suggest-submit]").hidden,false,
+  "song B becomes submit-capable only after its own NONE/NONE response");
 
 const firstSongPendingUi=buildRenderer();
 firstSongPendingUi.q("[data-suggest-panel]").hidden=false;
