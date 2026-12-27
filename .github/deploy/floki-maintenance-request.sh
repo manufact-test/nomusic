@@ -4,7 +4,7 @@ umask 077
 python3 - <<'PY'
 from pathlib import Path
 import stat,runpy,json,subprocess
-source='2b43916fc774460f10a0c6e79076f0965b1c7af6';run='52105152882'
+source='280a1c91367b550d44654f89967695c69a47fa10';run='52105596476'
 mirror='/home/celikom-mirror/github-mirror.git'
 r=subprocess.run(['systemctl','start','celikom-mirror-sync.service'],capture_output=True)
 if r.returncode:print('EXTENSION119_MIRROR_NONZERO_VERIFY_HISTORY')
