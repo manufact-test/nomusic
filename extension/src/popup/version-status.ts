@@ -1,29 +1,31 @@
-import { trackState, trackStateLabel } from "../upload/track-state.js";
+import { trackState } from "../upload/track-state.js";
 import { withDeadline } from "../shared/request-deadline.js";
 import { readDisplay, writeDisplay, clearDisplay, stableText } from "./display-cache.js";
-const labels = {
-  none: "Версия песни CELIKOM ещё не загружена",
-  pending: "Версия песни CELIKOM на проверке",
-  approved: "Версия песни CELIKOM доступна для подмены"
-};
+const statuses = new Set(['none','pending','approved']);
 export function initVersionStatus(transport) {
   const send = message => withDeadline(() => transport(message));
   const node = document.querySelector("[data-version-status]");
   // A short display preview is never used for authorization or upload decisions.
   const rememberedTrack=readDisplay("track"), preview=readDisplay("version");
   const age=Date.now()-preview?.displayCheckedAt;
-  let cached=preview&&preview.trackId===rememberedTrack?.id&&Object.hasOwn(labels,preview.status)&&Number.isFinite(age)&&age>=0&&age<300000?preview:null;
-  const noTrack=rememberedTrack?.id===null;
+  let cached=preview&&preview.trackId===rememberedTrack?.id&&statuses.has(preview.status)&&Number.isFinite(age)&&age>=0&&age<300000?preview:null;
   let trackId=cached?.trackId||"",checkedAt=0,request=0,loading=false;
   let verifiedAt=0,pendingRead=null;
+  let latestState = null;
+  function renderSource() {
+    const hasTrack=Boolean(latestState?.track?.id&&!latestState.track.playbackMismatch);
+    if(node)node.hidden=!hasTrack;
+    const replacement=latestState?.phase==='REPLACEMENT_ACTIVE'&&latestState.enabled!==false&&!latestState.suspended&&!latestState.manualBypass;
+    stableText(node,hasTrack?(replacement?'Подмена активна · версия CELIKOM':'Играет оригинал'):'',false);
+  }
   const FRESH_FOR_MS=15000;
-  if(node)node.hidden=noTrack;
-  stableText(node,noTrack?"":cached?trackStateLabel(cached):"Версия песни CELIKOM",false);
+  if(node)node.hidden=true;
+  stableText(node,'',false);
   const remember = (id, value) => {
     cached = { trackId: id, ...trackState(value), displayCheckedAt: Date.now() };
     verifiedAt = Date.now();
     writeDisplay("version", cached);
-    stableText(node, trackStateLabel(cached));
+    renderSource();
   };
   // Share the already running presence check with the upload button. The
   // cache is for display only; submitting an audio file still performs a
@@ -32,7 +34,7 @@ export function initVersionStatus(transport) {
     if (pendingRead?.id === id) return pendingRead.promise;
     const promise = send({ type: "CELIKOM_AUTH", action: "track-status", track_id: id })
       .then(result => {
-        if (result?.ok && Object.hasOwn(labels, result.status)) return trackState(result);
+        if (result?.ok && statuses.has(result.status)) return trackState(result);
         throw new Error(result?.error || "upload_status_unavailable");
       });
     const entry = { id, promise };
@@ -42,9 +44,8 @@ export function initVersionStatus(transport) {
   }
   document.addEventListener?.("celikom-account-logout", () => {
     request++; loading = false; checkedAt = 0; cached = null; verifiedAt = 0; pendingRead = null; clearDisplay("version");
-    stableText(node, "Войдите, чтобы проверить версию песни CELIKOM");
+    renderSource();
   });
-  let latestState = null;
   document.addEventListener?.("celikom-account-login", () => {
     request++; loading = false; checkedAt = 0; cached = null; verifiedAt = 0; pendingRead = null;
     if (latestState) void refreshVersion(latestState);
@@ -56,16 +57,15 @@ export function initVersionStatus(transport) {
     if (id !== trackId) {
       trackId = id; checkedAt = 0; loading = false; request++;
       cached = null; verifiedAt = 0;
-      stableText(node, id ? "Версия песни CELIKOM" : "");
     }
     node.hidden = !id;
     if (!id) { cached = null; verifiedAt = 0; clearDisplay("version"); stableText(node, ""); return; }
+    renderSource();
     if (state.phase === "REPLACEMENT_ACTIVE") {
       request++; loading = false; checkedAt = Date.now();
       cached = { trackId: id, status: "approved", displayCheckedAt: Date.now() }; verifiedAt = 0; writeDisplay("version", cached);
-      stableText(node, "Подмена активна · версия CELIKOM"); return;
+      return;
     }
-    if (cached?.trackId === id) stableText(node, trackStateLabel(cached));
     if (loading || (checkedAt && Date.now() - checkedAt < 15000)) return;
     const current = ++request; loading = true;
     try {
@@ -76,8 +76,7 @@ export function initVersionStatus(transport) {
       if (current === request && trackId === id) {
         if (error?.message === "invalid_session") {
           cached = null; verifiedAt = 0; clearDisplay("version");
-          stableText(node, "Войдите, чтобы проверить версию песни CELIKOM");
-        } else if (cached?.trackId !== id) stableText(node, "Не удалось проверить версию песни CELIKOM");
+        }
       }
     } finally {
       if (current === request) { loading = false; checkedAt = Date.now(); }

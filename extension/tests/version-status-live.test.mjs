@@ -12,13 +12,13 @@ test("old persisted pending is not shown before a fresh authoritative lookup",as
  globalThis.document={querySelector:()=>node,addEventListener:()=>{}};
  let release;const transport=()=>new Promise(resolve=>{release=resolve;});
  const refresh=initVersionStatus(transport);
- assert.match(node.textContent,/^Версия песни CELIKOM$/);
+ assert.equal(node.textContent,'');
  assert.doesNotMatch(node.textContent,/на проверке|доступна/);
  const pending=refresh({track:{id:"48591846"},phase:"READY"});
- assert.match(node.textContent,/^Версия песни CELIKOM$/);
+ assert.equal(node.textContent,'Играет оригинал');
  release({ok:true,status:"none"});
  await pending;
- assert.match(node.textContent,/ещё не загружена/);
+ assert.match(node.textContent,/Играет оригинал/);
  assert.doesNotMatch(node.textContent,/на проверке/);
 });
 
@@ -44,9 +44,9 @@ test("detected song prefetch is reused by Upload and invalidated after completed
   assert.equal(calls,2,"successful upload invalidates obsolete absence");
   resolves.shift()({ok:true,status:"pending"});
   assert.equal(await verified,"pending");
-  // Presence from a lookup is not shown until the next normal badge refresh.
+  // Presence remains available to buttons but never replaces the playback-source line.
   await refresh({track:{id},phase:"READY"});
-  assert.match(node.textContent,/на проверке/);
+  assert.equal(node.textContent,'Играет оригинал');
  }finally{
   globalThis.document=previousDocument;
   globalThis.localStorage=previousStorage;
@@ -60,10 +60,10 @@ test('fresh same-song display preview never authorizes upload and expires after 
  globalThis.localStorage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
  globalThis.document={querySelector:()=>node,addEventListener:()=>{}};
  let finish,calls=0;const refresh=initVersionStatus(()=>{calls++;return new Promise(r=>finish=r)});
- assert.match(node.textContent,/на проверке/);
+ assert.equal(node.textContent,'');
  const view=refresh({track:{id:'48591846'},phase:'READY'}),lookup=refresh.lookup('48591846');let settled=false;lookup.then(()=>settled=true);await Promise.resolve();assert.equal(settled,false);assert.equal(calls,1);
- finish({ok:true,status:'none'});await view;assert.equal(await lookup,'none');assert.match(node.textContent,/ещё не загружена/);
- put('version',{trackId:'48591846',status:'approved',displayCheckedAt:now-300001});initVersionStatus(()=>new Promise(()=>{}));assert.equal(node.textContent,'Версия песни CELIKOM');
+ finish({ok:true,status:'none'});await view;assert.equal(await lookup,'none');assert.match(node.textContent,/Играет оригинал/);
+ put('version',{trackId:'48591846',status:'approved',displayCheckedAt:now-300001});initVersionStatus(()=>new Promise(()=>{}));assert.equal(node.textContent,'');
 });
 
 test('submitted proposal keeps audio-only badge and fences an older absence response',async()=>{
@@ -75,12 +75,12 @@ test('submitted proposal keeps audio-only badge and fences an older absence resp
   let finish;const refresh=initVersionStatus(()=>new Promise(r=>finish=r)),id='944530600';
   const old=refresh({track:{id},phase:'READY'});
   refresh.accept(id,{status:'none',request_status:'pending'});
-  assert.match(node.textContent,/ещё не загружена/);
+  assert.match(node.textContent,/Играет оригинал/);
   finish({ok:true,status:'none'});await old;
-  assert.match(node.textContent,/ещё не загружена/,'proposal does not replace the ordinary audio badge');
+  assert.match(node.textContent,/Играет оригинал/,'proposal does not replace the ordinary audio badge');
   assert.equal((await refresh.details(id)).can_suggest,false);
   assert.equal(await refresh.lookup(id),'none','a proposed song still permits uploading audio');
-  refresh.accept('944530601',{status:'pending'});assert.match(node.textContent,/ещё не загружена/);
+  refresh.accept('944530601',{status:'pending'});assert.match(node.textContent,/Играет оригинал/);
   const preview=JSON.parse(mem.get('celikom-popup-display-v1:version'));
   assert.equal(preview.data.request_status,'pending');
  }finally{globalThis.document=previousDocument;globalThis.localStorage=previousStorage;}
