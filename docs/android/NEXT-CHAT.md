@@ -1,3 +1,18 @@
+# АКТУАЛЬНО — 27.12.2026 / A1-574: SUGGEST POST FIXES В MAIN; SOURCE-ONLY CHECKS PASS, APK НЕ СОБИРАЛАСЬ
+
+**Сначала прочитать:** [A1-574 Suggest POST / per-song gate handoff](CELIKOM-A1-574-SUGGEST-POST-RESPONSE-AND-SONG-SCOPED-GATE-20261227.md), затем [A1-573 runtime handoff](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), [A1-572 runtime handoff](CELIKOM-A1-572-10040-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md), исторический [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md). Единственная рабочая ветка — `main`.
+
+- Текущий source HEAD: `542b31cb06b73cbc1b4111e9dfaadfc83599511f`.
+- HONOR 50 тест A1-573 выявил четыре проблемы: общий Suggest busy silently dropped requests для следующих песен; клиент игнорировал server `duplicate/track_state` и выдавал ложный success; CTA badge «Уже отправлена» дублировал карточку; первая операция могла закончиться `STALE_IDENTITY`, если песня менялась до завершения ID-B proof.
+- A1-574 исправляет Suggest-only flow: per-song `SuggestionRequestGate`; stale callbacks старой песни не затрагивают новую; все ранние выходы возвращают UI status; Android разбирает фактический POST response и отличает duplicate/pending/approved от новой заявки; отдельный CTA badge скрыт additive CSS.
+- Исходные HTML/CSS/JS WebPanel сохранены; `requestStatus` остаётся display-only и не используется как action gate. ID-A gates и ID-B proof criteria не менялись.
+- CI: A1-506 [52114182638 PASS](https://github.com/manufact-test/nomusic/actions/runs/52114182638); A1-562 [52114182617 PASS](https://github.com/manufact-test/nomusic/actions/runs/52114182617); A1-563 [52114182624 PASS](https://github.com/manufact-test/nomusic/actions/runs/52114182624); A1-573 validation [52114182667 PASS](https://github.com/manufact-test/nomusic/actions/runs/52114182667).
+- **APK не собиралась.** Нет нового artifact, OTA, Stable/Floki/public release. Public Stable остаётся **100.31 / 24025659**. Приватную `UPDATE_EXISTING` APK собирать только после прямого разрешения владельца.
+- Следующий шаг: после разрешения — приватная APK и HONOR 50 runtime test по A1-574 handoff. Если песня меняется до завершения точного ID-B proof, операция должна отменяться как `STALE_IDENTITY`; ID-B/ID-A protections не ослаблять.
+- **Строгие запреты:** ID-A detection/binding/action gates; ID-B proof latch/resolver criteria; GOLDEN audio core/ExoPlayer/Media3/Source/Period/DataSource/FileInfo/Decoder/PCM/AudioTrack; backend/API/DB/admin; Upload; Windows; extension; сайт/Floki; OTA/Update Center; signer/secrets/keys.
+
+---
+
 # АКТУАЛЬНО — 27.12.2026 / A1-573: ПРИВАТНАЯ APK 100.40 СОБРАНА; ЖДЁМ HONOR 50 RUNTIME TEST
 
 **Сначала прочитать:** [A1-573 runtime и source handoff](CELIKOM-A1-573-SUGGEST-RECEIPT-UI-PERSISTENCE-20261227.md), затем [A1-572 runtime handoff](CELIKOM-A1-572-10040-HONOR50-RUNTIME-VALIDATION-HANDOFF-20261227.md), исторический [A1-571 handoff](CELIKOM-A1-571-10040-ADMIN-SUBMISSION-TRANSIENT-IDB-PROOF-HANDOFF-20261227.md) и Android version/rollback ledger. Единственная рабочая ветка — `main`.
