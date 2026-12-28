@@ -383,8 +383,10 @@ audioPendingUi.setSuggestionSubmitting(true);
 audioPendingUi.applySuggestionResult("track_audio_pending",
   audioPendingUi.suggestionRequestToken,audioPendingUi.suggestionRequestIdentity);
 assert.equal(audioPendingUi.q("[data-suggest-result]").hidden,true);
-assert.equal(audioPendingUi.q("[data-suggest-submit]").hidden,true,
-  "audio-pending failure is the only content in the shared action slot");
+assert.equal(audioPendingUi.q("[data-suggest-submit]").hidden,false,
+  "server audio-pending error keeps action slot visible for a later explicit retry");
+assert.equal(audioPendingUi.q("[data-suggest-submit]").disabled,true,
+  "failed send must not immediately repeat POST until another exact GET");
 assert.equal(audioPendingUi.q("[data-suggest-note]").textContent,
   "Версия этой песни уже находится на проверке. Предложение не отправлено.");
 
