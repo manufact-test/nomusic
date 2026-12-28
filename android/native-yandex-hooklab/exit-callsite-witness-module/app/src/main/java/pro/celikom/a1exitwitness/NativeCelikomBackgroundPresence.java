@@ -546,6 +546,56 @@ final class NativeCelikomBackgroundPresence {
     }
 
     /**
+     * Upload-only handoff. A real exact-IDB GET must confirm no uploaded audio
+     * for the current song/account; request PENDING/REVIEWED is not an audio upload.
+     * No additional MediaItem/issuer graph or 45-second submission wait.
+     */
+    void resolveVerifiedContributionForUpload(NativeCurrentSong.Snapshot pinned,
+            java.util.function.BiConsumer<NativeTrackContributionPresence.VerifiedGet,String> reply) {
+        if(reply==null)return;
+        NativeCurrentSong.State before=songState.state();
+        String scope=sessionScope(appContext,control);
+        if(!isCurrentContributionSubmission(before,pinned,scope)) {
+            main.post(()->reply.accept(null,"TRACK_OR_ACCOUNT_CHANGED"));
+            return;
+        }
+        NativeTrackContributionPresence.VerifiedGet accepted=
+            contributionPresence.verifiedUploadForSubmit(before.revision,
+                before.ownerEpoch,scope,SystemClock.elapsedRealtime());
+        if(accepted==null) {
+            NativeTrackContributionPresence.View v=
+                contributionPresence.viewFor(before.revision,before.ownerEpoch,scope);
+            String reason=v.available&&!"none".equals(v.audioStatus)
+                ?"SERVER_AUDIO_EXISTS":"NO_CURRENT_VERIFIED_GET";
+            main.post(()->reply.accept(null,reason));
+            return;
+        }
+        boolean queued=identityHandler.post(()->{
+            String active=ExitCallsiteWitness.currentA1513IdBForStatusRead(before);
+            main.post(()->{
+                NativeCurrentSong.State latest=songState.state();
+                if(!isCurrentContributionSubmission(before,pinned,scope)) {
+                    reply.accept(null,"TRACK_OR_ACCOUNT_CHANGED");
+                    return;
+                }
+                NativeTrackContributionPresence.VerifiedGet still=
+                    contributionPresence.verifiedUploadForSubmit(latest.revision,
+                        latest.ownerEpoch,scope,SystemClock.elapsedRealtime());
+                if(still==null||!accepted.trackIdB.equals(still.trackIdB)) {
+                    reply.accept(null,"NO_CURRENT_VERIFIED_GET");
+                    return;
+                }
+                if(!accepted.trackIdB.equals(active)) {
+                    reply.accept(null,"WRONG_IDB");
+                    return;
+                }
+                reply.accept(accepted,null);
+            });
+        });
+        if(!queued)main.post(()->reply.accept(null,"NO_CURRENT_VERIFIED_GET"));
+    }
+
+    /**
      * Resolve exact A1-512/A1-513 ID-B for a single administrative POST.
      * This never falls back to the existing ID-A action identifier.
      */
