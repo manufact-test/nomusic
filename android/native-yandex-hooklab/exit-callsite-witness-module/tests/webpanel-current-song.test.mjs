@@ -434,8 +434,8 @@ assert.equal(reviewedUi.q("[data-contribution-suggest]").textContent,"Предл
 assert.equal(reviewedUi.suggestionServerStateAllowsSubmit(reviewedUi.state),false,
   "reviewed proposal cannot submit or POST");
 
-// Opening the form waits for a new exact-ID-B read without losing verified
-// same-song state or allowing a POST from an old NONE result.
+// Opening the form without a fresh native-validated receipt still requests
+// the same exact-ID-B GET and cannot POST based on a retained UI label.
 const openedBeforeIdB=buildRenderer();
 openedBeforeIdB.q("[data-suggest-panel]").hidden=false;
 openedBeforeIdB.renderCurrentSong(payload());
@@ -462,6 +462,59 @@ assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Пр�
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "pending discovery produces zero Suggest POSTs");
+
+// Both menu and shade call checkSuggestionRequest(). Native-authorized
+// NONE/NONE (same source, account, revision and <=60s) is immediately usable.
+const freshShadeSuggest=buildRenderer();
+freshShadeSuggest.q("[data-suggest-panel]").hidden=false;
+freshShadeSuggest.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A",
+  suggestionGetReusable:true
+}}));
+freshShadeSuggest.checkSuggestionRequest();
+assert.equal(freshShadeSuggest.q("[data-suggest-submit]").disabled,false,
+  "shade Suggest uses a still-valid verified GET without a ~10s redundant HTTP wait");
+assert.deepEqual(freshShadeSuggest.sent,[],
+  "form open reuses the already current server GET; only an explicit click may POST");
+freshShadeSuggest.renderCurrentSong(payload({stateSequence:2,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A",
+  suggestionGetReusable:true
+}}));
+assert.equal(freshShadeSuggest.q("[data-suggest-submit]").disabled,false,
+  "same-song notification hydration does not reset fresh verified submit");
+freshShadeSuggest.renderCurrentSong(payload({id:"media-session-B",
+  trackId:"222222222",title:"Песня B",revision:2,stateSequence:3,
+  contribution:{available:false,refreshing:false,requestStatus:"unknown",
+    audioStatus:"unknown",revision:2,ownerEpoch:5,verifiedSerial:0,
+    accountKey:"account-A",suggestionGetReusable:false}}));
+assert.equal(freshShadeSuggest.q("[data-suggest-submit]").disabled,true,
+  "track A verified GET cannot unlock a later track B");
+
+const expiredShadeSuggest=buildRenderer();
+expiredShadeSuggest.q("[data-suggest-panel]").hidden=false;
+expiredShadeSuggest.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A",
+  suggestionGetReusable:false
+}}));
+expiredShadeSuggest.checkSuggestionRequest();
+assert.equal(expiredShadeSuggest.q("[data-suggest-submit]").disabled,true,
+  "expired native GET must demand a new verified status");
+assert.deepEqual(expiredShadeSuggest.sent.map(x=>x.name),["suggest-presence"]);
+
+const pendingShadeSuggest=buildRenderer();
+pendingShadeSuggest.q("[data-suggest-panel]").hidden=false;
+pendingShadeSuggest.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A",
+  suggestionGetReusable:true
+}}));
+pendingShadeSuggest.checkSuggestionRequest();
+assert.equal(pendingShadeSuggest.q("[data-suggest-submit]").hidden,true,
+  "a pending request remains unavailable even if a bad reusable flag arrives");
+assert.deepEqual(pendingShadeSuggest.sent.map(x=>x.name),["suggest-presence"]);
 
 const knownPendingReopenUi=buildRenderer();
 knownPendingReopenUi.q("[data-suggest-panel]").hidden=false;
