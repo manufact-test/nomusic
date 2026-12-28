@@ -229,33 +229,23 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         // Only a verified NONE may display actions. Approved, pending, checking,
         // unknown and stale identity must not show buttons in the shade.
         // The panel still rechecks the exact song and server gates on tap.
-        int compactActionCount=0;
         if(actions) {
             PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);
             if(action!=null) {
                 builder.addAction(new Notification.Action.Builder(
-                    smallIcon,"Предложить",action).build());
-                compactActionCount++;
+                    Icon.createWithResource(targetContext,android.R.drawable.ic_menu_send),"Предложить",action).build());
             }
         }
         if(actions&&state.song.canUpload()) {
             PendingIntent action=activityIntent("upload",state.song,REQUEST_UPLOAD);
             if(action!=null) {
                 builder.addAction(new Notification.Action.Builder(
-                    smallIcon,"Загрузить",action).build());
-                compactActionCount++;
+                    Icon.createWithResource(targetContext,android.R.drawable.ic_menu_upload),"Загрузить",action).build());
             }
         }
-        // MediaStyle explicitly places available actions in the collapsed row.
-        // Action indexes are compact because unavailable PendingIntents are omitted.
-        if(Build.VERSION.SDK_INT>=21) {
-            if(compactActionCount==1)
-                builder.setStyle(new Notification.MediaStyle()
-                    .setShowActionsInCompactView(0));
-            else if(compactActionCount>=2)
-                builder.setStyle(new Notification.MediaStyle()
-                    .setShowActionsInCompactView(0,1));
-        }
+        // Show readable labeled actions in expanded Android notifications.
+        // MediaStyle replaced both action labels with small CELIKOM icons.
+        builder.setStyle(new Notification.BigTextStyle().bigText(content));
         try {manager.notify(NOTIFICATION_ID,builder.build());}catch(Throwable ignored) {}
     }
 

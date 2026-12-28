@@ -127,10 +127,10 @@ def main():
     assert "contribution.available===true" in render
     assert "contribution.revision" in render and "contribution.ownerEpoch" in render
     assert 'text("[data-contribution-suggest]"' in render
-    assert 'text("[data-contribution-upload]"' in render
+    assert 'text("[data-contribution-upload]"' not in render
     assert 'text("[data-contribution-suggest-button]"' not in render
     assert "suggestionButtonBadge" not in render
-    assert 'text("[data-contribution-upload-button]"' in render
+    assert 'text("[data-contribution-upload-button]"' not in render
     assert 'const serverRequestPending=contributionCurrent&&contribution.requestStatus==="pending";' in render
     assert "serverRequestPending" in render
     assert "contribution.refreshing" in render
@@ -164,11 +164,10 @@ def main():
     html = embedded_java_string(current_web, "ORIGINAL_HTML")
     for marker in [
         "data-contribution-suggest",
-        "data-contribution-upload",
-        "data-contribution-upload-button",
     ]:
         assert marker in html, f"missing WebPanel badge slot: {marker}"
 
+    assert "data-contribution-upload" not in html
     assert "data-contribution-suggest-button" not in html
     assert 'data-suggest-action-slot' in html
     css = embedded_java_string(current_web, "MOBILE_CSS")
@@ -443,9 +442,9 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025686"' in prebuild
+    assert '!="24025687"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025686'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025687'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
