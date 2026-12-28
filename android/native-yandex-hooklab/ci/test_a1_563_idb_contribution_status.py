@@ -442,7 +442,7 @@ def main():
     # read and the exact still-current renderer-selected A1-513 graph.
     replay = between(exit_source,
         "    private static String attemptA1589CurrentExactStatusRead(",
-        "    /**\n     * Previously resolved live source")
+        "    static boolean isCurrentIdBContributionProof(")
     for required in ("currentExactSourceMediaItemWitness()",
                      "selectedA1586OriginalStatusCandidate(",
                      "exactCurrentOriginalMediaItemForPeriod(",
