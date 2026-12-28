@@ -518,18 +518,18 @@ class A1495(unittest.TestCase):
         # The contribution store and bounded wait remain pinned to their prior approved sources.
         self.assertEqual(git("rev-parse","c801434390f22ffb376da7a36671d6557e4c1060:"+J+"NativeCelikomBackgroundPresence.java"),
                          "bec5463f67627d6571bc234eb745d25abf85bc8a")
-        # A1-588 reviewed exact event-replay blob: never waive Golden pin.
+        # A1-593 reviewed exact Upload GET reuse blob: never waive Golden pin.
         self.assertEqual(git("rev-parse","HEAD:"+J+"NativeCelikomBackgroundPresence.java"),
-                         "8df8c7eb9cd9fffdbcb97f07d1a711ff80941116")
+                         "f33d28d2c8292e815ab4dfc5e402c95ff5504d69")
         self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
                          old(J+"NativeIdBCurrentSongIdentity.java",
                              "cc13cd0c11faef85feb043f03eacc9f226fda477"))
         self.assertEqual(git("rev-parse","7020d6d:"+J+"NativeTrackContributionPresence.java"),
                          "2e1854a074fa461bef9c0a3a595e3c879fd9233b")
-        # A1-587 changes only the successful-GET sequence stamp; pin the
+        # A1-593 adds only the verified audio-NONE upload accessor; pin the
         # entire reviewed replacement blob, not a permissive source pattern.
         self.assertEqual(git("rev-parse","HEAD:"+J+"NativeTrackContributionPresence.java"),
-                         "46e3745377a66c8b3464192acd473a1aabf86c70")
+                         "3e8b4bb6d58fe04b774b422120619fa6f925a1c5")
         self.assertEqual(source(J+"NativeIdBSubmissionWait.java"),
                          old(J+"NativeIdBSubmissionWait.java",
                              "70e042c18dcef86d198ffd53e748c01e2a2bfc0c"))
