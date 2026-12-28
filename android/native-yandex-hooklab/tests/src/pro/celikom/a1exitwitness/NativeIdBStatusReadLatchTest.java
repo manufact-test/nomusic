@@ -42,6 +42,7 @@ public final class NativeIdBStatusReadLatchTest {
         check("25516994".equals(latch.currentId(nextSong,8L,2L,next)),
             "next exact song remains addressable");
         sourceFirstRaceAndSafeReassociation();
+        missingSelectedMediaItemReferenceDoesNotLoseExactReadProof();
         System.out.println("A1_582_STATUS_READ_LATCH_PASS");
     }
     /**
@@ -105,6 +106,35 @@ public final class NativeIdBStatusReadLatchTest {
         latch.capture("1944608",7L,8L,againA,againItemA);
         check("1944608".equals(latch.resolve("1944608",7L,againA,againItemA)),
             "A-B-C-A replay may return to A with a new exact source capture");
+    }
+
+    private static void missingSelectedMediaItemReferenceDoesNotLoseExactReadProof() {
+        NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
+        Object[] live=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),22L);
+        Object exactItem=new Object();
+        check(latch.capture("1944608",7L,22L,live,exactItem),
+            "complete exact A1-513 proof captured at renderer read");
+        check("1944608".equals(latch.resolve("1944608",7L,live,exactItem)),
+            "bound publisher corroborates selected original source");
+        try {
+            java.lang.reflect.Field field=NativeIdBStatusReadLatch.class
+                .getDeclaredField("sourceEvidence");
+            field.setAccessible(true);
+            java.util.ArrayDeque<?> evidence=(java.util.ArrayDeque<?>)field.get(latch);
+            Object head=evidence.peekFirst();
+            java.lang.reflect.Field selected=head.getClass().getDeclaredField("item");
+            selected.setAccessible(true);
+            ((java.lang.ref.WeakReference<?>)selected.get(head)).clear();
+        } catch(ReflectiveOperationException error) {
+            throw new AssertionError("deterministic selected-item-loss fixture",error);
+        }
+        check("1944608".equals(latch.resolve("1944608",7L,live,null)),
+            "GC/loss of MediaItem cannot erase original-source proof for status GET");
+        check(latch.resolve("1944608",7L,live,new Object())==null,
+            "a newly visible different MediaItem must still fail closed");
+        check("1944608".equals(latch.continuousVerifiedSourceId(7L,live)),
+            "same-source verified status remains stable during witness gap");
     }
 
 }

@@ -131,8 +131,13 @@ final class NativeIdBStatusReadLatch {
             if(candidate.conflicted||!candidate.matches(ownerEpoch,liveOwner)
                     ||!candidate.id.equals(boundPublisherId))continue;
             Object savedItem=candidate.item.get();
-            if(savedItem==null)return null;
-            if(currentSelectedItem!=null&&savedItem!=currentSelectedItem)
+            // The exact selected item was already proven at renderer read.
+            // A missing later MediaItem witness may be a transient cache/GC
+            // gap; the live original Source + setter + independent publisher
+            // still form a complete same-source proof for read-only GET.
+            // A newly visible but unequal item remains a hard conflict.
+            if(currentSelectedItem!=null
+                    &&(savedItem==null||savedItem!=currentSelectedItem))
                 return null;
             candidate.verified=true;
             return candidate.id;
