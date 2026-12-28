@@ -47,6 +47,7 @@ public final class NativeIdBStatusReadLatchTest {
         statusProofWithoutNeverPublishedFileInfoJoin();
         fastThreeSourceTransitionsNeverCrossJoin();
         unprovedFirstSourceCannotBindNextExactSourceToOldSession();
+        lateFirstSourceCannotCaptureAfterOwnerChanged();
         System.out.println("A1_582_STATUS_READ_LATCH_PASS");
     }
     /**
@@ -345,5 +346,30 @@ public final class NativeIdBStatusReadLatchTest {
             "first genuine source must not wait for a fake extra revision");
         check(cold.resolveCurrentStatusId(snapshotA,1L,10L,a,null)==null,
             "account epoch invalidates source observations and proof");
+    }
+    private static void lateFirstSourceCannotCaptureAfterOwnerChanged() {
+        NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
+        Object firstSource=new Object(),nextSource=new Object();
+        Object[] a=owner(new Object(),firstSource,new Object(),
+            new Object(),new Object(),1L);
+        Object[] b=owner(new Object(),nextSource,new Object(),
+            new Object(),new Object(),2L);
+        Object sessionA=new Object(),sessionB=new Object();
+        check(latch.observeSourceGeneration(1L,1L,a,sessionA,1L),
+            "first positive audio read records original source without proof");
+        check(latch.observeSourceGeneration(1L,2L,b,sessionA,1L),
+            "next source observed while old session displayed");
+        // Even a now-exact signed ID from old A cannot bind the NEW B owner.
+        check(latch.resolveCurrentStatusId(sessionA,1L,1L,b,null)==null,
+            "old signed read never authorizes B GET");
+        check(latch.captureForStatus("27323620",1L,2L,b,
+            new Object(),sessionA,1L),"B has its own exact media item");
+        check(latch.resolveCurrentStatusId(sessionA,1L,1L,b,null)==null,
+            "B rejects first song MediaSession");
+        check("27323620".equals(latch.resolveCurrentStatusId(
+            sessionB,2L,1L,b,null)),
+            "B first GET allowed only after its own revision advances");
+        check(latch.resolveCurrentStatusId(sessionB,2L,2L,b,null)==null,
+            "switching account epoch invalidates even verified status");
     }
 }

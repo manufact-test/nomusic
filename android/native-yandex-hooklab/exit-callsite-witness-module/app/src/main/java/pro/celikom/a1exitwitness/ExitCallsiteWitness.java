@@ -12559,6 +12559,42 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";media_session_id="+publicTrackIdDiagnosticText(media==null?null:media.id)
             +";metadata_revision="+(media==null?-1L:media.revision)
             +";source_read="+safeDiagnosticToken(readEvidence));
+
+        // A1-586: first real positive DataSource.read may PRECEDE the selected
+        // renderer read; record its Source generation without granting any
+        // ID-B proof. This also fences B from consuming A's MediaSession.
+        if(selectedExact&&linked&&epoch instanceof Long&&owner[7]!=null) {
+            NativeCurrentSong.State observed=CURRENT_CUSTOMER_SONG.state();
+            NativeOwnerControlPlane control=nativeOwnerControl;
+            if(observed!=null&&observed.signedIn&&observed.song!=null
+                    &&observed.song.revision==observed.revision
+                    &&control!=null&&control.hasSession()
+                    &&observed.ownerEpoch==control.ownerEpoch()
+                    &&CURRENT_IDB_STATUS_READ.observeSourceGeneration(
+                        observed.ownerEpoch,((Long)epoch).longValue(),
+                        owner,observed.song,observed.revision)) {
+                recordA1585Status("A1586_FIRST_POSITIVE_SOURCE",
+                    "OBSERVED","LIVE_OWNER_SAME_DATASOURCE",
+                    observed.ownerEpoch,((Long)epoch).longValue(),
+                    observed.revision,source,true);
+                final Object selectedSource=source,selectedHolder=owner[7];
+                final long observedEpoch=((Long)epoch).longValue();
+                final long observedOwnerEpoch=observed.ownerEpoch;
+                // Status-only read via the original live Timeline/Period gate.
+                // No busy loop and never blocks the positive audio read.
+                A1562_PENDING_READ_HANDLER.post(()->{
+                    Object[] selected=NATIVE_RENDERER_EVIDENCE
+                        .reobserveExactCurrentSourceMediaItemForStatusOnly(
+                            selectedSource,selectedHolder);
+                    recordA1585Status("A1586_EARLY_SELECTED_WITNESS",
+                        selected!=null?"EXACT":"UNAVAILABLE",
+                        selected!=null?"ORIGINAL_TIMELINE_SOURCE_MATCH":
+                            "NO_EXACT_SELECTED_ITEM_YET",
+                        observedOwnerEpoch,observedEpoch,
+                        observed.revision,selectedSource,true);
+                });
+            }
+        }
         // A1-562: create an independent, fail-closed read proof. Never use
         // the A1-561 diagnostic token or a neighbour's FileInfo API argument.
         if(selectedExact&&linked&&epoch instanceof Long&&owner[7]!=null) {
@@ -12628,6 +12664,86 @@ public final class ExitCallsiteWitness extends XposedModule {
         String[] events=STAGE_B_AUDIO.drainA1562PendingSourceReadDiagnostics();
         for(String event:events)
             emitA1513IdBDiagnostic("A1_562_IDB_PENDING_LEDGER",event);
+    }
+
+
+    /**
+     * A1-586: completion of a previously PENDING A1-562 exact current signed
+     * read may occur after the only selected renderer callback for source s1.
+     * Revalidate the ORIGINAL A1-513 selected MediaItem/Period/child graph
+     * before capturing a status-only proof. The A1-562 proof alone never
+     * authorizes GET or POST, and no title/MediaSession numeric ID is used.
+     */
+    private static void completeA1586LateExactStatusProof(
+            StageBAudioEvidence.A1562SourceReadProof signed,
+            Object source,Object holder,Object dataSource,long setterEpoch) {
+        NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
+        long revision=state==null?-1L:state.revision;
+        long ownerEpoch=state==null?-1L:state.ownerEpoch;
+        String reason=null;
+        if(signed==null||source==null||holder==null||dataSource==null
+                ||signed.source!=source||signed.dataSource!=dataSource
+                ||signed.epoch!=setterEpoch
+                ||!NativeYandexTrackLink.isPublicTrackId(signed.id))
+            reason="SIGNED_READ_INCOMPLETE";
+        if(reason==null&&(state==null||!state.signedIn||state.song==null
+                ||revision<0L||state.song.revision!=revision))
+            reason="SESSION_NOT_READY";
+        Object[] owner=reason==null
+            ?NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead():null;
+        if(reason==null&&(owner==null||owner.length<8
+                ||!"MATCH".equals(owner[0])||owner[1]!=source
+                ||owner[7]!=holder||!(owner[5] instanceof Long)
+                ||((Long)owner[5]).longValue()!=setterEpoch))
+            reason="CURRENT_OWNER_CHANGED";
+        Object[] selected=null;
+        if(reason==null) {
+            selected=NATIVE_RENDERER_EVIDENCE
+                .reobserveExactCurrentSourceMediaItemForStatusOnly(source,holder);
+            if(selected==null||selected.length<8||selected[1]!=source
+                    ||selected[7]!=holder||selected[0]==null
+                    ||selected[2]==null)
+                reason="CURRENT_SELECTED_MEDIAITEM_NOT_PROVEN";
+        }
+        StageBAudioEvidence.CurrentPeriodSourceTrackId identity=null;
+        if(reason==null) {
+            identity=STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+            if(identity==null||identity.source!=source
+                    ||identity.setterEpoch!=setterEpoch
+                    ||identity.wrapper!=owner[2]||identity.track!=owner[3]
+                    ||identity.album!=owner[4]
+                    ||!signed.id.equals(identity.creatorKey)
+                    ||(identity.setterId!=null&&!signed.id.equals(identity.setterId))
+                    ||(identity.candidateId!=null&&!signed.id.equals(identity.candidateId)))
+                reason="EXACT_SOURCE_IDENTITY_MISMATCH";
+        }
+        if(reason==null) {
+            Object[] prepared=STAGE_B_AUDIO.recordA1513IdBSelectedCurrentPeriodRead(
+                selected[0],source,identity);
+            if(prepared==null||prepared.length<2||prepared[1]!=dataSource
+                    ||!("PREPARED_PERIOD_STORED".equals(prepared[0])
+                        ||"PREPARED_PERIOD_DUPLICATE_EXACT".equals(prepared[0])))
+                reason="PREPARED_SELECTED_DATASOURCE_NOT_EXACT";
+        }
+        if(reason==null) {
+            StageBAudioEvidence.A1513IdBMediaItemIdentity resolution=
+                STAGE_B_AUDIO.classifyA1513IdBCurrentPeriodItem(
+                    selected[0],source,selected[2],identity);
+            if(resolution==null||
+                    !StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+                        resolution,selected[0],source,identity,selected[2]))
+                reason=resolution==null?"A1513_RESOLUTION_UNAVAILABLE":
+                    "A1513_"+safeDiagnosticToken(resolution.status);
+            else {
+                String outcome=rememberA1513StatusReadIdentity(
+                    state,selected[0],source,identity,selected[2],resolution);
+                reason=outcome;
+            }
+        }
+        recordA1585Status("A1586_LATE_SIGNED_TO_STATUS",
+            "EXACT_PROOF_CAPTURED".equals(reason)?"ACCEPTED":"REJECTED",
+            reason==null?"UNKNOWN":reason,ownerEpoch,setterEpoch,
+            revision,source,true);
     }
 
     private static void recheckA1562PendingSourceRead(
@@ -12730,6 +12846,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             if("IDB_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined)
                     ||"IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined)) {
                 STAGE_B_AUDIO.consumeA1562PendingSourceRead(pending);
+                // Only a fully accepted A1-562 original signed read may
+                // trigger another independent A1-513 status-only proof.
+                completeA1586LateExactStatusProof(
+                    signed,source,before[7],dataSource,pending.setterEpoch);
             } else {
                 STAGE_B_AUDIO.rejectA1562PendingSourceRead(pending,joined,
                     android.os.SystemClock.elapsedRealtime());
