@@ -278,9 +278,10 @@ const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) =>
   const verified=!!state.hasTrack&&state.signed===true
     &&state.statusIdentityVerified===true
     &&state.versionStatus==="pending"&&!state.versionStatusRefreshing;
-  const approved=state.versionStatus==="approved"&&!state.versionStatusRefreshing;
-  assert.equal(suggest.disabled,approved||!state.hasTrack||!state.signed,
-    "Suggest form stays openable for the displayed song even through a missing ID-B read; POST remains fenced");
+  const approved=state.versionStatus==="approved";
+  assert.equal(suggest.disabled,approved||!(!state.versionStatusRefreshing&&state.versionStatus==="none"
+    &&state.canSuggest&&state.signed||verified),
+    "top-level Suggest requires a verified catalogue status, while inner button keeps its slot");
   assert.equal(upload.disabled,approved||!(!state.versionStatusRefreshing&&state.versionStatus==="none"
     &&state.canUpload&&state.signed||verified),
     "upload must be disabled when approved, or otherwise require verified action");
