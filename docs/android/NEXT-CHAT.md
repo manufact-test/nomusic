@@ -1,3 +1,28 @@
+# CELIKOM — A1-591 / 2026-12-28 — 100.56 PRIVATE UPDATE_EXISTING, runtime HONOR50 pending
+
+## Goal
+Fix 100.55 on HONOR 50: first-song ID-B status missing; seek flicker/UNKNOWN and lost Suggest button; My Wave↔album intermittently misassociated. Keep already-working ID-A Yandex current-song, exact original Source creator ID-B and audio / strict administrative POST unchanged. No extra issuer/selected MediaItem proof for read-only GET.
+
+## Implemented
+- `ExitCallsiteWitness.currentA1513IdBForStatusRead` now calls `currentA1591SelectedSourceCreatorForStatus` after the old fully proven path fails. The new status-only path reads ID-B from the **active selected original Source Track creatorKey**, requiring live renderer current owner SLOT_B/PeriodID match, exact source/wrapper/track/album/setter, and latest same ID-A snapshot/revision/owner; no selected MediaItem, FileInfo issuer, signed positive read or metadata-to-ID guessing. GET read only; POST/Upload use unchanged separate proof.
+- `NativeIdBStatusReadLatch` records exact creator ID for each already existing source observation. If a new original Source has SAME ID-B (seek/reprepare), do not advance minimum MediaSession revision. New DIFFERENT ID-B Source requires the actual next MediaSession revision (including rapid A->B->C), so B/C cannot use A metadata. Direct current owner lookup recovers cold first song even if original selected MediaItem witness never resolves.
+- A1-590 `NativeCelikomWebPanel` same-song server-response UI persistence stays intact; the inner Suggest submit remains visible disabled for UNKNOWN until a fresh exact NONE/NONE GET. No fake server state/phantom POST.
+- New standalone JVM CI `.github/workflows/android-a1-591-current-source-status-jvm.yml` run **#52321237388 SUCCESS**: cold first, seek, ID-A/ID-B A-B-C transitions, old track rejection, missed first callback, account scope. Owner/source check #52320180307 SUCCESS. A1-563 full compile source check is expensive; CI after current version updates runs #52321922023 and #52321578669.
+- Private 100.56 / **versionCode 24025684** over installed 100.55/24025683. Build package, owner keystore, package `pro.celikom.yandex.nativeclonelab`, signer/UPDATE_EXISTING, public release separation maintained. Source/version candidate commit **535ede160debf53623938d57e3d2ee8eb9556d86** [build-only-a1-497], main CI follow-up **3e519815d4748d639167847b258cd516b67037d9** fixed outdated A1-563 static version assertion. Private build job **#52321578649**: validate SUCCESS, build-and-deliver RUNNING at handoff writing. New source-only CI #52321922133 (A1-562), #52321922023 (A1-563) running. All GitHub Actions links https://github.com/manufact-test/nomusic/actions/runs/<RUN_ID>.
+
+## Don't confuse results
+- 100.55 proven runtime **FAILED**; 100.56 remains **untested on HONOR50** until owner installs and reproduces, regardless of green JVM.
+- Source-only compile and static/JVM contracts are NOT a device runtime PASS.
+- Do NOT publish Stable, OTA, Floki, Chrome Store or allow first-install.
+- Finalize private APK only if owner GitHub build-and-deliver is SUCCESS and `BUILD-PROVENANCE.json` confirms single signed 24025684, signer identical to installed `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, UPDATE_EXISTING.
+- HONOR50 accept: cold first song at once, repeated seeks, 20+ My Wave↔album transitions, no foreign pending/reviewed/approved, in-form Suggest status and button stable, protected POST no duplicates, TXT diagnostic after test.
+
+### Main repository pointer
+`manufact-test/nomusic` main, updated source near `NativeIdBStatusReadLatch.java`, `ExitCallsiteWitness.java`; private candidate build `535ede160debf53623938d57e3d2ee8eb9556d86`. Prior A1-590 handoff follows.
+
+
+---
+
 ## A1-590 / 28.12.2026 — CELIKOM 100.55 HONOR 50 RUNTIME FAIL: первая песня и SEEK/альбом, UI-правка в source, APK НЕТ
 
 **100.55 / 24025683 НЕ ПРИНЯТА.** Новый `CELIKOM-A1-Diagnostics-1798467898058.txt` (5056 строк, SHA-256 `7ca77c78a5889b595e2e75092cb61b2de349d99b2e0f8fa1f129679cd15191f4`) подтверждает: первая песня без ID-B status; перемотка сбивает видимость уже полученного статуса/кнопки, переходы My Wave↔альбом нестабильны. Основной лог потерял 2882 события, архив статусов A1-585 содержит 108 без потерь. По факту 10 server NONE ответов были сохранены APPLIED; 58 A1589 replay ALL REJECTED (`CURRENT_SELECTED_MEDIAITEM_NOT_PROVEN` / `NO_EXACT_CURRENT_OWNER`). Первая Source s1: live positive read + session READY, но `SELECTED_CHILD_NOT_READY`, позже `WEAK_REFERENCE_OR_SESSION_CHANGED`; album epoch13 `NO_EXACT_ISSUER_EVIDENCE`. **Не заявлять, что все root causes исправлены.**
