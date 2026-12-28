@@ -210,7 +210,10 @@ const buildRenderer = new Function([
   "let suggestionSubmitting = false, suggestionStage = \"\", suggestionFailure = \"\";",
   "let suggestionRequestIdentity = \"\", suggestionRequestToken = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
   "let suggestionTestRequestSerial = 0;",
+  "let suggestionReadIdentity=\"\", suggestionReadBaseline=0;",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
+  "const suggestionReadKey=()=>suggestionIdentity()+\"|\"+(currentSongState.contribution?.accountKey||\"\");",
+  "const suggestionFreshForSubmit=state=>suggestionReadIdentity===suggestionReadKey() &&Number(state.contribution?.verifiedSerial)>suggestionReadBaseline &&suggestionServerStateAllowsSubmit(state);",
   serverGateSource,
   suggestionCheckSource,
   modeRendererSource,
@@ -257,7 +260,8 @@ const payload = (overrides = {}) => {
   if (!Object.prototype.hasOwnProperty.call(overrides, "contribution")) {
     data.contribution = {
       available: true, refreshing: false, requestStatus: "none",
-      audioStatus: "none", revision: data.revision, ownerEpoch: data.ownerEpoch
+      audioStatus: "none", revision: data.revision, ownerEpoch: data.ownerEpoch,
+      verifiedSerial: 1, accountKey:"account-A"
     };
   }
   return data;
@@ -309,7 +313,8 @@ suggestionWaitUi.setSuggestionSubmitting(false);
 suggestionWaitUi.renderCurrentSong(payload({stateSequence:3}));
 assert.equal(suggestionWaitUi.q("[data-suggest-note]").hidden,true,
   "terminal Suggest result leaves the status slot empty");
-assert.equal(suggestionWaitUi.q("[data-suggest-submit]").disabled,false);
+assert.equal(suggestionWaitUi.q("[data-suggest-submit]").disabled,true,
+  "an out-of-band completion cannot authorize another POST without a fresh read");
 assert.equal(suggestionWaitUi.q("[data-suggest-submit]").textContent,"Отправить предложение");
 
 const suggestionResultUi=buildRenderer();
@@ -406,11 +411,13 @@ assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "opening Suggest requests status only; it does not POST");
 assert.equal(openedBeforeIdB.state.contribution.available,true,
   "read-only reopen keeps the last verified NONE state but blocks POST");
-assert.equal(openedBeforeIdB.state.contribution.refreshing,true);
-assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true,
-  "no submit is exposed while server state is unknown");
+assert.equal(openedBeforeIdB.state.contribution.refreshing,false,
+  "opening must not change previously verified server status");
+assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,false,
+  "reopening NONE preserves the button slot through async GET");
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").disabled,true);
-assert.equal(openedBeforeIdB.q("[data-suggest-note]").textContent,"Проверяем статус существующей заявки…");
+assert.equal(openedBeforeIdB.q("[data-suggest-note]").textContent,
+  "Для отправки нужна новая проверка статуса заявки. Откройте форму ещё раз.");
 openedBeforeIdB.renderCurrentSong(payload({contribution:{
   available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
   revision:1,ownerEpoch:5,can_suggest:false
@@ -430,12 +437,22 @@ knownPendingReopenUi.renderCurrentSong(payload({suggestionReceiptStatus:"",contr
 }}));
 knownPendingReopenUi.checkSuggestionRequest();
 assert.equal(knownPendingReopenUi.state.contribution.available,true);
-assert.equal(knownPendingReopenUi.state.contribution.refreshing,true);
+assert.equal(knownPendingReopenUi.state.contribution.refreshing,false,
+  "verified pending must not flicker to refreshing on form open");
 assert.equal(knownPendingReopenUi.q("[data-suggest-result-title]").textContent,
   "Предложение уже на проверке",
   "reopening the same verified request must not flash a red error");
 assert.equal(knownPendingReopenUi.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(knownPendingReopenUi.sent.map(x=>x.name),["suggest-presence"]);
+knownPendingReopenUi.renderCurrentSong(payload({stateSequence:2,contribution:{
+  available:true,refreshing:true,requestStatus:"pending",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:1,accountKey:"account-A"
+}}));
+assert.equal(knownPendingReopenUi.q("[data-suggest-result]").hidden,false,
+  "pending card remains visible during background GET");
+assert.equal(knownPendingReopenUi.q("[data-suggest-result-title]").textContent,
+  "Предложение уже на проверке");
+assert.equal(knownPendingReopenUi.q("[data-suggest-submit]").hidden,true);
 
 const failedPresenceUi=buildRenderer();
 failedPresenceUi.q("[data-suggest-panel]").hidden=false;
@@ -443,8 +460,8 @@ failedPresenceUi.renderCurrentSong(payload({contribution:{
   available:false,refreshing:false,requestStatus:"unknown",audioStatus:"unknown",
   revision:1,ownerEpoch:5
 }}));
-assert.equal(failedPresenceUi.q("[data-suggest-submit]").hidden,true,
-  "a failed/unknown status read must not permit submission");
+assert.equal(failedPresenceUi.q("[data-suggest-submit]").hidden,false,
+  "unknown keeps the reserved submit geometry");
 assert.equal(failedPresenceUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(failedPresenceUi.q("[data-suggest-note]").textContent,
   "Статус заявки сейчас недоступен. Переключите трек и попробуйте снова.",
@@ -457,7 +474,7 @@ failedAfterFormOpen.q("[data-suggest-panel]").hidden=false;
 failedAfterFormOpen.renderCurrentSong(payload());
 failedAfterFormOpen.checkSuggestionRequest();
 assert.equal(failedAfterFormOpen.q("[data-suggest-note]").textContent,
-  "Проверяем статус существующей заявки…");
+  "Для отправки нужна новая проверка статуса заявки. Откройте форму ещё раз.");
 failedAfterFormOpen.renderCurrentSong(payload({contribution:{
   available:false,refreshing:false,requestStatus:"unknown",audioStatus:"unknown",
   revision:1,ownerEpoch:5
@@ -465,7 +482,8 @@ failedAfterFormOpen.renderCurrentSong(payload({contribution:{
 assert.equal(failedAfterFormOpen.q("[data-suggest-note]").textContent,
   "Статус заявки сейчас недоступен. Переключите трек и попробуйте снова.",
   "A1-584 completed no-proof read must clear locally optimistic checking");
-assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").hidden,true);
+assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").hidden,false);
+assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").disabled,true);
 assert.deepEqual(failedAfterFormOpen.sent.map(x=>x.name),["suggest-presence"],
   "no-proof read does not generate Suggest POST");
 
@@ -477,7 +495,46 @@ knownNoneUi.renderCurrentSong(payload({contribution:{
 }}));
 assert.equal(knownNoneUi.q("[data-suggest-submit]").hidden,false,
   "only a confirmed NONE/NONE server response restores normal submission");
-assert.equal(knownNoneUi.q("[data-suggest-submit]").disabled,false);
+assert.equal(knownNoneUi.q("[data-suggest-submit]").disabled,true,
+  "cached NONE alone must never permit a new POST");
+knownNoneUi.checkSuggestionRequest();
+const noneBefore=knownNoneUi.q("[data-suggest-submit]");
+assert.equal(noneBefore.hidden,false);
+assert.equal(noneBefore.style.visibility,"visible");
+knownNoneUi.renderCurrentSong(payload({stateSequence:2,contribution:{
+  available:true,refreshing:true,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:1,accountKey:"account-A"
+}}));
+assert.equal(noneBefore.hidden,false,"GET start cannot move the button");
+assert.equal(noneBefore.disabled,true,"in-flight GET does not authorize POST");
+knownNoneUi.renderCurrentSong(payload({stateSequence:3,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:2,accountKey:"account-A"
+}}));
+assert.equal(noneBefore.hidden,false,"fresh successful GET keeps button geometry");
+assert.equal(noneBefore.disabled,false,"only fresh NONE/NONE authorizes POST");
+knownNoneUi.checkSuggestionRequest();
+knownNoneUi.checkSuggestionRequest();
+assert.equal(noneBefore.disabled,true,
+  "rapid form reopen invalidates old freshness even though verified NONE is visible");
+assert.equal(noneBefore.hidden,false,"rapid reopen never moves the submit slot");
+knownNoneUi.renderCurrentSong(payload({stateSequence:4,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:2,accountKey:"account-A"
+}}));
+assert.equal(noneBefore.disabled,true,"repeat clicks cannot reuse the same GET");
+knownNoneUi.renderCurrentSong(payload({stateSequence:5,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:3,accountKey:"account-A"
+}}));
+assert.equal(noneBefore.disabled,false,"a subsequent verified GET can unlock");
+knownNoneUi.renderCurrentSong(payload({stateSequence:6,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:3,accountKey:"account-B"
+}}));
+assert.equal(noneBefore.disabled,true,
+  "account change blocks previously verified freshness even if owner epoch is the same");
+assert.equal(noneBefore.hidden,false,"account change reserves the same layout");
 assert.equal(knownNoneUi.suggestionServerStateAllowsSubmit(knownNoneUi.state),true);
 
 const switchedPresenceUi=buildRenderer();
@@ -500,7 +557,8 @@ switchedPresenceUi.renderCurrentSong(payload({
 assert.equal(switchedPresenceUi.state.id,"media-session-B");
 assert.equal(switchedPresenceUi.q("[data-suggest-result]").hidden,true,
   "late song A status cannot mark song B");
-assert.equal(switchedPresenceUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(switchedPresenceUi.q("[data-suggest-submit]").hidden,false);
+assert.equal(switchedPresenceUi.q("[data-suggest-submit]").disabled,true);
 switchedPresenceUi.renderCurrentSong(payload({
   id:"media-session-B",title:"Песня B",artist:"Артист B",trackId:"222222222",
   revision:2,stateSequence:3,contribution:{
@@ -588,7 +646,8 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
    id:"media-session-B",title:"Песня B",trackId:"222222222",revision:2,stateSequence:2
  }));
  assert.equal(cancelledSuggestionUi.q("[data-suggest-submit]").textContent,"Отправить предложение");
- assert.equal(cancelledSuggestionUi.q("[data-suggest-submit]").disabled,false);
+ assert.equal(cancelledSuggestionUi.q("[data-suggest-submit]").disabled,true,
+  "a cancelled request cannot unlock a new POST from cached status");
  assert.equal(cancelledSuggestionUi.q("[data-suggest-note]").hidden,false);
  assert.equal(cancelledSuggestionUi.q("[data-suggest-note]").textContent,
    "Текущая песня изменилась во время проверки. Предложение не отправлено.");

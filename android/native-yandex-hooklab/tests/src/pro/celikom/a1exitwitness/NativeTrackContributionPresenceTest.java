@@ -29,6 +29,7 @@ public final class NativeTrackContributionPresenceTest {
     }
 
     public static void main(String[] args) {
+        verifiedRefreshReceiptIsScopedAndMonotonic();
         apiNoneAndAllIndependentStates();
         bothMarksCanBeVisibleTogether();
         unknownIdbNeverQueriesOrDisplays();
@@ -45,6 +46,32 @@ public final class NativeTrackContributionPresenceTest {
         sourceVerifiedRevisionBumpReassociatesWithoutOldGet();
         missingHttpCallbackTimesOutFailClosed();
         malformedResponseCannotRetainOldVerifiedStatus();
+    }
+
+    private static void verifiedRefreshReceiptIsScopedAndMonotonic() {
+        Harness h=new Harness();
+        h.presence.observe("56016655",1L,7L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(state("none","none","none",false,false),null);
+        long first=h.presence.viewFor(1L,7L,"account-A").verifiedSerial;
+        equal(true,first>0L,"successful exact GET creates freshness proof");
+        h.presence.refresh(h.now.addAndGet(1L));
+        equal(first,h.presence.viewFor(1L,7L,"account-A").verifiedSerial,
+            "in-flight refresh preserves visible proof but not new freshness");
+        h.requests.get(1).reply.done(null,"network_error");
+        equal(first,h.presence.viewFor(1L,7L,"account-A").verifiedSerial,
+            "failed GET must not mint a new submission receipt");
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(2).reply.done(state("none","pending","requested",false,false),null);
+        long second=h.presence.viewFor(1L,7L,"account-A").verifiedSerial;
+        equal(true,second>first,"only successful GET advances freshness receipt");
+        h.presence.observe("56016655",1L,8L,"account-B",true);
+        equal(0L,h.presence.viewFor(1L,8L,"account-B").verifiedSerial,
+            "account/owner switch discards the old freshness receipt");
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(3).reply.done(state("none","none","none",false,false),null);
+        equal(true,h.presence.viewFor(1L,8L,"account-B").verifiedSerial>second,
+            "new account requires its own successful GET");
     }
 
     private static void apiNoneAndAllIndependentStates() {

@@ -521,8 +521,12 @@ class A1495(unittest.TestCase):
         self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
                          old(J+"NativeIdBCurrentSongIdentity.java",
                              "cc13cd0c11faef85feb043f03eacc9f226fda477"))
-        self.assertEqual(git("rev-parse","HEAD:"+J+"NativeTrackContributionPresence.java"),
+        self.assertEqual(git("rev-parse","7020d6d:"+J+"NativeTrackContributionPresence.java"),
                          "2e1854a074fa461bef9c0a3a595e3c879fd9233b")
+        # A1-587 changes only the successful-GET sequence stamp; pin the
+        # entire reviewed replacement blob, not a permissive source pattern.
+        self.assertEqual(git("rev-parse","HEAD:"+J+"NativeTrackContributionPresence.java"),
+                         "30b5eabea61670fc80be434889c541c6e127bc99")
         self.assertEqual(source(J+"NativeIdBSubmissionWait.java"),
                          old(J+"NativeIdBSubmissionWait.java",
                              "70e042c18dcef86d198ffd53e748c01e2a2bfc0c"))

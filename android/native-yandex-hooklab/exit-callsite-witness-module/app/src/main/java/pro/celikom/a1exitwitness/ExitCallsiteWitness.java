@@ -169,6 +169,15 @@ public final class ExitCallsiteWitness extends XposedModule {
             while(list.size()>MAX_A1_586_STATUS_REFERENCES)
                 list.removeFirst();
         }
+        if(epoch==1L) {
+            NativeCurrentSong.State current=CURRENT_CUSTOMER_SONG.state();
+            recordA1585Status(list==A1_586_CHILD_REFS
+                    ?"A1587_FIRST_CHILD_OBSERVED":"A1587_FIRST_PERIOD_OBSERVED",
+                "OBSERVED","PASSIVE_ORIGINAL_GRAPH",
+                current==null?-1L:current.ownerEpoch,epoch,
+                current==null?-1L:current.revision,source,true);
+            wakeA1587FirstLateStatus("ORIGINAL_GRAPH");
+        }
     }
 
     private static Object[] selectedA1586OriginalStatusCandidate(
@@ -195,6 +204,123 @@ public final class ExitCallsiteWitness extends XposedModule {
             selectedPeriod=period;selectedItem=item;
         }
         return selectedPeriod==null?null:new Object[]{selectedPeriod,source,selectedItem};
+    }
+
+
+    // A1-587: one bounded first-original-source status-only continuation.
+    // The A1-562 signed proof must already be fully accepted. These weak
+    // references never create an ID or grant GET/POST eligibility.
+    private static final Object A1_587_FIRST_STATUS_LOCK=new Object();
+    private static java.lang.ref.WeakReference<Object> a1587FirstSource,
+        a1587FirstHolder,a1587FirstDataSource;
+    private static long a1587FirstSetterEpoch=-1L,a1587FirstOwnerEpoch=-1L,
+        a1587FirstSessionRevision=-1L;
+
+    private static void stageA1587FirstLateStatus(
+            Object source,Object holder,Object dataSource,long setterEpoch,
+            long ownerEpoch,long revision,String reason) {
+        if(setterEpoch!=1L||source==null||holder==null||dataSource==null
+                ||ownerEpoch<0L||revision<0L||reason==null
+                ||!("CURRENT_SELECTED_MEDIAITEM_NOT_PROVEN".equals(reason)
+                    ||"SESSION_NOT_READY".equals(reason)
+                    ||"PREPARED_SELECTED_DATASOURCE_NOT_EXACT".equals(reason)))
+            return;
+        synchronized(A1_587_FIRST_STATUS_LOCK) {
+            a1587FirstSource=new java.lang.ref.WeakReference<>(source);
+            a1587FirstHolder=new java.lang.ref.WeakReference<>(holder);
+            a1587FirstDataSource=new java.lang.ref.WeakReference<>(dataSource);
+            a1587FirstSetterEpoch=setterEpoch;
+            a1587FirstOwnerEpoch=ownerEpoch;
+            a1587FirstSessionRevision=revision;
+        }
+        recordA1585Status("A1587_FIRST_LATE_STATUS","WAITING",
+            reason,ownerEpoch,setterEpoch,revision,source,true);
+    }
+
+    private static void clearA1587FirstLateStatus() {
+        synchronized(A1_587_FIRST_STATUS_LOCK) {
+            a1587FirstSource=null;
+            a1587FirstHolder=null;
+            a1587FirstDataSource=null;
+            a1587FirstSetterEpoch=-1L;
+            a1587FirstOwnerEpoch=-1L;
+            a1587FirstSessionRevision=-1L;
+        }
+    }
+
+    /**
+     * Called only by existing original Period/selected-child and song-state
+     * events. Never schedules a timer. Only the exact original signed
+     * first-read tuple can eventually reach the existing A1-513 proof.
+     */
+    static void wakeA1587FirstLateStatus(String event) {
+        synchronized(A1_587_FIRST_STATUS_LOCK) {
+            if(a1587FirstSource==null)return;
+        }
+        A1562_PENDING_READ_HANDLER.post(()->{
+            Object source,holder,dataSource;
+            long setterEpoch,ownerEpoch,revision;
+            synchronized(A1_587_FIRST_STATUS_LOCK) {
+                if(a1587FirstSource==null)return;
+                source=a1587FirstSource.get();
+                holder=a1587FirstHolder==null?null:a1587FirstHolder.get();
+                dataSource=a1587FirstDataSource==null?null:a1587FirstDataSource.get();
+                setterEpoch=a1587FirstSetterEpoch;
+                ownerEpoch=a1587FirstOwnerEpoch;
+                revision=a1587FirstSessionRevision;
+            }
+            NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
+            if(source==null||holder==null||dataSource==null||state==null
+                    ||state.ownerEpoch!=ownerEpoch||state.revision!=revision
+                    ||!state.signedIn||state.song==null
+                    ||state.song.revision!=revision) {
+                recordA1585Status("A1587_FIRST_LATE_WAKE","REJECTED",
+                    "WEAK_REFERENCE_OR_SESSION_CHANGED",ownerEpoch,setterEpoch,
+                    revision,source,true);
+                clearA1587FirstLateStatus();
+                return;
+            }
+            Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+            if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
+                    ||owner[1]!=source||owner[7]!=holder
+                    ||!(owner[5] instanceof Long)
+                    ||((Long)owner[5]).longValue()!=setterEpoch) {
+                recordA1585Status("A1587_FIRST_LATE_WAKE","REJECTED",
+                    "CURRENT_ORIGINAL_SOURCE_CHANGED",ownerEpoch,setterEpoch,
+                    revision,source,true);
+                clearA1587FirstLateStatus();
+                return;
+            }
+            Object[] selected=selectedA1586OriginalStatusCandidate(source,setterEpoch);
+            if(selected==null) {
+                recordA1585Status("A1587_FIRST_LATE_WAKE","WAITING",
+                    "SELECTED_CHILD_NOT_READY",ownerEpoch,setterEpoch,revision,source,true);
+                return;
+            }
+            String ownerSetterId=owner[6] instanceof String?(String)owner[6]:null;
+            StageBAudioEvidence.A1562SourceReadProof signed=
+                STAGE_B_AUDIO.inspectA1562SignedPendingSourceRead(
+                    source,owner[2],owner[3],owner[4],dataSource,
+                    setterEpoch,ownerSetterId);
+            if(signed==null||!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(signed.status)) {
+                String reason=signed==null?"SIGNED_PROOF_MISSING":signed.status;
+                recordA1585Status("A1587_FIRST_LATE_WAKE",
+                    StageBAudioEvidence.isA1562PendingProofWaitStatus(reason)
+                        ?"WAITING":"REJECTED",
+                    reason,ownerEpoch,setterEpoch,revision,source,true);
+                if(!StageBAudioEvidence.isA1562PendingProofWaitStatus(reason))
+                    clearA1587FirstLateStatus();
+                return;
+            }
+            String outcome=completeA1586LateExactStatusProof(
+                signed,source,holder,dataSource,setterEpoch);
+            if("EXACT_PROOF_CAPTURED".equals(outcome)
+                    ||"DUPLICATE_OR_CONFLICT".equals(outcome))
+                clearA1587FirstLateStatus();
+            recordA1585Status("A1587_FIRST_LATE_WAKE",
+                "EXACT_PROOF_CAPTURED".equals(outcome)?"ACCEPTED":"REJECTED",
+                outcome,ownerEpoch,setterEpoch,revision,source,true);
+        });
     }
 
     private static final Object A1_585_STATUS_ARCHIVE_LOCK=new Object();
@@ -12615,6 +12741,22 @@ public final class ExitCallsiteWitness extends XposedModule {
             :candidateExact?"SAME_LIVE_SOURCE_READ_AND_ORIGINAL_ID"
             :"SAME_LIVE_SOURCE_READ_ID_PENDING";
         NativeCurrentSong.Snapshot media=CURRENT_CUSTOMER_SONG.snapshot();
+        if(epoch instanceof Long&&((Long)epoch).longValue()==1L) {
+            NativeCurrentSong.State atRead=CURRENT_CUSTOMER_SONG.state();
+            recordA1585Status("A1587_FIRST_POSITIVE_READ","OBSERVED",
+                "OWNER_"+safeDiagnosticToken(selected)+"_DATASOURCE_"
+                    +(linked?"SAME":conflicting?"OTHER":"UNAVAILABLE"),
+                atRead==null?-1L:atRead.ownerEpoch,1L,
+                atRead==null?-1L:atRead.revision,source,true);
+            recordA1585Status("A1587_FIRST_SESSION_GATE",
+                atRead!=null&&atRead.signedIn&&atRead.song!=null
+                    &&atRead.song.revision==atRead.revision?"READY":"PENDING",
+                atRead==null?"NO_STATE":!atRead.signedIn?"NOT_SIGNED":
+                    atRead.song==null?"NO_SESSION_SONG":
+                    atRead.song.revision!=atRead.revision?"REVISION_MISMATCH":"READY",
+                atRead==null?-1L:atRead.ownerEpoch,1L,
+                atRead==null?-1L:atRead.revision,source,true);
+        }
         emitA1513IdBDiagnostic("A1_561_FIRST_POSITIVE_READ_OWNER_JOIN",
             "outcome="+outcome
             +";owner_selection="+safeDiagnosticToken(selected)
@@ -12698,11 +12840,24 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(exact) {
                 String joined=recordA1562SignedReadJoin(
                     owner,after,signed,creator,justReadDataSource,"FIRST_POSITIVE_READ");
-                if(!"IDB_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined)
-                        &&!"IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined))
+                boolean accepted="IDB_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined)
+                    ||"IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined);
+                if(!accepted)
                     emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_A1512_REJECT",
                         "reason="+safeDiagnosticToken(joined)
                         +";source_token="+currentPeriodObjectToken(source));
+                // A1-587: an immediately exact FIRST signed read may precede
+                // the very first selected-child callback. Never promote
+                // signed audio proof itself into read-only status proof.
+                if(accepted&&((Long)epoch).longValue()==1L) {
+                    String outcome=completeA1586LateExactStatusProof(
+                        signed,source,owner[7],justReadDataSource,1L);
+                    NativeCurrentSong.State statusAtRead=CURRENT_CUSTOMER_SONG.state();
+                    recordA1585Status("A1587_FIRST_EXACT_READ_TO_STATUS",
+                        "EXACT_PROOF_CAPTURED".equals(outcome)?"ACCEPTED":"REJECTED",
+                        outcome,statusAtRead==null?-1L:statusAtRead.ownerEpoch,
+                        1L,statusAtRead==null?-1L:statusAtRead.revision,source,true);
+                }
             }
             boolean pendingEligible=signed!=null
                 &&("SOURCE_CREATOR_OR_SETTER_UNPROVEN".equals(signed.status)
@@ -12727,6 +12882,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                     +";setter_epoch="+((Long)epoch).longValue()
                     +";first_read_at_ms="+pendingAt
                     +";first_read_evidence="+safeDiagnosticToken(readEvidence));
+                if(((Long)epoch).longValue()==1L)
+                    recordA1585Status("A1587_FIRST_PENDING_READ",
+                        pending!=null?"STORED":"REJECTED",
+                        "ORIGINAL_SIGNED_TRACK_NOT_READY",
+                        CURRENT_CUSTOMER_SONG.state()==null?-1L:
+                            CURRENT_CUSTOMER_SONG.state().ownerEpoch,1L,
+                        CURRENT_CUSTOMER_SONG.state()==null?-1L:
+                            CURRENT_CUSTOMER_SONG.state().revision,source,true);
                 if(pending!=null)A1562_PENDING_READ_WAKEUP.start();
                 emitA1562PendingReadLedgerDiagnostics();
             }
@@ -12752,7 +12915,7 @@ public final class ExitCallsiteWitness extends XposedModule {
      * before capturing a status-only proof. The A1-562 proof alone never
      * authorizes GET or POST, and no title/MediaSession numeric ID is used.
      */
-    private static void completeA1586LateExactStatusProof(
+    private static String completeA1586LateExactStatusProof(
             StageBAudioEvidence.A1562SourceReadProof signed,
             Object source,Object holder,Object dataSource,long setterEpoch) {
         NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
@@ -12820,6 +12983,11 @@ public final class ExitCallsiteWitness extends XposedModule {
             "EXACT_PROOF_CAPTURED".equals(reason)?"ACCEPTED":"REJECTED",
             reason==null?"UNKNOWN":reason,ownerEpoch,setterEpoch,
             revision,source,true);
+        // Retry only once a genuinely new current graph/Session event occurs.
+        if(setterEpoch==1L&&reason!=null)
+            stageA1587FirstLateStatus(source,holder,dataSource,setterEpoch,
+                ownerEpoch,revision,reason);
+        return reason==null?"UNKNOWN":reason;
     }
 
     private static void recheckA1562PendingSourceRead(
@@ -12924,8 +13092,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                 STAGE_B_AUDIO.consumeA1562PendingSourceRead(pending);
                 // Only a fully accepted A1-562 original signed read may
                 // trigger another independent A1-513 status-only proof.
-                completeA1586LateExactStatusProof(
+                String statusOutcome=completeA1586LateExactStatusProof(
                     signed,source,before[7],dataSource,pending.setterEpoch);
+                if(pending.setterEpoch==1L)
+                    recordA1585Status("A1587_FIRST_LATE_PROOF_TO_STATUS",
+                        "EXACT_PROOF_CAPTURED".equals(statusOutcome)?"ACCEPTED":"REJECTED",
+                        statusOutcome,CURRENT_CUSTOMER_SONG.state()==null?-1L:
+                            CURRENT_CUSTOMER_SONG.state().ownerEpoch,1L,
+                        CURRENT_CUSTOMER_SONG.state()==null?-1L:
+                            CURRENT_CUSTOMER_SONG.state().revision,source,true);
             } else {
                 STAGE_B_AUDIO.rejectA1562PendingSourceRead(pending,joined,
                     android.os.SystemClock.elapsedRealtime());

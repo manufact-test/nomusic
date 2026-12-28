@@ -30,6 +30,7 @@ final class NativeTrackContributionPresence {
         final long revision;
         final long ownerEpoch;
         final String accountScope;
+        final long verifiedSerial;
 
         View(
                 boolean available,
@@ -39,6 +40,14 @@ final class NativeTrackContributionPresence {
                 long revision,
                 long ownerEpoch,
                 String accountScope) {
+            this(available,refreshing,requestStatus,audioStatus,
+                revision,ownerEpoch,accountScope,0L);
+        }
+
+        View(boolean available,boolean refreshing,String requestStatus,
+                String audioStatus,long revision,long ownerEpoch,
+                String accountScope,long verifiedSerial) {
+            this.verifiedSerial=verifiedSerial;
             this.available = available;
             this.refreshing = refreshing;
             this.requestStatus = requestStatus;
@@ -55,7 +64,7 @@ final class NativeTrackContributionPresence {
 
         View withRefreshing(boolean value) {
             return new View(available, value, requestStatus, audioStatus,
-                    revision, ownerEpoch, accountScope);
+                    revision, ownerEpoch, accountScope,verifiedSerial);
         }
 
         String suggestionLabel() {
@@ -104,6 +113,7 @@ final class NativeTrackContributionPresence {
     private long ownerEpoch = -1L;
     private long generation;
     private long requestSequence;
+    private long verifiedResponseSerial;
     private long lastAttemptAt;
     private boolean refreshing;
     private View view = View.unknown(-1L, -1L, null);
@@ -201,7 +211,7 @@ final class NativeTrackContributionPresence {
             refreshing=false;
             lastAttemptAt=0L;
             view=new View(true,false,view.requestStatus,view.audioStatus,
-                nextRevision,nextOwnerEpoch,nextAccountScope);
+                nextRevision,nextOwnerEpoch,nextAccountScope,view.verifiedSerial);
         }
         notifyChanged();
         return true;
@@ -351,7 +361,7 @@ final class NativeTrackContributionPresence {
             } else {
                 lastAttemptAt = clock.getAsLong();
                 view = new View(true, false, parsed.requestStatus, parsed.audioStatus,
-                        revision, ownerEpoch, accountScope);
+                        revision, ownerEpoch, accountScope,++verifiedResponseSerial);
             }
         }
         notifyChanged();

@@ -79,10 +79,13 @@ def main():
         current_js, "function checkSuggestionRequest(){", "let pendingModeIntent"
     )
     assert "suggestionSubmitting=false" not in suggestion_check
-    assert 'available:false,refreshing:true,requestStatus:"unknown"' in suggestion_check
+    assert 'suggestionReadIdentity=suggestionReadKey();' in suggestion_check
+    assert 'suggestionReadBaseline=Number(currentSongState.contribution?.verifiedSerial)||0;' in suggestion_check
+    assert "currentSongState=Object.assign" not in suggestion_check
+    assert "refreshing:true" not in suggestion_check
     assert "renderCurrentSong(currentSongState)" in suggestion_check
     assert "const previousSuggestionIdentity=suggestionIdentity();" in current_js
-    assert "if(previousSuggestionIdentity!==suggestionIdentity())" in current_js
+    assert "previousSuggestionReadKey!==suggestionReadKey()" in current_js
     assert 'const canSuggest=!refreshing&&effectiveStatus==="none"&&!!currentSongState.canSuggest&&allowedSigned;' in current_js
     assert 'const canUpload=!refreshing&&effectiveStatus==="none"&&!!currentSongState.canUpload&&allowedSigned;' in current_js
     assert 'const approved=effectiveStatus==="approved";' in current_js
@@ -92,7 +95,8 @@ def main():
         'const track=q("[data-track]")'
     )
     assert "contribution" not in gate_block, "ID-B must not influence CTA availability"
-    assert 'submit.disabled=!canSuggest||!serverStateAllowsSuggest||suggestionSubmitting||duplicate||suggestionSubmitted;' in current_js
+    assert 'submit.disabled=!canSuggest||!freshSuggestAllowed||suggestionSubmitting||duplicate||suggestionSubmitted;' in current_js
+    assert "Number(state.contribution?.verifiedSerial)>suggestionReadBaseline" in current_js
     assert 'currentSongState.versionStatus!=="none"||!currentSongState.canSuggest||!serverStateAllowsSuggest' in current_js
 
     # The old WebPanel request-status GET used publisherTrackId/ID-A. It is
@@ -104,6 +108,8 @@ def main():
     assert 'case "upload-config":\n                background.refreshContributionStatus();' in current_web
     assert '"contribution",contributionPayload' in current_web
     assert 'contributionPayload.put("refreshing",contribution.refreshing);' in current_web
+    assert 'contributionPayload.put("verifiedSerial",contribution.verifiedSerial);' in current_web
+    assert 'contributionPayload.put("accountKey",contribution.accountScope==null?' in current_web
     assert "background.contributionViewFor(state)" in current_web
 
     # Exact current ID-B pending status may suppress duplicate submit inside
@@ -129,7 +135,9 @@ def main():
     assert "serverRequestPending" in render
     assert "contribution.refreshing" in render
     assert "suggestionServerStateAllowsSubmit(currentSongState)" in render
-    assert "submit.hidden=!canSuggest||!serverStateAllowsSuggest||duplicate||suggestionSubmitted;" in render
+    assert "submit.hidden=duplicate||suggestionSubmitted;" in render
+    assert 'submit.style.visibility=canSuggest?"visible":"hidden";' in render
+    assert "submit.hidden=!canSuggest" not in render
     assert "contribution.canSuggest" not in render
     assert "contribution.canUpload" not in render
     assert "can_suggest" not in render and "can_upload" not in render
@@ -377,7 +385,7 @@ def main():
     assert '"stage","idb_wait"' in current_web
 
     # Release guard stays strict for the approved product sources and
-    # only permits the unique private 100.52 UPDATE_EXISTING package over 100.51 without modifying audio.
+    # only permits the unique private 100.53 UPDATE_EXISTING package over 100.52 without modifying audio.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -385,15 +393,34 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025680"' in prebuild
+    assert '!="24025681"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025680'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025681'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
     assert "A1-584 private 100.50" in owner_workflow
     assert "A1-585 100.51" in owner_workflow  # previous candidate history
-    assert "A1-586 100.52" in owner_workflow
+    assert "A1-587 100.53" in owner_workflow
+    # A1-587: only an accepted A1-562 signed first Source can trigger the
+    # already strict selected original A1-513 proof on later real events.
+    assert "A1587_FIRST_POSITIVE_READ" in exit_source
+    assert "A1587_FIRST_PENDING_READ" in exit_source
+    first_late = between(exit_source,
+        "static void wakeA1587FirstLateStatus(String event) {",
+        "    private static final Object A1_585_STATUS_ARCHIVE_LOCK")
+    assert "A1562_PENDING_READ_HANDLER.post(" in first_late
+    assert "postDelayed(" not in first_late
+    assert "selectedA1586OriginalStatusCandidate(source,setterEpoch)" in first_late
+    assert "inspectA1562SignedPendingSourceRead(" in first_late
+    assert '"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(signed.status)' in first_late
+    assert "completeA1586LateExactStatusProof(" in first_late
+    assert "requestTrack(" not in first_late and "customerUpload(" not in first_late
+    assert "startPlayback" not in first_late and "stopPlayback" not in first_late
+    assert 'wakeA1587FirstLateStatus("CURRENT_SONG_STATE")' in current_web
+    assert "A1586_LATE_SIGNED_TO_STATUS" in exit_source
+    assert "stageA1587FirstLateStatus(source,holder,dataSource,setterEpoch," in exit_source
+    assert "if(accepted&&((Long)epoch).longValue()==1L)" in exit_source
 
     changed = subprocess.check_output(
         ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True
