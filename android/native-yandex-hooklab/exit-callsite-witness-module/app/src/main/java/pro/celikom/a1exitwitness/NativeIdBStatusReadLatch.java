@@ -37,6 +37,123 @@ final class NativeIdBStatusReadLatch {
         }
     }
 
+    /**
+     * A1-583: source-first, read-only status proof.
+     *
+     * A renderer callback may occur while MediaSession still displays the old
+     * song. Therefore these entries deliberately hold NO song or revision.
+     * resolve() is allowed only with an independently bound FileInfo publisher
+     * ID of the exact published MediaSession revision, never metadata text or
+     * MediaSession's numeric id.
+     */
+    private static final int MAX_SOURCE_GENERATIONS=3;
+    private static final class SourceEvidence {
+        final String id;
+        final long ownerEpoch,setterEpoch;
+        final WeakReference<Object> holder,source,wrapper,track,album,item;
+        boolean conflicted,verified;
+
+        SourceEvidence(String id,long ownerEpoch,long setterEpoch,
+                Object[] owner,Object selectedItem) {
+            this.id=id;this.ownerEpoch=ownerEpoch;this.setterEpoch=setterEpoch;
+            holder=new WeakReference<>(owner[7]);
+            source=new WeakReference<>(owner[1]);
+            wrapper=new WeakReference<>(owner[2]);
+            track=new WeakReference<>(owner[3]);
+            album=new WeakReference<>(owner[4]);
+            item=new WeakReference<>(selectedItem);
+        }
+
+        boolean matches(long epoch,Object[] owner) {
+            return epoch==ownerEpoch&&validOwner(owner,setterEpoch)
+                &&holder.get()!=null&&holder.get()==owner[7]
+                &&source.get()!=null&&source.get()==owner[1]
+                &&wrapper.get()!=null&&wrapper.get()==owner[2]
+                &&track.get()!=null&&track.get()==owner[3]
+                &&album.get()!=null&&album.get()==owner[4];
+        }
+
+        boolean sameGeneration(long epoch,Object[] owner) {
+            return epoch==ownerEpoch&&validOwner(owner,setterEpoch)
+                &&source.get()!=null&&source.get()==owner[1]
+                &&setterEpoch==((Long)owner[5]).longValue();
+        }
+    }
+
+    private final java.util.ArrayDeque<SourceEvidence> sourceEvidence=
+        new java.util.ArrayDeque<>();
+
+    private static boolean validOwner(Object[] owner,long setterEpoch) {
+        return owner!=null&&owner.length>=8&&"MATCH".equals(owner[0])
+            &&owner[7]!=null&&owner[1]!=null&&owner[2]!=null
+            &&owner[3]!=null&&owner[4]!=null&&owner[5] instanceof Long
+            &&((Long)owner[5]).longValue()==setterEpoch;
+    }
+
+    synchronized boolean capture(String id,long ownerEpoch,long setterEpoch,
+            Object[] owner,Object selectedMediaItem) {
+        if(id==null||!id.matches("[1-9][0-9]{0,23}")
+                ||ownerEpoch<0L||setterEpoch<0L||selectedMediaItem==null
+                ||!validOwner(owner,setterEpoch))return false;
+        java.util.Iterator<SourceEvidence> iterator=sourceEvidence.iterator();
+        while(iterator.hasNext()) {
+            SourceEvidence previous=iterator.next();
+            if(previous.sameGeneration(ownerEpoch,owner)) {
+                if(!previous.id.equals(id)||!previous.matches(ownerEpoch,owner)
+                        ||(previous.item.get()!=null
+                            &&previous.item.get()!=selectedMediaItem)) {
+                    // Contradictory claims for the same source generation must
+                    // never be silently replaced by the latest callback.
+                    previous.conflicted=true;
+                    previous.verified=false;
+                    return false;
+                }
+                return !previous.conflicted;
+            }
+        }
+        sourceEvidence.addFirst(new SourceEvidence(
+            id,ownerEpoch,setterEpoch,owner,selectedMediaItem));
+        while(sourceEvidence.size()>MAX_SOURCE_GENERATIONS)
+            sourceEvidence.removeLast();
+        return true;
+    }
+
+    /**
+     * The caller supplies only an independently corroborated publisher ID that
+     * is already bound to the displayed MediaSession snapshot and owner epoch.
+     * A newly captured next-source ID cannot be applied to an old snapshot.
+     */
+    synchronized String resolve(String boundPublisherId,long ownerEpoch,
+            Object[] liveOwner,Object currentSelectedItem) {
+        if(boundPublisherId==null||!boundPublisherId.matches("[1-9][0-9]{0,23}"))
+            return null;
+        for(SourceEvidence candidate:sourceEvidence) {
+            if(candidate.conflicted||!candidate.matches(ownerEpoch,liveOwner)
+                    ||!candidate.id.equals(boundPublisherId))continue;
+            Object savedItem=candidate.item.get();
+            if(savedItem==null)return null;
+            if(currentSelectedItem!=null&&savedItem!=currentSelectedItem)
+                return null;
+            candidate.verified=true;
+            return candidate.id;
+        }
+        return null;
+    }
+
+    /**
+     * Continuity is NOT permission for a fresh GET or POST. It only permits a
+     * previously verified server status / already dispatched GET to survive
+     * a brief proof gap while the identical live source tuple still exists.
+     */
+    synchronized String continuousVerifiedSourceId(long ownerEpoch,Object[] liveOwner) {
+        for(SourceEvidence candidate:sourceEvidence) {
+            if(candidate.verified&&!candidate.conflicted
+                    &&candidate.matches(ownerEpoch,liveOwner))
+                return candidate.id;
+        }
+        return null;
+    }
+
     private Evidence evidence;
 
     synchronized void record(String id,Object song,long revision,long ownerEpoch,
