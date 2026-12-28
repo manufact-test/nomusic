@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # CELIKOM 2026-12-29: production Yandex track/exception catalogue; read only.
 set -Eeuo pipefail
 umask 077
