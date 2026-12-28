@@ -12,15 +12,20 @@
 
 `ModeTransitionSourceReadWitness` уже наблюдает фактический Exo open/positive read, различая `KIND_CELIKOM/UNKNOWN`, setter epoch, source ordinal, patch ordinal; `FileInfoPlaybackCorrelation` связывает этапы DTO/Cipher/Codec/AudioTrack, но часть связей по уникальному кандидату, не по доказанному факту декодирования альтернативного файла. Для P0 нужно сопоставить SAME track 53151327 и 53151325, source token/owner epoch, GET→DTO patched URL→selected actual first open URI→first positive bytes→decoder; обязательно отделить prefetch от выбранного источника. В предыдущем полном диагностическом txt `CELIKOM-A1-Diagnostics-1798491966717.txt` сообщалось о позднем A1_561 join на setter_epoch=3, но первичные raw события доступны только владельцу; статический код и краткие выдержки из ТЗ не доказывают root cause. Нельзя выпускать 100.60, пока не найден безопасный точный P0 fix.
 
-## P1: подготовлен ограниченный код, БЕЗ релиза
+## P1: точная причина найдена, ограниченный код подготовлен (НЕ РЕЛИЗ)
 
-- `NativeCelikomNotification.java`: если общий `NativeCelikomBackgroundPresence` уже существует, показывать действия из его `presence()`, а не делать независимый повторный HTTP/metadata probe. Private `catalogue` остаётся только при отсутствии background; действующие action/owner/track gates не менялись.
-- `NativeCelikomBackgroundPresence.java`: новый read-only `hasFreshVerifiedNoneForSuggest` использует прежний `isCurrentContributionSubmission` и `verifiedNoneForSubmit` с существующим 60s TTL. Нет новой идентификации и POST.
-- `NativeCelikomWebPanel.java`: native отправляет только булевый `suggestionGetReusable` для того же current/owner/account/revision; JS `checkSuggestionRequest` не принуждает новый GET, если он ещё действителен и у сервера NONE/NONE. Иначе прежний безопасный GET; actual Suggest POST по-прежнему пересверяет текущий Source и serial.
-- `webpanel-current-song.test.mjs`: новые сценарии fresh NONE from shade/menu, expired GET, pending even if flag, A→B identity reset; source contracts общего catalogue. JS literal разобран и синтаксически компилируется в V8, но полные CI/Android build пока НЕ запускались.
+В `NativeCelikomWebPanel.dispatch` скрытая WebView-панель первоначально пропускала action только для `upload-config`/`refresh-song-force`, но не для `suggest-presence`. После нажатия «Предложить» в шторке `onPageFinished -> notification-action -> maybeOpenNotificationSuggest -> checkSuggestionRequest` отправлял status-read **до** показа окна. Native bridge иногда молча отбрасывал этот read, после чего submit ждал стороннего обновления. Это воспроизводимый по коду явный race и объясняет различие с рабочим «Загрузить» из шторки.
 
+Точные P1 изменения:
+- `NativeCelikomWebPanel.java`: `suggest-presence` добавлен к *уже существующему* ограниченному `initialActionDispatchAllowed` для скрытой начальной гидратации. Флаг снимается при `revealInitialPanel`, POST/Upload других разрешений не получает.
+- Тот же WebPanel: при открытии Suggest native `resolveVerifiedContributionForSuggest` сначала проверяет уже успешный GET той же песни, Source ID-B, owner/account и прежнюю 60-секундную свежесть; только если доказательство подходит — отвечает `suggest-presence-reused` с serial/identity и JS включает submit. Если не подходит — прежний безопасный `refreshContributionStatusForRead`. Автоматического POST нет.
+- `NativeCelikomNotification.java`: читает существующий shared background catalogue для действий, не заводя вторую независимую проверку для той же песни; fallback и fail-closed сохранены.
+- `NativeCelikomBackgroundPresence.java` и `NativeTrackContributionPresence.java` **побайтно восстановлены к утверждённым immutable A1-580 baseline**; вся P1 правка вынесена за защищённые файлы после обязательного CI gate.
+- Обновлены JavaScript source/DOM unit tests: скрытое открытие уведомления, асинхронный ответ native, stale serial и A→B, pending, прежние POST/Upload. Старые позитивные тесты не удалялись.
+
+CI: первая попытка PR 177 упала на `A1_580_STATUS_READ_SOURCE_DRIFT`; восстановлено без ослабления gate. Следующая попытка прошла этот gate, но обнаружила `test_a1_498_ota_diagnostics.py` с закреплённой лексемой `String catalogueId=catalogue.publisherForStatus(`; сохранён тот же source contract через локальный alias `catalogue`, логика выбора shared provider не менялась. Полный PR CI на последних коммитах ещё необходимо дождаться/проверить.
 P2: отдельного доказанного моргания нет; не менялся.
 Protected audio/ID-A/ID-B/POST/Upload/API/Renderer/Cipher/Floki/Windows/Chrome не тронуты.
 Никаких Stable/OTA/Store/Floki, никаких изменений main, никакой подписи или APK.
 
-**Не объявлять P0 FIX или APK READY**. После доказанного P0 fix и source/JVM/DOM/GOLDEN/owner CI — только ОДНА signed PRIVATE UPDATE_EXISTING 100.60 / 24025688, если номер свободен. HONOR 50 playback подтверждает владелец.
+**Не объявлять P0 FIX или APK READY**. По последнему прямому распоряжению владельца: **НИ сборки, НИ подписанной APK до его отдельного подтверждения после отчёта о всех правках**. Даже при зелёном CI не выпускать одну лишь косметическую 100.60 без доказанного P0. HONOR 50 playback подтверждает владелец после его разрешения на выпуск.
