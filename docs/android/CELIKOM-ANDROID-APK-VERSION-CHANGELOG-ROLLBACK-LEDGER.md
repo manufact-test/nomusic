@@ -1,3 +1,14 @@
+## A1-586 / 28.12.2026 — PRIVATE 100.52 / 24025680 OWNER BUILD AUTHORIZED — **APK BUILD PENDING**
+
+- **Explicit owner authorization:** «…сразу можешь делать и выкатывать APK». Only **ONE private UPDATE_EXISTING** APK over installed 100.51 / 24025679 with the unchanged persistent owner signer. No first install, Stable, OTA, Floki, website, backend, ID-A, audio or protected POST/Upload changes.
+- **Root cause and code:** first live original Source s1 signed ID-B proof delayed ~76s in 100.51, and the later A1-562 signed exact read never performed the **separate** A1-513 original selected MediaItem status capture/wake. A1-586 captures passive original Period+child references in existing callbacks, verifies frozen current Timeline/Source/owner and unchanged A1-513 exact status proof; only then calls existing status-only notify. If missing, fail closed with A1-586 diagnostic; no synthetic status NONE and no action proof escalation.
+- **Current source:** `0b134a09ae2894bbc70e81b022212ec202a0a9a1`; prior code commits `9805349d` (superseded unsafe frozen renderer insertion), `b1e32115` (restored renderer byte-for-byte, status-only candidate registry), `b219ae38` (exact Golden scope normalization for passive status callbacks), `fceeff96` (version guards 24025680), `0b134a09` (Java lambda name compile fix).
+- **Required CI green:** [A1-562 #52278682478](https://github.com/manufact-test/nomusic/actions/runs/52278682478) SUCCESS; [A1-563 #52278682563](https://github.com/manufact-test/nomusic/actions/runs/52278682563) SUCCESS (Android Java source compiled); [owner prebuild #52278682495](https://github.com/manufact-test/nomusic/actions/runs/52278682495) SUCCESS, APK job skipped as intended. No weakening of protected Golden audio, original ID-B or action tests.
+- This entry is the **private Actions build trigger**; do **not** claim installer, SHA-256, signer or runtime PASS until finished and independently verified. Even with successful first-song event bridge, ORIGINAL signed ID-B may still arrive late; 100.52 must be HONOR 50 runtime tested to establish actual latency and status correctness. 100.51 remains last installed private fallback.
+- **Never** public Stable/OTA/Floki. Build artifact may be delivered privately as one direct APK after signature/hash validation only.
+
+---
+
 ## A1-585 / 28.12.2026 — CELIKOM 100.51 / 24025679 PRIVATE UPDATE_EXISTING **СОБРАНА, runtime PENDING**
 
 - **Owner build:** [GitHub Actions #52270697657](https://github.com/manufact-test/nomusic/actions/runs/52270697657) — оба job **SUCCESS**. Исходный commit `e9fbcd0cd80811d471544322062272eb4e2c13c0`. Artifact ID **18039994235**; `celikom-a1-497-24025679-update-center-owner-test-private`, один APK `CELIKOM-A1-497-24025679-UPDATE-CENTER-OWNER-CANDIDATE.apk`, извлечён и выдан владельцу отдельным `CELIKOM-A1-585-10051-UPDATE_EXISTING.apk` (НЕ ZIP). Доставки в публичные каналы не было.
