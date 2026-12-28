@@ -86,6 +86,53 @@ final class NativeIdBStatusReadLatch {
         }
     }
 
+    // A1-585: remember an original renderer Source even when A1-513's
+    // selected MediaItem is not ready. An observation is NOT an ID-B proof.
+    // It may only tighten the session-order fence for a later exact proof.
+    private static final class SeenSource {
+        final long ownerEpoch,setterEpoch,revision,minimumRevision;
+        final WeakReference<Object> source;
+        final Object snapshot;
+        SeenSource(long epoch,long setter,long rev,long minimum,
+                Object liveSource,Object sessionSnapshot) {
+            ownerEpoch=epoch;setterEpoch=setter;revision=rev;
+            minimumRevision=minimum;
+            source=new WeakReference<>(liveSource);
+            snapshot=sessionSnapshot;
+        }
+        boolean same(long epoch,long setter,Object liveSource) {
+            return epoch==ownerEpoch&&setter==setterEpoch
+                &&source.get()!=null&&source.get()==liveSource;
+        }
+    }
+    private final java.util.ArrayDeque<SeenSource> observedSources=
+        new java.util.ArrayDeque<>();
+
+    /** Read-only observation from the EXISTING guarded renderer callback. */
+    synchronized boolean observeSourceGeneration(long ownerEpoch,long setterEpoch,
+            Object[] owner,Object sessionSnapshot,long sessionRevision) {
+        if(ownerEpoch<0L||setterEpoch<0L||!validOwner(owner,setterEpoch))
+            return false;
+        SeenSource previous=observedSources.peekFirst();
+        if(previous!=null&&previous.same(ownerEpoch,setterEpoch,owner[1]))
+            return false;
+        long minimum=Math.max(0L,sessionRevision);
+        if(previous!=null&&previous.ownerEpoch==ownerEpoch) {
+            // If A was unproved, B must not silently become the first
+            // captured Source and consume A's still-displayed revision.
+            boolean advanced=previous.revision>=0L
+                &&sessionSnapshot!=null&&sessionSnapshot!=previous.snapshot
+                &&sessionRevision>previous.minimumRevision;
+            if(!advanced)
+                minimum=Math.max(minimum,previous.minimumRevision)+1L;
+        }
+        observedSources.addFirst(new SeenSource(ownerEpoch,setterEpoch,
+            sessionRevision,minimum,owner[1],sessionSnapshot));
+        while(observedSources.size()>MAX_SOURCE_GENERATIONS)
+            observedSources.removeLast();
+        return true;
+    }
+
     private final java.util.ArrayDeque<SourceEvidence> sourceEvidence=
         new java.util.ArrayDeque<>();
     private static final int MAX_TRANSITIONS=30;
@@ -196,6 +243,16 @@ final class NativeIdBStatusReadLatch {
             long afterCurrent=previousStillDisplayed?sessionRevision+1L:sessionRevision;
             long afterPrevious=Math.max(0L,previous.minimumSessionRevision)+1L;
             minimumRevision=Math.max(afterCurrent,afterPrevious);
+        }
+        // A1-585: the last *captured* source may be absent even though an
+        // earlier real renderer Source played without exact MediaItem proof.
+        // Never allow the next captured B onto that earlier A revision.
+        SeenSource seen=observedSources.peekFirst();
+        if((previous==null||newDistinctSource)&&seen!=null
+                &&seen.same(ownerEpoch,setterEpoch,owner[1])
+                &&seen.minimumRevision>sessionRevision) {
+            waitForSession=true;
+            minimumRevision=Math.max(minimumRevision,seen.minimumRevision);
         }
         if(!capture(id,ownerEpoch,setterEpoch,owner,selectedMediaItem))
             return false;

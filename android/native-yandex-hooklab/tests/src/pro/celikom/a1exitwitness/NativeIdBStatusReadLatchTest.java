@@ -46,6 +46,7 @@ public final class NativeIdBStatusReadLatchTest {
         boundedThirtyTransitionSummaryHasNoRawIdentifiers();
         statusProofWithoutNeverPublishedFileInfoJoin();
         fastThreeSourceTransitionsNeverCrossJoin();
+        unprovedFirstSourceCannotBindNextExactSourceToOldSession();
         System.out.println("A1_582_STATUS_READ_LATCH_PASS");
     }
     /**
@@ -296,4 +297,53 @@ public final class NativeIdBStatusReadLatchTest {
             metadataC,22L,3L,c2,null)),"C joins proper advanced session");
     }
 
+    /** First played A has no A1-513 exact proof; B is the first captured ID-B. */
+    private static void unprovedFirstSourceCannotBindNextExactSourceToOldSession() {
+        Object snapshotA=new Object(),snapshotB=new Object(),snapshotC=new Object();
+        NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
+        Object[] a=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),1L);
+        Object[] b=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),2L);
+        check(latch.observeSourceGeneration(9L,1L,a,snapshotA,1L),
+            "first renderer Source is seen without selected MediaItem");
+        check(latch.observeSourceGeneration(9L,2L,b,snapshotA,1L),
+            "second original Source arrives while MediaSession still displays A");
+        check(latch.captureForStatus("51039981",9L,2L,b,new Object(),snapshotA,1L),
+            "B has independent exact A1-513 proof");
+        check(latch.resolveCurrentStatusId(snapshotA,1L,9L,b,null)==null,
+            "B must NEVER consume A's old metadata when A had no captured proof");
+        check("51039981".equals(latch.resolveCurrentStatusId(
+            snapshotB,2L,9L,b,null)),
+            "B becomes readable after the real MediaSession revision advance");
+
+        NativeIdBStatusReadLatch multi=new NativeIdBStatusReadLatch();
+        Object[] c=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),3L);
+        check(multi.observeSourceGeneration(9L,1L,a,snapshotA,1L),
+            "unproved A seen");
+        check(multi.observeSourceGeneration(9L,2L,b,snapshotA,1L),
+            "unproved B seen");
+        check(multi.observeSourceGeneration(9L,3L,c,snapshotA,1L),
+            "exact C source after two unseen metadata transitions");
+        check(multi.captureForStatus("144547120",9L,3L,c,
+            new Object(),snapshotA,1L),"exact C captured");
+        check(multi.resolveCurrentStatusId(snapshotA,1L,9L,c,null)==null,
+            "C cannot bind to A");
+        check(multi.resolveCurrentStatusId(snapshotB,2L,9L,c,null)==null,
+            "C cannot bind to B");
+        check("144547120".equals(multi.resolveCurrentStatusId(
+            snapshotC,3L,9L,c,null)),"C requires two independent advances");
+
+        NativeIdBStatusReadLatch cold=new NativeIdBStatusReadLatch();
+        check(cold.observeSourceGeneration(9L,1L,a,snapshotA,1L),
+            "first source observed");
+        check(cold.captureForStatus("1944608",9L,1L,a,
+            new Object(),snapshotA,1L),"first exact source captured");
+        check("1944608".equals(cold.resolveCurrentStatusId(
+            snapshotA,1L,9L,a,null)),
+            "first genuine source must not wait for a fake extra revision");
+        check(cold.resolveCurrentStatusId(snapshotA,1L,10L,a,null)==null,
+            "account epoch invalidates source observations and proof");
+    }
 }

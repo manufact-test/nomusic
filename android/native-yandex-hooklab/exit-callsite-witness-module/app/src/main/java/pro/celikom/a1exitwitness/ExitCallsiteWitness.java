@@ -131,6 +131,70 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    // A1-585 owner-only status trace is independent of the general journal
+    // and the A1-512 archive. First-song evidence is retained if its tail drops.
+    // Only bounded stage, reason and ephemeral object tokens are stored.
+    private static final Object A1_585_STATUS_ARCHIVE_LOCK=new Object();
+    private static final java.util.LinkedHashSet<String> A1_585_STATUS_KEYS=
+        new java.util.LinkedHashSet<>();
+    private static final ArrayList<String> A1_585_STATUS_ARCHIVE=new ArrayList<>();
+    private static final int MAX_A1_585_STATUS_EVENTS=384;
+    private static long a1_585StatusRecorded,a1_585StatusDropped,a1_585StatusDeduped;
+
+    private static void recordA1585Status(String stage,String outcome,String reason,
+            long ownerEpoch,long setterEpoch,long revision,Object source,boolean direct) {
+        String sourceToken=source==null?"NONE":
+            Integer.toHexString(System.identityHashCode(source));
+        String key=stage+"|"+outcome+"|"+reason+"|"
+            +ownerEpoch+"|"+setterEpoch+"|"+revision+"|"+sourceToken;
+        String line=null;
+        synchronized(A1_585_STATUS_ARCHIVE_LOCK) {
+            a1_585StatusRecorded++;
+            if(A1_585_STATUS_KEYS.contains(key)) {
+                a1_585StatusDeduped++;
+                return;
+            }
+            if(A1_585_STATUS_ARCHIVE.size()>=MAX_A1_585_STATUS_EVENTS) {
+                a1_585StatusDropped++;
+                return;
+            }
+            A1_585_STATUS_KEYS.add(key);
+            line="event=A1_585_STATUS_TRACE"
+                +";stage="+safeDiagnosticToken(stage)
+                +";outcome="+safeDiagnosticToken(outcome)
+                +";reason="+safeDiagnosticToken(reason)
+                +";owner_epoch="+ownerEpoch
+                +";setter_epoch="+setterEpoch
+                +";revision="+revision
+                +";source_token="+sourceToken
+                +";first_source_since_launch="+(setterEpoch==1L?"YES":"NO")
+                +";observed_at_ms="+android.os.SystemClock.elapsedRealtime();
+            A1_585_STATUS_ARCHIVE.add(line);
+        }
+        if(direct) {
+            Log.i(TAG,line);
+            appendLocalDiagnosticEvent(line);
+        }
+    }
+
+    private static void writeA1585StatusArchive(OutputStream output) throws IOException {
+        final String[] lines;
+        final long recorded,dropped,deduped;
+        synchronized(A1_585_STATUS_ARCHIVE_LOCK) {
+            lines=A1_585_STATUS_ARCHIVE.toArray(new String[0]);
+            recorded=a1_585StatusRecorded;
+            dropped=a1_585StatusDropped;
+            deduped=a1_585StatusDeduped;
+        }
+        output.write(("event=A1_585_STATUS_ARCHIVE;phase=BEGIN;entries="
+            +lines.length+";recorded="+recorded+";dropped="+dropped
+            +";deduped="+deduped+"\n").getBytes(StandardCharsets.UTF_8));
+        for(String line:lines)
+            output.write((line+";archive_copy=YES\n").getBytes(StandardCharsets.UTF_8));
+        output.write(("event=A1_585_STATUS_ARCHIVE;phase=END;entries="
+            +lines.length+"\n").getBytes(StandardCharsets.UTF_8));
+    }
+
     private static boolean isA1512CriticalCandidateSource(String source) {
         return "FILEINFO_API_ARGUMENT".equals(source)
             ||"FILEINFO_RESPONSE_URL".equals(source)
@@ -521,28 +585,31 @@ public final class ExitCallsiteWitness extends XposedModule {
      * MediaSession may still display the PREVIOUS song, so no song/revision
      * identity is recorded here and no submission proof is altered.
      */
-    private static void rememberA1513StatusReadIdentity(NativeCurrentSong.State state,
+    private static String rememberA1513StatusReadIdentity(NativeCurrentSong.State state,
             Object period,Object source,
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity,
             Object selectedMediaItem,
             StageBAudioEvidence.A1513IdBMediaItemIdentity resolution) {
         if(state==null||!state.signedIn||state.song==null
-                ||state.revision!=state.song.revision
-                ||identity==null||resolution==null||selectedMediaItem==null
+                ||state.revision!=state.song.revision)return "SESSION_NOT_READY";
+        if(selectedMediaItem==null)return "SELECTED_MEDIAITEM_PENDING";
+        if(identity==null||resolution==null
                 ||!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
-                    resolution,period,source,identity,selectedMediaItem))return;
+                    resolution,period,source,identity,selectedMediaItem))
+            return "A1513_PROOF_INCOMPLETE";
         NativeOwnerControlPlane control=nativeOwnerControl;
         NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
         if(control==null||!control.hasSession()
                 ||control.ownerEpoch()!=state.ownerEpoch
                 ||live==null||!live.signedIn
-                ||live.ownerEpoch!=state.ownerEpoch)return;
+                ||live.ownerEpoch!=state.ownerEpoch)return "OWNER_EPOCH_MISMATCH";
         Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
         if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
                 ||owner[7]==null||owner[1]!=source||owner[2]!=identity.wrapper
                 ||owner[3]!=identity.track||owner[4]!=identity.album
                 ||!(owner[5] instanceof Long)
-                ||((Long)owner[5]).longValue()!=identity.setterEpoch)return;
+                ||((Long)owner[5]).longValue()!=identity.setterEpoch)
+            return "OWNER_TUPLE_MISMATCH";
         if(CURRENT_IDB_STATUS_READ.captureForStatus(
                 resolution.setterId,state.ownerEpoch,identity.setterEpoch,
                 owner,selectedMediaItem,state.song,state.revision)) {
@@ -552,7 +619,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 +";owner_epoch="+state.ownerEpoch);
             emitA1583CompactStatusIdentitySummary();
             NativeCelikomBackgroundPresence.notifyExactStatusSourceCaptured();
+            return "EXACT_PROOF_CAPTURED";
         }
+        return "DUPLICATE_OR_CONFLICT";
     }
 
     private static void emitA1583CompactStatusIdentitySummary() {
@@ -1067,6 +1136,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (line.isEmpty()) return;
         Log.i(TAG, line);
         appendLocalDiagnosticEvent(line);
+        if("MEDIASESSION_SNAPSHOT".equals(stage)
+                ||stage.startsWith("IDB_PRESENCE_")) {
+            recordA1585Status(stage,outcome,reason,context.ownerEpoch,
+                -1L,context.revision,null,false);
+        }
     }
 
     static void emitCurrentSongStatusTrace(NativeCurrentSong.State state,
@@ -12199,9 +12273,39 @@ public final class ExitCallsiteWitness extends XposedModule {
         StageBAudioEvidence.A1513IdBMediaItemIdentity idbResolution=
             emitA1513IdBCurrentPeriodWitness(period,source,identity,selectedMediaItem);
         if(identity==null)return;
+        NativeCurrentSong.State statusState=CURRENT_CUSTOMER_SONG.state();
+        long statusRevision=statusState==null?-1L:statusState.revision;
+        long statusOwnerEpoch=statusState==null?-1L:statusState.ownerEpoch;
+        Object[] statusOwner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        if(statusState!=null&&statusState.signedIn&&statusState.song!=null
+                &&statusOwner!=null&&statusOwner.length>=8
+                &&"MATCH".equals(statusOwner[0])
+                &&statusOwner[1]==source&&statusOwner[2]==identity.wrapper
+                &&statusOwner[3]==identity.track&&statusOwner[4]==identity.album
+                &&statusOwner[5] instanceof Long
+                &&((Long)statusOwner[5]).longValue()==identity.setterEpoch) {
+            if(CURRENT_IDB_STATUS_READ.observeSourceGeneration(
+                    statusOwnerEpoch,identity.setterEpoch,statusOwner,
+                    statusState.song,statusRevision))
+                recordA1585Status("SOURCE_GENERATION_SEEN","OBSERVED",
+                    "EXACT_RENDERER_READ",statusOwnerEpoch,identity.setterEpoch,
+                    statusRevision,source,true);
+        } else {
+            recordA1585Status("SOURCE_GENERATION_SEEN","REJECTED",
+                "OWNER_TUPLE_MISMATCH",statusOwnerEpoch,identity.setterEpoch,
+                statusRevision,source,true);
+        }
+        if(selectedMediaItem==null)
+            recordA1585Status("SELECTED_ITEM","MISSING",
+                "SELECTED_MEDIAITEM_PENDING",statusOwnerEpoch,
+                identity.setterEpoch,statusRevision,source,true);
         if(selectedMediaItem!=null) {
-            rememberA1513StatusReadIdentity(CURRENT_CUSTOMER_SONG.state(),
+            String statusGate=rememberA1513StatusReadIdentity(statusState,
                 period,source,identity,selectedMediaItem,idbResolution);
+            recordA1585Status("A1513_STATUS_PROOF_GATE",
+                "EXACT_PROOF_CAPTURED".equals(statusGate)?"ACCEPTED":"REJECTED",
+                statusGate,statusOwnerEpoch,identity.setterEpoch,
+                statusRevision,source,true);
             Object[] proofOwner=
                 NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
             A1512IdBJoin proofReadJoin=findA1562SignedReadJoin(
@@ -15264,6 +15368,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // the main session tail or priority log eviction.
                 A1530IdBSessionAudit.writeTo(output);
                 writeA1512CriticalArchive(output);
+                writeA1585StatusArchive(output);
                 NativeA1481ForensicJournal.export(context,output);
                 output.write(("event=MODE_SWITCH_DURABLE_SECTION;origin=OWN_PRIVATE_FILE;"
                     + "error=BEGIN;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
