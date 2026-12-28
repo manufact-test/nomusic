@@ -53,6 +53,9 @@ final class NativeCelikomBackgroundPresence {
     private final NativeTrackContributionPresence contributionPresence;
     private volatile boolean closed;
     private volatile boolean forceContributionRefresh;
+    private long unresolvedRevision=-1L,unresolvedOwnerEpoch=-1L;
+    private String unresolvedScope;
+    private int unresolvedRetries;
     private final Runnable contributionRetry;
     private final Runnable contributionPoll=new Runnable() {
         @Override public void run() {
@@ -81,6 +84,17 @@ final class NativeCelikomBackgroundPresence {
             song.addObserver(next.observer);
             return next;
         }
+    }
+
+    /** One read-only wake per new exact renderer source generation. */
+    static void notifyExactStatusSourceCaptured() {
+        NativeCelikomBackgroundPresence target;
+        synchronized(LOCK) {target=shared;}
+        if(target!=null&&!target.closed)
+            target.main.post(()->{
+                if(!target.closed)
+                    target.scheduleContributionWarm(target.songState.state());
+            });
     }
 
     private NativeCelikomBackgroundPresence(Context context,
@@ -123,9 +137,15 @@ final class NativeCelikomBackgroundPresence {
                         boolean queued=identityHandler.post(()->{
                             String strictCurrentId=idbIdentity.currentId(
                                 responseState,scope,SystemClock.elapsedRealtime());
-                            final String currentId=strictCurrentId==null
+                            String exactRead=strictCurrentId==null
                                 ?ExitCallsiteWitness.currentA1513IdBForStatusRead(responseState)
                                 :strictCurrentId;
+                            // Retain already verified identity for an existing
+                            // in-flight GET during a brief same-source proof gap.
+                            // This never authorizes a fresh GET or submission.
+                            final String currentId=exactRead!=null?exactRead:
+                                ExitCallsiteWitness.continuousA1513StatusSourceForRetention(
+                                    responseState);
                             boolean posted=main.post(()->{
                                 if(closed) {
                                     traceContributionStatus(trace,"IDB_PRESENCE_IDENTITY_CHECK",
@@ -348,17 +368,38 @@ final class NativeCelikomBackgroundPresence {
                     return;
                 }
 
-                boolean changed=contributionPresence.observe(
-                    idb,pinned.revision,pinned.ownerEpoch,scope,true);
+                boolean changed;
                 if(idb==null) {
+                    String sourceId=ExitCallsiteWitness
+                        .continuousA1513StatusSourceForRetention(pinned);
+                    boolean retained=contributionPresence.retainTemporaryProofGap(
+                        sourceId,pinned.revision,pinned.ownerEpoch,scope);
+                    if(!retained)contributionPresence.observe(
+                        null,pinned.revision,pinned.ownerEpoch,scope,true);
                     traceContributionStatus(trace,"IDB_PRESENCE_GET",
-                        "SKIPPED","CURRENT_IDB_NULL");
+                        "SKIPPED",retained?"STATUS_RETAINED_TEMPORARY_GAP":
+                            "SOURCE_READY_SESSION_NOT_JOINED");
+                    if(unresolvedRevision!=pinned.revision
+                            ||unresolvedOwnerEpoch!=pinned.ownerEpoch
+                            ||!Objects.equals(unresolvedScope,scope)) {
+                        unresolvedRevision=pinned.revision;
+                        unresolvedOwnerEpoch=pinned.ownerEpoch;
+                        unresolvedScope=scope;
+                        unresolvedRetries=0;
+                    }
+                    // Maximum four event-driven fallbacks; normal song-state
+                    // callbacks and the existing 15s poll are still active.
                     main.removeCallbacks(contributionRetry);
-                    main.postDelayed(contributionRetry,1_000L);
+                    if(unresolvedRetries<4) {
+                        long delay=1_000L<<unresolvedRetries++;
+                        main.postDelayed(contributionRetry,delay);
+                    }
                     return;
                 }
-
+                unresolvedRetries=0;
                 main.removeCallbacks(contributionRetry);
+                changed=contributionPresence.observe(
+                    idb,pinned.revision,pinned.ownerEpoch,scope,true);
                 boolean requested;
                 if(forceContributionRefresh||changed) {
                     forceContributionRefresh=false;
