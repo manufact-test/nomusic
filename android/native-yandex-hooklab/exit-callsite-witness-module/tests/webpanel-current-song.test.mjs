@@ -451,6 +451,24 @@ assert.equal(failedPresenceUi.q("[data-suggest-note]").textContent,
   "missing proof must never show an endless checking message");
 assert.equal(failedPresenceUi.suggestionServerStateAllowsSubmit(failedPresenceUi.state),false);
 
+
+const failedAfterFormOpen=buildRenderer();
+failedAfterFormOpen.q("[data-suggest-panel]").hidden=false;
+failedAfterFormOpen.renderCurrentSong(payload());
+failedAfterFormOpen.checkSuggestionRequest();
+assert.equal(failedAfterFormOpen.q("[data-suggest-note]").textContent,
+  "Проверяем статус существующей заявки…");
+failedAfterFormOpen.renderCurrentSong(payload({contribution:{
+  available:false,refreshing:false,requestStatus:"unknown",audioStatus:"unknown",
+  revision:1,ownerEpoch:5
+}}));
+assert.equal(failedAfterFormOpen.q("[data-suggest-note]").textContent,
+  "Статус заявки сейчас недоступен. Переключите трек и попробуйте снова.",
+  "A1-584 completed no-proof read must clear locally optimistic checking");
+assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").hidden,true);
+assert.deepEqual(failedAfterFormOpen.sent.map(x=>x.name),["suggest-presence"],
+  "no-proof read does not generate Suggest POST");
+
 const knownNoneUi=buildRenderer();
 knownNoneUi.q("[data-suggest-panel]").hidden=false;
 knownNoneUi.renderCurrentSong(payload({contribution:{

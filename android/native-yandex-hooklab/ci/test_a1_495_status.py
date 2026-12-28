@@ -498,7 +498,7 @@ class A1495(unittest.TestCase):
         # A1-571 approves the exact account-scoped transient-proof submission integration.
         # The contribution store and bounded wait remain pinned to their prior approved sources.
         self.assertEqual(git("rev-parse","HEAD:"+J+"NativeCelikomBackgroundPresence.java"),
-                         "2b38af348552f86c789ce55ba54b9aa68121216a")
+                         "bec5463f67627d6571bc234eb745d25abf85bc8a")
         self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
                          old(J+"NativeIdBCurrentSongIdentity.java",
                              "cc13cd0c11faef85feb043f03eacc9f226fda477"))

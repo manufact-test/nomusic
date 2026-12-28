@@ -257,6 +257,20 @@ def main():
     assert "IDB_PRESENCE_ID_RESOLVE" in background_source
     assert "IDB_PRESENCE_GET" in background_source
     assert "NO_EXACT_IDB_PROOF" in background_source
+    # A1-584: the A1-583 latch was never joined on device because the
+    # protected publisherTrackId stayed null even with exact A1-513 proof.
+    # The read-only status path must join live source against revision order,
+    # never title/artist, and must tell the WebView when GET is skipped.
+    exit_source = read(EXIT)
+    assert "CURRENT_IDB_STATUS_READ.captureForStatus(" in exit_source
+    assert "CURRENT_IDB_STATUS_READ.resolveCurrentStatusId(" in exit_source
+    assert "state.publisherTrackId==null)return null" not in exit_source
+    assert "sessionSnapshot" in read(
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBStatusReadLatch.java")
+    no_idb_branch=background_source.split("if(idb==null) {",1)[1].split(
+        "unresolvedRetries=0;",1)[0]
+    assert "notifyListeners();" in no_idb_branch
+    assert "contributionPresence.observe(" in no_idb_branch
     assert "SOURCE_READY_SESSION_NOT_JOINED" in background_source
     assert "STATUS_RETAINED_TEMPORARY_GAP" in background_source
     assert "retainTemporaryProofGap(" in background_source

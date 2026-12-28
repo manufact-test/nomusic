@@ -394,6 +394,12 @@ final class NativeCelikomBackgroundPresence {
                         long delay=1_000L<<unresolvedRetries++;
                         main.postDelayed(contributionRetry,delay);
                     }
+                    // A1-584: a read-only Suggest form set local
+                    // refreshing=true. Even if the native unknown View did
+                    // not change, a completed fail-closed identity attempt
+                    // must notify the WebView, otherwise the green checking
+                    // note can remain forever without any HTTP request.
+                    notifyListeners();
                     return;
                 }
                 unresolvedRetries=0;
