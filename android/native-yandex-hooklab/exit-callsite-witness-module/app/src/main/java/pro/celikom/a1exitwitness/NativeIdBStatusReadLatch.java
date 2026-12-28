@@ -52,7 +52,10 @@ final class NativeIdBStatusReadLatch {
         final long ownerEpoch,setterEpoch;
         final WeakReference<Object> holder,source,wrapper,track,album,item;
         boolean conflicted,verified,joinLogged,rejectLogged,retainLogged,switchLogged;
-        WeakReference<Object> snapshotAtCapture,confirmedSnapshot;
+        // Bounded to three generations: keep the session fences STRONG so
+        // GC of the old session snapshot cannot strand a legitimately
+        // captured B until the next session revision.
+        Object snapshotAtCapture,confirmedSnapshot;
         long revisionAtCapture=-1L;
         boolean awaitNewSessionRevision;
 
@@ -174,12 +177,12 @@ final class NativeIdBStatusReadLatch {
         boolean waitForSession=previous!=null&&previous.ownerEpoch==ownerEpoch
             &&previous.source.get()!=owner[1]
             &&previous.snapshotAtCapture!=null
-            &&previous.snapshotAtCapture.get()==sessionSnapshot
+            &&previous.snapshotAtCapture==sessionSnapshot
             &&!previous.id.equals(id);
         if(!capture(id,ownerEpoch,setterEpoch,owner,selectedMediaItem))
             return false;
         SourceEvidence current=sourceEvidence.peekFirst();
-        current.snapshotAtCapture=new WeakReference<>(sessionSnapshot);
+        current.snapshotAtCapture=sessionSnapshot;
         current.revisionAtCapture=sessionRevision;
         current.awaitNewSessionRevision=waitForSession;
         if(waitForSession)note("NEXT_SOURCE_AWAIT_SESSION_ADVANCE",current);
@@ -202,7 +205,7 @@ final class NativeIdBStatusReadLatch {
             if(candidate.conflicted||!candidate.matches(ownerEpoch,liveOwner)
                     ||candidate.snapshotAtCapture==null
                     ||candidate.revisionAtCapture<0L)continue;
-            Object atCapture=candidate.snapshotAtCapture.get();
+            Object atCapture=candidate.snapshotAtCapture;
             if(atCapture==null||sessionRevision<candidate.revisionAtCapture)
                 return null;
             boolean sameSnapshot=sessionSnapshot==atCapture;
@@ -218,8 +221,7 @@ final class NativeIdBStatusReadLatch {
                     ((sessionRevision==candidate.revisionAtCapture&&!sameSnapshot)
                       ||(sessionRevision>candidate.revisionAtCapture&&sameSnapshot)))
                 return null;
-            Object confirmed=candidate.confirmedSnapshot==null
-                ?null:candidate.confirmedSnapshot.get();
+            Object confirmed=candidate.confirmedSnapshot;
             if(candidate.verified&&(confirmed==null||confirmed!=sessionSnapshot))
                 return null;
             if(boundPublisherId!=null&&!candidate.id.equals(boundPublisherId)) {
@@ -233,7 +235,7 @@ final class NativeIdBStatusReadLatch {
             // by matches() and will be checked again against StageBAudioEvidence.
             candidate.verified=true;
             if(candidate.confirmedSnapshot==null)
-                candidate.confirmedSnapshot=new WeakReference<>(sessionSnapshot);
+                candidate.confirmedSnapshot=sessionSnapshot;
             if(!candidate.joinLogged) {
                 candidate.joinLogged=true;
                 note("SESSION_JOIN_CONFIRMED_SOURCE_REVISION",candidate);
