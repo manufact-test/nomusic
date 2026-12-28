@@ -438,22 +438,22 @@ public final class NativeIdBStatusReadLatchTest {
         NativeIdBStatusReadLatch multi=new NativeIdBStatusReadLatch();
         check(multi.observeSourceGeneration(8L,1L,a,snapshotA,20L,"1944608"),
             "three-song observation A");
-        check(multi.observeSourceGeneration(8L,2L,b,snapshotA,20L,"54161223"),
+        check(multi.observeSourceGeneration(8L,3L,b,snapshotA,20L,"54161223"),
             "three-song observation B before metadata");
-        check(multi.observeSourceGeneration(8L,3L,c,snapshotA,20L,"6738271"),
+        check(multi.observeSourceGeneration(8L,4L,c,snapshotA,20L,"6738271"),
             "three-song observation C before metadata");
         check(multi.resolveActiveOriginalSourceStatusIdB(
-            "6738271",8L,3L,c,snapshotB,21L)==null,
+            "6738271",8L,4L,c,snapshotB,21L)==null,
             "C cannot consume B metadata even when no earlier ID-B was resolved");
         check("6738271".equals(multi.resolveActiveOriginalSourceStatusIdB(
-            "6738271",8L,3L,c,snapshotC,22L)),
+            "6738271",8L,4L,c,snapshotC,22L)),
             "C joins its own revision only");
         NativeIdBStatusReadLatch afterLostCallback=new NativeIdBStatusReadLatch();
         check("1944608".equals(afterLostCallback.resolveActiveOriginalSourceStatusIdB(
             "1944608",2L,1L,a,snapshotA,1L)),
             "cold start can recover direct live owner when first observer was missed");
         check(afterLostCallback.resolveActiveOriginalSourceStatusIdB(
-            "54161223",2L,2L,b,snapshotA,1L)==null,
+            "54161223",2L,3L,b,snapshotA,1L)==null,
             "even missed first observer cannot replace ID-B within one snapshot");
         NativeIdBStatusReadLatch unjoinedSeek=new NativeIdBStatusReadLatch();
         check(unjoinedSeek.observeSourceGeneration(2L,1L,a,snapshotA,1L,"1944608"),
