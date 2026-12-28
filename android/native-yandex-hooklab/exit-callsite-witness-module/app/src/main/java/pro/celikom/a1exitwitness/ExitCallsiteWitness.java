@@ -752,7 +752,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 period,source,item,identity);
         if(resolution!=null&&"NO_EXACT_ISSUER_EVIDENCE".equals(resolution.status))
             recordA1585Status("A1589_ISSUER_GATE","REJECTED",
-                safeDiagnosticToken(resolution.issuerStatus),
+                safeDiagnosticToken(resolution.issuerEvidenceStatus),
                 pinned.ownerEpoch,epoch,pinned.revision,source,true);
         live=CURRENT_CUSTOMER_SONG.state();
         if(live==null||!live.signedIn||live.song!=pinned.song
