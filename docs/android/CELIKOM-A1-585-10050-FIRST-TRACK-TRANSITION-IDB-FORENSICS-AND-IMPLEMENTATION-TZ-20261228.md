@@ -81,3 +81,29 @@
 4. В финале обновить handoff, `NEXT-CHAT.md`, ledger/procedure и передать дальнейший HONOR 50 runtime тест с контролем первой песни, возврата к «Нахуй», VPN и безопасной отправки заявки.
 
 **Это новое ТЗ — не повторять A1-583/584. Текущая 100.50 на HONOR 50: ЧАСТИЧНЫЙ УСПЕХ, runtime stability НЕ PASS.**
+
+
+## Приложение A — воспроизводимая матрица без сырого TXT
+
+Номера ниже соответствуют исходным строкам пользовательского `CELIKOM-A1-Diagnostics-1798449894661.txt`. События из `archive_copy=YES` отмечены отдельно; **не суммировать повторные копии**, исходник не добавлять в GitHub. Этот краткий набор обеспечивает следующему чату старт без повторной пересылки полного файла.
+
+| Воспроизведение | Проверяемые строки / события | Фактический результат |
+|---|---|---|
+| Первая «Нахуй» / MediaSession **rev1**, source generation **s1** | 207–215: metadata, `FILEINFO_BIND NO_MATCH`, `MEDIASESSION_SNAPSHOT PUBLISHED`, producer witness; 223–224: `IDB_PRESENCE_ID_RESOLVE UNAVAILABLE` → `GET SKIPPED`; 235: `PREPARED_PERIOD_INPUT_INCOMPLETE`; 243–250: точный ранний child call/birth, но ещё не финальный current-source status proof; 269–272: audio open/first positive read. Затем 273 — `TAIL_DROPPED_BYTES_131028_EVENTS_499`. | В сохранённом критическом архиве нет `SOURCE_PROOF_CAPTURED@setter_epoch=1`; UI показал «Статус заявки сейчас недоступен». **Не делать вывода, что exact ID-B не существовал в памяти; выяснить на каком условии он не был принят.** |
+| Следующая «Я устал» / generation **s2** | Критический архив 2104–2112: `A1_561_FIRST_POSITIVE_READ_OWNER_JOIN=MATCH`, `A1_562_IDB_CURRENT_READ_A1513_PROOF=EXACT`, `A1_513_IDB_CURRENT_PERIOD_MEDIAITEM=EXACT`, ID-B `51039981`, `SOURCE_PROOF_CAPTURED@s2`. В 2104 старый `metadata_revision=1`, в 2120 уже `revision=2`; 2122 `SESSION_JOIN_CONFIRMED_SOURCE_REVISION@s2`. | **Важный source-first сценарий:** новый exact Source может появляться при старой MediaSession, даже если у предыдущего s1 не было capture. Полноценный GET/ответ мог попасть в диагностический gap; не заявлять PASS. |
+| «Лодка» / rev3, s3 | 305–307: ID-B `46191871`, exact proof capture; 318–321: original Source read exact, latch Session join/READY; 329–331: provider + GET; 371–373: server `NONE` → ACCEPTED/APPLIED; 457: WebView `NONE`. | **Работает.** |
+| «Снимай Свои Трусы, Сука!» / rev4, s4 | 554–568: exact ID-B `77882844`, capture при ещё старой rev3; `NEXT_SOURCE_AWAIT_SESSION_ADVANCE` и `NEXT_SOURCE_OLD_SESSION_REJECTED` являются безопасной блокировкой, затем rev4. 587–598: READY/GET; 634–635: `NONE` принят. | **Работает после корректного переходного fence.** Не «исправлять» fail-closed флаги, если следующий GET состоялся. |
+| «Есть вопросы» / rev5, s5 | 820–821: exact ID-B `42498650`, capture; 852–856: READY/GET; 881–883: сервер `NONE`, принято. | **Работает.** |
+| «Это секс» / rev6, s6 | 1064–1065 exact ID-B `35699143`; 1097–1103 READY/GET; 1144–1145 ответ `NONE` принят. | **Работает.** |
+| «Проститутка» / rev7, s7 | 1343–1344 exact ID-B `138899313`; 1355–1363 READY/GET; 1392–1393 `NONE` принят. | **Работает.** |
+| Возврат «Нахуй — Зануда» / rev8, s8 | 1638–1655: `EXACT_SOURCE_TRACK_ONLY` → exact ID-B `1944608` → `SOURCE_PROOF_CAPTURED@s8` → READY → GET; 1663: concurrent non-current prefetch candidate `27323620` **нельзя путать с ID-B s8**; 1684, 1703: `PENDING` ACCEPTED; 1755 / 1779 / 1789 / 1802: `PENDING` доставлен в WebView; 1769–1787: открытие Suggest и свежий GET вновь вернули `PENDING`. | **Работает, как пользователь и сообщил.** |
+| Статусные итоги | Всего в видимой записи: 12 GET STARTED, 12 server response (`NONE 10 / PENDING 2`), 12 identity ACCEPTED, 12 store APPLIED; 30 GET SKIPPED (15 missing proof/session, 15 normal fresh/in-flight); source capture 7 уникальных поколений s2–s8, 6 архивных повторов; 499 пропущенных общих событий. | **Нельзя** переводить 30 skipped в «30% треков», а 19 WebView payload в «19 успешных песен». |
+
+### Кодовые точки для причинной проверки
+
+- `ExitCallsiteWitness.emitCurrentPeriodSourceTrackIdJoin` → `rememberA1513StatusReadIdentity` (включая его early-return условия: selected MediaItem, exact A1-513 proof, signed account, owner/current Source tuple) → `NativeIdBStatusReadLatch.captureForStatus`; после успеха `NativeCelikomBackgroundPresence.notifyExactStatusSourceCaptured()`.
+- `NativeIdBStatusReadLatch.captureForStatus`: при `previous == null` поколение нового Source может быть первым **доказанным**, но вовсе не первым **воспроизводимым**; проверить fence с ещё отображаемой предыдущей MediaSession. В `resolveCurrentStatusId` — `minimumSessionRevision`, `confirmedSnapshot`, owner/source/track/album/setter checks.
+- `NativeCelikomBackgroundPresence.scheduleContributionWarm`: однократная очередь `identityWorkQueued`, `idbIdentity.currentId` → `currentA1513IdBForStatusRead`, `sameIdentitySnapshot`, `retainTemporaryProofGap`, `refresh/refreshIfStale`, `notifyListeners` при no-proof. Диагностировать **точную** точку отказа, не увеличивать только повторы.
+- `NativeTrackContributionPresence.observe/refresh/finish` и `NativeCelikomWebPanel.checkSuggestionRequest / renderCurrentSong`: ревизия, owner/account scope, сетевой результат, возврат из локального `refreshing`. Эти слои уже работают для шести rev и не требуют переписывания целиком.
+
+**Граница достоверности:** без полного потока и точечного нового trace причину missing s1 нельзя доказать окончательно. В следующем чате начать с минимального чтения кода и P0/P1, а не с немедленной новой APK.
