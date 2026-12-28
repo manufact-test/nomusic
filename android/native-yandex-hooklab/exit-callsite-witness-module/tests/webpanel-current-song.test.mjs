@@ -35,6 +35,16 @@ assert.match(javaSource,/if\(verified!=null&&songState\.same\(pinnedRead,false\)
   "a late response cannot authorize a different song");
 assert.match(javaSource,/background\.resolveVerifiedContributionForSuggest\(/,
   "submit still uses the original exact source/account gate");
+assert.match(javaSource,/final boolean primeOnly=d\.optBoolean\("prime",false\);/,
+  "background preflight is explicitly read-only; without proof no HTTP fetch");
+assert.match(javaSource,/if\(!primeOnly\)background\.refreshContributionStatusForRead\(\)/,
+  "background preflight cannot start an extra network request");
+assert.match(javaSource,/"freshForMs",freshForMs/,
+  "native returns bounded remaining GET life; UI must expire its readiness");
+assert.match(script,/if\(suggestionFreshForSubmit\(currentSongState\)\)/,
+  "already-verified form must not reset its baseline on click");
+assert.match(script,/function primeSuggestionRead\(\)/,
+  "known same-song status must prepare the action before form opening");
 assert.match(javaSource,/initialActionBridge=initialActionDispatchAllowed[\s\S]*?"upload-config"\.equals\(action\)\|\|"suggest-presence"\.equals\(action\)/,
   "notification Suggest GET must be admitted during hidden first-frame hydration");
 assert.match(javaSource,/initialActionDispatchAllowed=true;[\s\S]*?send\("notification-action"/,
@@ -498,6 +508,42 @@ assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
 
 // Menu and shade both ask native to check the SAME exact server GET. A signed
 // NONE/NONE GET is reusable only after the native 60s/account/source check.
+// P2: while the form is CLOSED, current-song hydration prevalidates the
+// existing signed GET. The first visible frame is ready (no disabled flash).
+const primedBeforeOpen=buildRenderer();
+primedBeforeOpen.q("[data-suggest-panel]").hidden=true;
+primedBeforeOpen.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A"
+}}));
+assert.deepEqual(primedBeforeOpen.sent,[{name:"suggest-presence",data:{
+  prime:true,requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7
+}}],"closed-form proactive status check uses existing native proof and NEVER POSTs");
+primedBeforeOpen.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:45000});
+assert.equal(primedBeforeOpen.q("[data-suggest-panel]").hidden,true);
+primedBeforeOpen.q("[data-suggest-panel]").hidden=false;
+primedBeforeOpen.checkSuggestionRequest();
+assert.equal(primedBeforeOpen.q("[data-suggest-submit]").disabled,false,
+  "first visible frame is ready; opening does NOT dim/re-enable the button");
+assert.equal(primedBeforeOpen.sent.length,1,
+  "reopening the preverified same song does not make an extra HTTP status read");
+primedBeforeOpen.renderCurrentSong(payload({stateSequence:2,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A"
+}}));
+assert.equal(primedBeforeOpen.q("[data-suggest-submit]").disabled,false);
+primedBeforeOpen.renderCurrentSong(payload({stateSequence:3,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-B"
+}}));
+assert.equal(primedBeforeOpen.q("[data-suggest-submit]").disabled,true,
+  "account scope change invalidates even a preverified same-song ready button");
+primedBeforeOpen.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:0});
+assert.equal(primedBeforeOpen.q("[data-suggest-submit]").disabled,true,
+  "expired native receipt may never re-enable a POST");
+
 const freshShadeSuggest=buildRenderer();
 freshShadeSuggest.q("[data-suggest-panel]").hidden=false;
 freshShadeSuggest.renderCurrentSong(payload({contribution:{
@@ -511,7 +557,7 @@ assert.deepEqual(freshShadeSuggest.sent,[{name:"suggest-presence",data:{
   requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7}}],
   "fresh candidate goes through the original exact-source native read");
 freshShadeSuggest.receiveNativeResult("suggest-presence-reused",{
-  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7});
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:45000});
 assert.equal(freshShadeSuggest.q("[data-suggest-submit]").disabled,false,
   "shade Suggest uses a native-verified GET without another ~10s HTTP read");
 assert.equal(freshShadeSuggest.sent.length,1,"a native reuse does not send POST or repeat GET");
@@ -526,7 +572,7 @@ freshShadeSuggest.renderCurrentSong(payload({id:"media-session-B",
   contribution:{available:false,refreshing:false,requestStatus:"unknown",
     audioStatus:"unknown",revision:2,ownerEpoch:5,verifiedSerial:0,accountKey:"account-A"}}));
 freshShadeSuggest.receiveNativeResult("suggest-presence-reused",{
-  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7});
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:45000});
 assert.equal(freshShadeSuggest.q("[data-suggest-submit]").disabled,true,
   "a late previous-track native reply never unlocks the new song");
 
@@ -541,7 +587,7 @@ assert.equal(expiredShadeSuggest.q("[data-suggest-submit]").disabled,true,
   "expired native GET must demand a fresh status (no positive native reply)");
 assert.deepEqual(expiredShadeSuggest.sent.map(x=>x.name),["suggest-presence"]);
 expiredShadeSuggest.receiveNativeResult("suggest-presence-reused",{
-  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:6});
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:6,freshForMs:45000});
 assert.equal(expiredShadeSuggest.q("[data-suggest-submit]").disabled,true,
   "wrong serial cannot authorize the reusable receipt");
 
@@ -556,7 +602,7 @@ assert.equal(pendingShadeSuggest.q("[data-suggest-submit]").hidden,true);
 assert.equal(pendingShadeSuggest.sent[0].data.verifiedSerial,0,
   "pending proposals cannot request a reusable NONE receipt");
 pendingShadeSuggest.receiveNativeResult("suggest-presence-reused",{
-  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7});
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:45000});
 assert.equal(pendingShadeSuggest.q("[data-suggest-submit]").hidden,true);
 assert.equal(pendingShadeSuggest.q("[data-suggest-submit]").disabled,true);
 
