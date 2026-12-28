@@ -595,10 +595,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(state==null||!state.signedIn||state.song==null
                 ||state.revision!=state.song.revision)return "SESSION_NOT_READY";
         if(selectedMediaItem==null)return "SELECTED_MEDIAITEM_PENDING";
-        if(identity==null||resolution==null
-                ||!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+        if(identity==null||resolution==null)return "A1513_RESOLUTION_UNAVAILABLE";
+        if(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
                     resolution,period,source,identity,selectedMediaItem))
-            return "A1513_PROOF_INCOMPLETE";
+            return "A1513_NON_EXACT_"+safeDiagnosticToken(resolution.status);
         NativeOwnerControlPlane control=nativeOwnerControl;
         NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
         if(control==null||!control.hasSession()
@@ -12269,7 +12269,14 @@ public final class ExitCallsiteWitness extends XposedModule {
             Object selectedMediaItem,Object selectedReadDataSource) {
         StageBAudioEvidence.A1513IdBMediaItemIdentity idbResolution=
             emitA1513IdBCurrentPeriodWitness(period,source,identity,selectedMediaItem);
-        if(identity==null)return;
+        if(identity==null) {
+            NativeCurrentSong.State missing=CURRENT_CUSTOMER_SONG.state();
+            recordA1585Status("CURRENT_PERIOD_SOURCE","REJECTED",
+                "SOURCE_IDENTITY_UNAVAILABLE",
+                missing==null?-1L:missing.ownerEpoch,-1L,
+                missing==null?-1L:missing.revision,source,true);
+            return;
+        }
         NativeCurrentSong.State statusState=CURRENT_CUSTOMER_SONG.state();
         long statusRevision=statusState==null?-1L:statusState.revision;
         long statusOwnerEpoch=statusState==null?-1L:statusState.ownerEpoch;
