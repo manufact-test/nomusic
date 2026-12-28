@@ -526,24 +526,6 @@ final class NativeCelikomWebPanel {
     }
 
     /** Status/action-only ID tied to the already displayed revision. */
-    private String publisherForAction(NativeCurrentSong.Snapshot pinned) {
-        if(pinned==null)return null;
-        NativeCurrentSong.State state=songState.state();
-        if(state.song==null||!songState.same(pinned,false)
-                ||state.revision!=pinned.revision
-                ||state.ownerEpoch!=control.ownerEpoch())return null;
-        String exact=publisherTrackIdForState(state);
-        return exact!=null?exact:windowPresence.publisherForStatus(
-            pinned.id,pinned.revision,state.ownerEpoch);
-    }
-
-    private boolean matchesPublisherForAction(NativeCurrentSong.Snapshot pinned,
-            String publisherId) {
-        return publisherId!=null&&publisherId.equals(publisherForAction(pinned))
-            &&windowPresence.matchesPublisher(pinned.id,publisherId,pinned.revision,
-                control.ownerEpoch());
-    }
-
     /**
      * A1-590: a server-confirmed status belongs to the displayed song, not
      * to the temporary availability of audio proof during seeks. Retain
@@ -582,6 +564,24 @@ final class NativeCelikomWebPanel {
         lastVerifiedContributionDisplay=null;
         lastVerifiedContributionSong=null;
         return live;
+    }
+
+    private String publisherForAction(NativeCurrentSong.Snapshot pinned) {
+        if(pinned==null)return null;
+        NativeCurrentSong.State state=songState.state();
+        if(state.song==null||!songState.same(pinned,false)
+                ||state.revision!=pinned.revision
+                ||state.ownerEpoch!=control.ownerEpoch())return null;
+        String exact=publisherTrackIdForState(state);
+        return exact!=null?exact:windowPresence.publisherForStatus(
+            pinned.id,pinned.revision,state.ownerEpoch);
+    }
+
+    private boolean matchesPublisherForAction(NativeCurrentSong.Snapshot pinned,
+            String publisherId) {
+        return publisherId!=null&&publisherId.equals(publisherForAction(pinned))
+            &&windowPresence.matchesPublisher(pinned.id,publisherId,pinned.revision,
+                control.ownerEpoch());
     }
 
     private void publishSongState(NativeCurrentSong.State state) {
