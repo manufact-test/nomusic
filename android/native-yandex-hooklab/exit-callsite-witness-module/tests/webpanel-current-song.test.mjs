@@ -35,6 +35,13 @@ assert.match(javaSource,/if\(verified!=null&&songState\.same\(pinnedRead,false\)
   "a late response cannot authorize a different song");
 assert.match(javaSource,/background\.resolveVerifiedContributionForSuggest\(/,
   "submit still uses the original exact source/account gate");
+assert.match(javaSource,/initialActionBridge=initialActionDispatchAllowed[\s\S]*?"upload-config"\.equals\(action\)\|\|"suggest-presence"\.equals\(action\)/,
+  "notification Suggest GET must be admitted during hidden first-frame hydration");
+assert.match(javaSource,/initialActionDispatchAllowed=true;[\s\S]*?send\("notification-action"/,
+  "the same bounded notification-first-frame flag covers the action before reveal");
+assert.match(javaSource,/initialActionDispatchAllowed=false;[\s\S]*?dialog\.show\(\)/,
+  "hidden bridge access stops at reveal; no permanent privilege");
+
 
 const ownerSessionPath = resolve(
   here,
