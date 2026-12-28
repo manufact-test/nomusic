@@ -391,7 +391,7 @@ def main():
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
-    assert "A1-584 100.50" in owner_workflow
+    assert "A1-584 private 100.50" in owner_workflow
     assert "A1-585 100.51" in owner_workflow
 
     changed = subprocess.check_output(
