@@ -249,6 +249,10 @@ def main():
     assert "NativeTrackContributionPresence contributionPresence" in background_source
     assert "contributionPresence.invalidatePending()" in background_source
     assert "refreshContributionStatusForRead()" in background_source
+    assert "currentA1513IdBForStatusRead(" in background_source
+    assert "A1513_STATUS_ONLY_IDB" in background_source
+    assert "currentA1513IdBForStatusRead(" in read(EXIT)
+    assert "rememberA1513StatusReadIdentity(" in read(EXIT)
     assert "SUGGEST_FORM_READ_PRESERVE_VERIFIED" in background_source
     assert "IDB_PRESENCE_ID_RESOLVE" in background_source
     assert "IDB_PRESENCE_GET" in background_source
@@ -351,7 +355,7 @@ def main():
     assert '"stage","idb_wait"' in current_web
 
     # Release guard stays strict for the approved product sources and
-    # only permits the unique private 100.47 UPDATE_EXISTING package over 100.45 without modifying audio.
+    # only permits the unique private 100.48 UPDATE_EXISTING package over 100.45 without modifying audio.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -359,19 +363,21 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025675"' in prebuild
+    assert '!="24025676"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025675'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025676'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
-    assert "A1-581 100.47" in owner_workflow
+    assert "A1-582 100.48" in owner_workflow
 
     changed = subprocess.check_output(
         ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True
     ).splitlines()
     allowed = {
         WEB, EXIT, IDENTITY, PRESENCE, BACKGROUND, SUBMISSION_WAIT, NOTIFICATION,
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBStatusReadLatch.java",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBStatusReadLatchTest.java",
         ".github/workflows/android-a1-497-owner-update-check.yml",
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java",
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java",

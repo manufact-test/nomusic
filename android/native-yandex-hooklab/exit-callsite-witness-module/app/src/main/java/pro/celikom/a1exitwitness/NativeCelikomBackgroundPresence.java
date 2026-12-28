@@ -121,8 +121,11 @@ final class NativeCelikomBackgroundPresence {
                             return;
                         }
                         boolean queued=identityHandler.post(()->{
-                            String currentId=idbIdentity.currentId(
+                            String strictCurrentId=idbIdentity.currentId(
                                 responseState,scope,SystemClock.elapsedRealtime());
+                            final String currentId=strictCurrentId==null
+                                ?ExitCallsiteWitness.currentA1513IdBForStatusRead(responseState)
+                                :strictCurrentId;
                             boolean posted=main.post(()->{
                                 if(closed) {
                                     traceContributionStatus(trace,"IDB_PRESENCE_IDENTITY_CHECK",
@@ -322,11 +325,15 @@ final class NativeCelikomBackgroundPresence {
             return;
         }
         identityHandler.post(()->{
-            String idb=idbIdentity.currentId(
+            String strictIdb=idbIdentity.currentId(
                 pinned,scope,SystemClock.elapsedRealtime());
+            final String idb=strictIdb==null
+                ?ExitCallsiteWitness.currentA1513IdBForStatusRead(pinned)
+                :strictIdb;
             traceContributionStatus(trace,"IDB_PRESENCE_ID_RESOLVE",
                 idb==null?"UNAVAILABLE":"READY",
-                idb==null?"NO_EXACT_IDB_PROOF":"EXACT_IDB_PROOF");
+                idb==null?"NO_EXACT_IDB_PROOF"
+                    :strictIdb==null?"A1513_STATUS_ONLY_IDB":"EXACT_IDB_PROOF");
             main.post(()->{
                 identityWorkQueued.set(false);
                 if(closed)return;

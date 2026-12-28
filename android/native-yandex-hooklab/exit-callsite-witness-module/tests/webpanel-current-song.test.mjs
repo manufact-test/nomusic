@@ -447,8 +447,8 @@ assert.equal(failedPresenceUi.q("[data-suggest-submit]").hidden,true,
   "a failed/unknown status read must not permit submission");
 assert.equal(failedPresenceUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(failedPresenceUi.q("[data-suggest-note]").textContent,
-  "Проверяем статус существующей заявки…",
-  "missing proof is an unresolved check, not an HTTP failure");
+  "Статус заявки сейчас недоступен. Переключите трек и попробуйте снова.",
+  "missing proof must never show an endless checking message");
 assert.equal(failedPresenceUi.suggestionServerStateAllowsSubmit(failedPresenceUi.state),false);
 
 const knownNoneUi=buildRenderer();

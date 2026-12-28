@@ -186,6 +186,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final Object CURRENT_IDB_SUBMISSION_PROOF_LOCK = new Object();
     private static NativeIdBCurrentSongIdentity.Proof currentIdBSubmissionProof;
     private static long currentIdBSubmissionProofAtMs;
+    private static final NativeIdBStatusReadLatch CURRENT_IDB_STATUS_READ =
+        new NativeIdBStatusReadLatch();
 
     private static final class A1512IdBJoin {
         // A1-562 read joins store the owner-selected SLOT_B holder here;
@@ -510,6 +512,65 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch(RuntimeException ignored) {
             return false;
         }
+    }
+
+
+    /**
+     * A1-582 STATUS-ONLY bridge. A1-513 has already verified the exact
+     * derived selected MediaItem and issuer-bound ID-B in this renderer frame.
+     * Retain only weak source references: never grant a Suggest/Upload POST.
+     */
+    private static void rememberA1513StatusReadIdentity(NativeCurrentSong.State state,
+            Object period,Object source,
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,
+            Object selectedMediaItem,
+            StageBAudioEvidence.A1513IdBMediaItemIdentity resolution) {
+        if(state==null||!state.signedIn||state.song==null
+                ||state.revision!=state.song.revision
+                ||identity==null||resolution==null||selectedMediaItem==null
+                ||!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+                    resolution,period,source,identity,selectedMediaItem))return;
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+        if(control==null||!control.hasSession()
+                ||control.ownerEpoch()!=state.ownerEpoch
+                ||live==null||!live.signedIn||live.song!=state.song
+                ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return;
+        Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
+                ||owner[7]==null||owner[1]!=source||owner[2]!=identity.wrapper
+                ||owner[3]!=identity.track||owner[4]!=identity.album
+                ||!(owner[5] instanceof Long)
+                ||((Long)owner[5]).longValue()!=identity.setterEpoch)return;
+        CURRENT_IDB_STATUS_READ.record(resolution.setterId,state.song,state.revision,
+            state.ownerEpoch,identity.setterEpoch,owner);
+    }
+
+    /** Read-only exact A1-513 ID. Deliberately never used for POST/Upload. */
+    static String currentA1513IdBForStatusRead(NativeCurrentSong.State state) {
+        if(state==null||!state.signedIn||state.song==null
+                ||state.revision!=state.song.revision)return null;
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+        if(control==null||!control.hasSession()
+                ||control.ownerEpoch()!=state.ownerEpoch
+                ||live==null||!live.signedIn||live.song!=state.song
+                ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return null;
+        Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        String id=CURRENT_IDB_STATUS_READ.currentId(
+            state.song,state.revision,state.ownerEpoch,owner);
+        if(id==null)return null;
+        Object source=owner[1];
+        StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+            STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+        return identity!=null&&identity.source==source
+                &&identity.wrapper==owner[2]&&identity.track==owner[3]
+                &&identity.album==owner[4]
+                &&identity.setterEpoch==((Long)owner[5]).longValue()
+                &&id.equals(identity.creatorKey)
+                &&(identity.candidateId==null||id.equals(identity.candidateId))
+                &&(identity.setterId==null||id.equals(identity.setterId))
+                ?id:null;
     }
 
     private static String recordA1562SignedReadJoin(Object[] before,Object[] after,
@@ -12079,6 +12140,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             emitA1513IdBCurrentPeriodWitness(period,source,identity,selectedMediaItem);
         if(identity==null)return;
         if(selectedMediaItem!=null) {
+            rememberA1513StatusReadIdentity(CURRENT_CUSTOMER_SONG.state(),
+                period,source,identity,selectedMediaItem,idbResolution);
             Object[] proofOwner=
                 NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
             A1512IdBJoin proofReadJoin=findA1562SignedReadJoin(

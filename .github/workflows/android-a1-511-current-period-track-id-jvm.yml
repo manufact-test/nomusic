@@ -31,6 +31,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentity.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBSubmissionWait.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackContributionPresence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBStatusReadLatch.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
@@ -41,6 +42,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBStatusReadLatchTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py'
       - 'docs/android/CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md'
       - 'docs/android/NEXT-CHAT.md'
@@ -52,6 +54,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentity.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBSubmissionWait.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackContributionPresence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBStatusReadLatch.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
@@ -59,6 +62,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBStatusReadLatchTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py'
       - 'docs/android/CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md'
       - 'docs/android/NEXT-CHAT.md'
@@ -267,6 +271,7 @@ jobs:
             "$test_src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeIdBStatusReadLatchTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeSuggestionReceiptScopeTest.java"
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
@@ -278,6 +283,7 @@ jobs:
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBCurrentSongIdentityTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBSubmissionWaitTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeTrackContributionPresenceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBStatusReadLatchTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSuggestionReceiptScopeTest
 
       - name: Remove ephemeral private target source files

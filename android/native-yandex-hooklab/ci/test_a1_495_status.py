@@ -23,6 +23,14 @@ def without_a1_571_submission_proof_latch(text):
     if text.count(cache) != 1:
         raise AssertionError("A1-571 ID-B proof cache block changed unexpectedly")
     text = text.replace(cache, "", 1)
+    # A1-582 status-only proof is additive and cannot touch audio or POST.
+    status_cache = (
+        "    private static final NativeIdBStatusReadLatch CURRENT_IDB_STATUS_READ =\n"
+        "        new NativeIdBStatusReadLatch();\n"
+    )
+    if text.count(status_cache) != 1:
+        raise AssertionError("A1-582 status-only latch missing or modified")
+    text = text.replace(status_cache, "", 1)
 
     start = text.index(
         "    static NativeIdBCurrentSongIdentity.Proof captureCurrentIdBContributionProof("
@@ -485,12 +493,12 @@ class A1495(unittest.TestCase):
             "A1530IdBSessionAudit","NativeCelikomBackgroundPresence",
             "NativeIdBCurrentSongIdentity","NativeIdBSubmissionWait",
             "NativeTrackContributionPresence","NativeOwnerSession",
-            "NativeSuggestionReceiptScope")}
+            "NativeSuggestionReceiptScope","NativeIdBStatusReadLatch")}
         self.assertEqual(java,expected)
         # A1-571 approves the exact account-scoped transient-proof submission integration.
         # The contribution store and bounded wait remain pinned to their prior approved sources.
         self.assertEqual(git("rev-parse","HEAD:"+J+"NativeCelikomBackgroundPresence.java"),
-                         "7a01d217f719cc818721fe0ee6dc2b1e27c198bf")
+                         "ec0e68414b71a39859d727468f8f75287dcf3437")
         self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
                          old(J+"NativeIdBCurrentSongIdentity.java",
                              "cc13cd0c11faef85feb043f03eacc9f226fda477"))
