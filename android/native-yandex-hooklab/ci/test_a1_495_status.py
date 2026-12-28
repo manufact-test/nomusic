@@ -516,8 +516,11 @@ class A1495(unittest.TestCase):
         self.assertEqual(java,expected)
         # A1-571 approves the exact account-scoped transient-proof submission integration.
         # The contribution store and bounded wait remain pinned to their prior approved sources.
-        self.assertEqual(git("rev-parse","HEAD:"+J+"NativeCelikomBackgroundPresence.java"),
+        self.assertEqual(git("rev-parse","c801434390f22ffb376da7a36671d6557e4c1060:"+J+"NativeCelikomBackgroundPresence.java"),
                          "bec5463f67627d6571bc234eb745d25abf85bc8a")
+        # A1-588 reviewed exact event-replay blob: never waive Golden pin.
+        self.assertEqual(git("rev-parse","HEAD:"+J+"NativeCelikomBackgroundPresence.java"),
+                         "22f1719d1a064d28eea70507ffcee65cbf903194")
         self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
                          old(J+"NativeIdBCurrentSongIdentity.java",
                              "cc13cd0c11faef85feb043f03eacc9f226fda477"))

@@ -205,10 +205,13 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertNotIn("uploadButton.hidden=!canUpload", render)
         # A1-587 preserves one fixed Suggest submit slot; only fresh server proof
         # unlocks it. The two main CTAs remain visibility-stable as before.
-        self.assertIn("submit.hidden=duplicate||suggestionSubmitted", render)
-        self.assertIn('submit.style.visibility=canSuggest?',render)
+        self.assertIn("submit.hidden=!showSubmitSlot", render)
+        self.assertIn('submit.style.visibility=""',render)
+        self.assertIn("const verifiedNoneVisible=contributionCurrent",render)
+        self.assertIn("if(suggestionSubmitting||showSubmitSlot||duplicate||suggestionSubmitted)",render)
         self.assertIn("submit.disabled=!canSuggest||!freshSuggestAllowed",render)
         self.assertNotIn("submit.hidden=!canSuggest",render)
+        self.assertNotIn('submit.style.visibility=canSuggest?',render)
         self.assertIn("submit.hidden=!canUpload&&!uploading", render)
 
     def test_first_frame_hydration_uses_one_auth_request_and_stable_reserved_slots(self):

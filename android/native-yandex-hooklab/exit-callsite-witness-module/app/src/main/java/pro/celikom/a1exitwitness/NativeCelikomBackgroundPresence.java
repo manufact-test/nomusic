@@ -32,6 +32,9 @@ final class NativeCelikomBackgroundPresence {
     private final Handler main=new Handler(Looper.getMainLooper());
     private final AtomicBoolean updateQueued=new AtomicBoolean();
     private final AtomicBoolean identityWorkQueued=new AtomicBoolean();
+    // A1-588: a proof/song event must not disappear behind an in-flight
+    // identity read. Coalesce to one main-thread recheck, no timers or ID fallback.
+    private final AtomicBoolean identityWakePending=new AtomicBoolean();
     private final HandlerThread identityThread;
     private final Handler identityHandler;
     private final NativeIdBCurrentSongIdentity idbIdentity=
@@ -340,8 +343,9 @@ final class NativeCelikomBackgroundPresence {
         }
 
         if(!identityWorkQueued.compareAndSet(false,true)) {
+            identityWakePending.set(true);
             traceContributionStatus(trace,"IDB_PRESENCE_ID_RESOLVE",
-                "DEFERRED","IDENTITY_WORK_ALREADY_QUEUED");
+                "DEFERRED","IDENTITY_EVENT_REPLAY_QUEUED");
             return;
         }
         identityHandler.post(()->{
@@ -356,6 +360,8 @@ final class NativeCelikomBackgroundPresence {
                     :strictIdb==null?"A1513_STATUS_ONLY_IDB":"EXACT_IDB_PROOF");
             main.post(()->{
                 identityWorkQueued.set(false);
+                final boolean replayWake=identityWakePending.getAndSet(false);
+                try {
                 if(closed)return;
                 NativeCurrentSong.State latest=songState.state();
                 String latestScope=sessionScope(appContext,control);
@@ -421,6 +427,13 @@ final class NativeCelikomBackgroundPresence {
                 traceContributionStatus(trace,"IDB_PRESENCE_GET",
                     requested?"STARTED":"SKIPPED",
                     requested?"EXACT_IDB_PROOF":"STATUS_FRESH_OR_IN_FLIGHT");
+                } finally {
+                    if(replayWake&&!closed) {
+                        traceContributionStatus(trace,"IDB_PRESENCE_ID_RESOLVE",
+                            "REPLAYED","COALESCED_CURRENT_SONG_EVENT");
+                        scheduleContributionWarm(songState.state());
+                    }
+                }
             });
         });
     }

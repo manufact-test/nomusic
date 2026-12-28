@@ -135,8 +135,11 @@ def main():
     assert "serverRequestPending" in render
     assert "contribution.refreshing" in render
     assert "suggestionServerStateAllowsSubmit(currentSongState)" in render
-    assert "submit.hidden=duplicate||suggestionSubmitted;" in render
-    assert 'submit.style.visibility=canSuggest?"visible":"hidden";' in render
+    assert "submit.hidden=!showSubmitSlot;" in render
+    assert 'submit.style.visibility="";' in render
+    assert 'const verifiedNoneVisible=contributionCurrent' in render
+    assert 'const showSubmitSlot=canSuggest&&verifiedNoneVisible' in render
+    assert 'if(suggestionSubmitting||showSubmitSlot||duplicate||suggestionSubmitted)' in render
     assert "submit.hidden=!canSuggest" not in render
     assert "contribution.canSuggest" not in render
     assert "contribution.canUpload" not in render
@@ -151,6 +154,10 @@ def main():
         assert marker in html, f"missing WebPanel badge slot: {marker}"
 
     assert "data-contribution-suggest-button" not in html
+    assert 'data-suggest-action-slot' in html
+    css = embedded_java_string(current_web, "MOBILE_CSS")
+    assert '[data-suggest-action-slot] [hidden]{display:none!important}' in css
+    assert '[data-suggest-panel] [data-suggest-note][hidden]{display:block!important' not in css
     assert 'suggestionReceiptStatusFor(\n            publisherTrackId,song,exactPublisherTrackId!=null)' in current_web
     assert "rememberSuggestionReceipt(suggested,suggestionPublisherId,status)" in current_web
     receipt_scope = read(RECEIPT_SCOPE)
@@ -385,7 +392,7 @@ def main():
     assert '"stage","idb_wait"' in current_web
 
     # Release guard stays strict for the approved product sources and
-    # only permits the unique private 100.53 UPDATE_EXISTING package over 100.52 without modifying audio.
+    # only permits the unique private 100.54 UPDATE_EXISTING package over 100.53 without modifying audio.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -393,17 +400,26 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025681"' in prebuild
+    assert '!="24025682"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025681'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025682'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
     assert "A1-584 private 100.50" in owner_workflow
     assert "A1-585 100.51" in owner_workflow  # previous candidate history
-    assert "A1-587 100.53" in owner_workflow
+    assert "A1-588 100.54" in owner_workflow
     # A1-587: only an accepted A1-562 signed first Source can trigger the
     # already strict selected original A1-513 proof on later real events.
+    # A1-588: a proof-capture event while another lookup is running is
+    # coalesced, not lost; it never creates an ID and never mutates audio.
+    background = read(BACKGROUND)
+    assert 'identityWakePending.set(true);' in background
+    assert 'final boolean replayWake=identityWakePending.getAndSet(false);' in background
+    assert 'if(replayWake&&!closed)' in background
+    assert 'scheduleContributionWarm(songState.state());' in background
+    assert '"COALESCED_CURRENT_SONG_EVENT"' in background
+    assert '"IDENTITY_WORK_ALREADY_QUEUED"' not in background
     assert "A1587_FIRST_POSITIVE_READ" in exit_source
     assert "A1587_FIRST_PENDING_READ" in exit_source
     first_late = between(exit_source,

@@ -367,7 +367,8 @@ audioPendingUi.setSuggestionSubmitting(true);
 audioPendingUi.applySuggestionResult("track_audio_pending",
   audioPendingUi.suggestionRequestToken,audioPendingUi.suggestionRequestIdentity);
 assert.equal(audioPendingUi.q("[data-suggest-result]").hidden,true);
-assert.equal(audioPendingUi.q("[data-suggest-submit]").hidden,false);
+assert.equal(audioPendingUi.q("[data-suggest-submit]").hidden,true,
+  "audio-pending failure is the only content in the shared action slot");
 assert.equal(audioPendingUi.q("[data-suggest-note]").textContent,
   "Версия этой песни уже находится на проверке. Предложение не отправлено.");
 
@@ -460,9 +461,10 @@ failedPresenceUi.renderCurrentSong(payload({contribution:{
   available:false,refreshing:false,requestStatus:"unknown",audioStatus:"unknown",
   revision:1,ownerEpoch:5
 }}));
-assert.equal(failedPresenceUi.q("[data-suggest-submit]").hidden,false,
-  "unknown keeps the reserved submit geometry");
+assert.equal(failedPresenceUi.q("[data-suggest-submit]").hidden,true,
+  "unknown shows a meaningful note INSTEAD of a disabled button");
 assert.equal(failedPresenceUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(failedPresenceUi.q("[data-suggest-note]").hidden,false);
 assert.equal(failedPresenceUi.q("[data-suggest-note]").textContent,
   "Статус заявки сейчас недоступен. Переключите трек и попробуйте снова.",
   "missing proof must never show an endless checking message");
@@ -482,7 +484,8 @@ failedAfterFormOpen.renderCurrentSong(payload({contribution:{
 assert.equal(failedAfterFormOpen.q("[data-suggest-note]").textContent,
   "Статус заявки сейчас недоступен. Переключите трек и попробуйте снова.",
   "A1-584 completed no-proof read must clear locally optimistic checking");
-assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").hidden,false);
+assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").hidden,true);
+assert.equal(failedAfterFormOpen.q("[data-suggest-note]").hidden,false);
 assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").disabled,true);
 assert.deepEqual(failedAfterFormOpen.sent.map(x=>x.name),["suggest-presence"],
   "no-proof read does not generate Suggest POST");
@@ -498,15 +501,27 @@ assert.equal(knownNoneUi.q("[data-suggest-submit]").hidden,false,
   "only a confirmed NONE/NONE server response restores normal submission");
 assert.equal(knownNoneUi.q("[data-suggest-submit]").disabled,true,
   "cached NONE alone must never permit a new POST");
+assert.equal(knownNoneUi.q("[data-suggest-note]").hidden,true);
+assert.match(originalHtml,/data-suggest-action-slot[\s\S]*data-suggest-submit[\s\S]*data-suggest-note/,
+  "submit and status note live in one action area");
+const actionCss=JSON.parse(javaSource.match(/private static final String MOBILE_CSS = ("(?:\\.|[^"\\])*");/s)[1]);
+assert.match(actionCss,/\[data-suggest-action-slot\] \[hidden\]\{display:none!important\}/);
+assert.doesNotMatch(actionCss,/\[data-suggest-panel\] \[data-suggest-note\]\[hidden\]\{display:block!important/,
+  "a hidden message must never reserve a fake blank spacer");
 knownNoneUi.checkSuggestionRequest();
 const noneBefore=knownNoneUi.q("[data-suggest-submit]");
 assert.equal(noneBefore.hidden,false);
-assert.equal(noneBefore.style.visibility,"visible");
+assert.equal(noneBefore.style.visibility,"",
+  "the confirmed NONE button does not depend on CSS visibility trickery");
+assert.equal(knownNoneUi.q("[data-suggest-note]").hidden,true,
+  "the confirmed button cannot coexist with an extra status caption");
 knownNoneUi.renderCurrentSong(payload({stateSequence:2,contribution:{
   available:true,refreshing:true,requestStatus:"none",audioStatus:"none",
   revision:1,ownerEpoch:5,verifiedSerial:1,accountKey:"account-A"
 }}));
 assert.equal(noneBefore.hidden,false,"GET start cannot move the button");
+assert.equal(knownNoneUi.q("[data-suggest-note]").hidden,true,
+  "successful cached NONE never flashes extra text during a background GET");
 assert.equal(noneBefore.disabled,true,"in-flight GET does not authorize POST");
 knownNoneUi.renderCurrentSong(payload({stateSequence:3,contribution:{
   available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
@@ -514,6 +529,8 @@ knownNoneUi.renderCurrentSong(payload({stateSequence:3,contribution:{
 }}));
 assert.equal(noneBefore.hidden,false,"fresh successful GET keeps button geometry");
 assert.equal(noneBefore.disabled,false,"only fresh NONE/NONE authorizes POST");
+assert.equal(knownNoneUi.q("[data-suggest-note]").hidden,true,
+  "fresh GET cannot produce a second layer under the button");
 knownNoneUi.checkSuggestionRequest();
 knownNoneUi.checkSuggestionRequest();
 assert.equal(noneBefore.disabled,true,
@@ -558,7 +575,8 @@ switchedPresenceUi.renderCurrentSong(payload({
 assert.equal(switchedPresenceUi.state.id,"media-session-B");
 assert.equal(switchedPresenceUi.q("[data-suggest-result]").hidden,true,
   "late song A status cannot mark song B");
-assert.equal(switchedPresenceUi.q("[data-suggest-submit]").hidden,false);
+assert.equal(switchedPresenceUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(switchedPresenceUi.q("[data-suggest-note]").hidden,false);
 assert.equal(switchedPresenceUi.q("[data-suggest-submit]").disabled,true);
 switchedPresenceUi.renderCurrentSong(payload({
   id:"media-session-B",title:"Песня B",artist:"Артист B",trackId:"222222222",
@@ -600,7 +618,7 @@ failedSuggestionUi.setSuggestionSubmitting(true);
 failedSuggestionUi.applySuggestionResult("track_changed",failedSuggestionUi.suggestionRequestToken,failedSuggestionUi.suggestionRequestIdentity);
 assert.equal(failedSuggestionUi.q("[data-suggest-result]").hidden,true,
   "TRACK_CHANGED must never render as a successful submission");
-assert.equal(failedSuggestionUi.q("[data-suggest-submit]").hidden,false,
+assert.equal(failedSuggestionUi.q("[data-suggest-submit]").hidden,true,
   "a rejected stale request must leave the current song eligible for a new attempt");
 assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
   "Текущая песня изменилась. Откройте форму заново.");
