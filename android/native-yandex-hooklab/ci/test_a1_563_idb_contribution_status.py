@@ -438,6 +438,24 @@ def main():
     assert "stageA1587FirstLateStatus(source,holder,dataSource,setterEpoch," in exit_source
     assert "if(accepted&&((Long)epoch).longValue()==1L)" in exit_source
 
+    # A1-589: status replay is still bound to the REAL signed positive
+    # read and the exact still-current renderer-selected A1-513 graph.
+    replay = between(exit_source,
+        "    private static String attemptA1589CurrentExactStatusRead(",
+        "    /**\n     * Previously resolved live source")
+    for required in ("currentExactSourceMediaItemWitness()",
+                     "selectedA1586OriginalStatusCandidate(",
+                     "exactCurrentOriginalMediaItemForPeriod(",
+                     "findA1562SignedReadJoin(",
+                     "classifyA1513IdBCurrentPeriodItem(",
+                     "rememberA1513StatusReadIdentity("):
+        assert required in replay, f"A1-589 missing exact proof gate: {required}"
+    for forbidden in ("recordA1562SignedReadJoin(",
+                      "recordA1562PendingSignedReadJoin(",
+                      "requestTrack(", "customerUpload(", "startPlayback("):
+        assert forbidden not in replay, f"A1-589 changed read-only replay: {forbidden}"
+    assert 'wakeA1587FirstLateStatus("STATUS_IDENTITY_READ")' in exit_source
+
     changed = subprocess.check_output(
         ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True
     ).splitlines()

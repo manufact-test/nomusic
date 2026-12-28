@@ -838,15 +838,37 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||control.ownerEpoch()!=state.ownerEpoch
                 ||live==null||!live.signedIn||live.song!=state.song
                 ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return null;
-        // Exact selected MediaItem was pinned at the renderer callback.
-        // Never re-capture it later: this source-first read path independently
-        // validates the still selected original Source/owner/setter tuple
-        // and the publisher ID bound to this MediaSession revision.
+        // The recorded exact selected MediaItem is the primary proof.
+        // A1-589 may only revalidate a live original Timeline graph against
+        // the independently signed positive Source read. Never use session
+        // display metadata as a substitute for that selected graph.
         Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
         String boundPublisher=state.publisherTrackIdOwnerEpoch==state.ownerEpoch
             ?state.publisherTrackId:null;
         String id=CURRENT_IDB_STATUS_READ.resolveCurrentStatusId(
             state.song,state.revision,state.ownerEpoch,owner,boundPublisher);
+        if(id==null) {
+            // A1-589: revalidate only an already signed, actually-read exact
+            // original Source on this EXISTING status wake. No guessed ID,
+            // added timer, audio route or administrative POST side effect.
+            String replay=attemptA1589CurrentExactStatusRead(state,owner);
+            recordA1585Status("A1589_STATUS_READ_REPLAY",
+                "EXACT_PROOF_CAPTURED".equals(replay)?"ACCEPTED":"REJECTED",
+                replay,state.ownerEpoch,
+                owner!=null&&owner.length>5&&owner[5] instanceof Long
+                    ?((Long)owner[5]).longValue():-1L,
+                state.revision,owner==null||owner.length<2?null:owner[1],true);
+            if("EXACT_PROOF_CAPTURED".equals(replay))
+                id=CURRENT_IDB_STATUS_READ.resolveCurrentStatusId(
+                    state.song,state.revision,state.ownerEpoch,owner,boundPublisher);
+            // The first Source's previously confirmed positive read can
+            // independently finish after the selected child becomes ready.
+            // Never expire its pending proof on a transient null owner.
+            if(id==null&&owner!=null&&owner.length>5
+                    &&"MATCH".equals(owner[0])&&owner[5] instanceof Long
+                    &&((Long)owner[5]).longValue()==1L)
+                wakeA1587FirstLateStatus("STATUS_IDENTITY_READ");
+        }
         emitA1583CompactStatusIdentitySummary();
         if(id==null)return null;
         Object source=owner[1];
@@ -860,6 +882,73 @@ public final class ExitCallsiteWitness extends XposedModule {
                 &&(identity.candidateId==null||id.equals(identity.candidateId))
                 &&(identity.setterId==null||id.equals(identity.setterId))
                 ?id:null;
+    }
+
+    /**
+     * A1-589 status-only completion from independent, already established
+     * evidence. Unlike a read-data-source lookup, an A1-562 signed same-read
+     * join proves that this exact Source and DataSource ACTUALLY returned
+     * positive bytes. A1-513 still independently proves the exact current
+     * Timeline MediaItem, child, prepared period and issuer. Fail closed if
+     * either side is absent. Never grant submission rights here.
+     */
+    private static String attemptA1589CurrentExactStatusRead(
+            NativeCurrentSong.State pinned,Object[] initialOwner) {
+        if(pinned==null||pinned.song==null||initialOwner==null
+                ||initialOwner.length<8||!"MATCH".equals(initialOwner[0])
+                ||!(initialOwner[5] instanceof Long))
+            return "NO_EXACT_CURRENT_OWNER";
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+        if(control==null||!control.hasSession()
+                ||control.ownerEpoch()!=pinned.ownerEpoch||live==null
+                ||!live.signedIn||live.song!=pinned.song
+                ||live.revision!=pinned.revision||live.ownerEpoch!=pinned.ownerEpoch)
+            return "STATUS_SESSION_CHANGED";
+        long epoch=((Long)initialOwner[5]).longValue();
+        Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
+                ||owner[7]!=initialOwner[7]||owner[1]!=initialOwner[1]
+                ||owner[2]!=initialOwner[2]||owner[3]!=initialOwner[3]
+                ||owner[4]!=initialOwner[4]||!(owner[5] instanceof Long)
+                ||((Long)owner[5]).longValue()!=epoch)
+            return "CURRENT_ORIGINAL_OWNER_CHANGED";
+        Object[] selected=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
+        if(selected==null||selected.length<3
+                ||selected[0]==null||selected[1]!=owner[1]||selected[2]==null)
+            selected=selectedA1586OriginalStatusCandidate(owner[1],epoch);
+        if(selected==null||selected.length<3||selected[0]==null
+                ||selected[1]!=owner[1]||selected[2]==null
+                ||!NATIVE_RENDERER_EVIDENCE.exactCurrentOriginalMediaItemForPeriod(
+                    selected[0],owner[1],selected[2]))
+            return "CURRENT_SELECTED_MEDIAITEM_NOT_PROVEN";
+        Object period=selected[0],source=selected[1],item=selected[2];
+        StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+            STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+        if(identity==null||identity.source!=source
+                ||identity.wrapper!=owner[2]||identity.track!=owner[3]
+                ||identity.album!=owner[4]||identity.setterEpoch!=epoch
+                ||!NativeYandexTrackLink.isPublicTrackId(identity.creatorKey))
+            return "EXACT_SOURCE_IDENTITY_NOT_PROVEN";
+        Object dataSource=STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(
+            identity.wrapper,source);
+        // Actual recorded positive DataSource.read. No fabricated read proof.
+        A1512IdBJoin readJoin=findA1562SignedReadJoin(owner,identity,dataSource);
+        if(readJoin==null||!identity.creatorKey.equals(readJoin.idbId))
+            return "NO_CURRENT_ACCEPTED_SIGNED_READ_JOIN";
+        StageBAudioEvidence.A1513IdBMediaItemIdentity resolution=
+            STAGE_B_AUDIO.classifyA1513IdBCurrentPeriodItem(
+                period,source,item,identity);
+        if(resolution!=null&&"NO_EXACT_ISSUER_EVIDENCE".equals(resolution.status))
+            recordA1585Status("A1589_ISSUER_GATE","REJECTED",
+                safeDiagnosticToken(resolution.issuerStatus),
+                pinned.ownerEpoch,epoch,pinned.revision,source,true);
+        live=CURRENT_CUSTOMER_SONG.state();
+        if(live==null||!live.signedIn||live.song!=pinned.song
+                ||live.revision!=pinned.revision||live.ownerEpoch!=pinned.ownerEpoch)
+            return "STATUS_SESSION_CHANGED_DURING_REPLAY";
+        return rememberA1513StatusReadIdentity(
+            pinned,period,source,identity,item,resolution);
     }
 
     /**

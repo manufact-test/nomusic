@@ -48,6 +48,7 @@ public final class NativeIdBStatusReadLatchTest {
         fastThreeSourceTransitionsNeverCrossJoin();
         unprovedFirstSourceCannotBindNextExactSourceToOldSession();
         lateFirstSourceCannotCaptureAfterOwnerChanged();
+        lateSelectedSourceAndAlbumIssuerCannotBorrowSession();
         System.out.println("A1_582_STATUS_READ_LATCH_PASS");
     }
     /**
@@ -371,5 +372,52 @@ public final class NativeIdBStatusReadLatchTest {
             "B first GET allowed only after its own revision advances");
         check(latch.resolveCurrentStatusId(sessionB,2L,2L,b,null)==null,
             "switching account epoch invalidates even verified status");
+    }
+    /**
+     * A1-589: an initially unproved selected child is not a blank permission
+     * to bind some other Source. Album issuer absence is likewise no capture.
+     * Only the eventual independent exact proof creates a status identity.
+     */
+    private static void lateSelectedSourceAndAlbumIssuerCannotBorrowSession() {
+        NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
+        Object songA=new Object(),songB=new Object(),songAlbum=new Object();
+        Object[] sourceA=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),1L);
+        Object[] sourceB=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),2L);
+        Object[] album=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),17L);
+        check(latch.observeSourceGeneration(5L,1L,sourceA,songA,31L),
+            "first positive source observed before selected child");
+        check(latch.resolveCurrentStatusId(songA,31L,5L,sourceA,null)==null,
+            "positive audio alone cannot create ID-B status");
+        check(latch.captureForStatus("1944608",5L,1L,sourceA,
+            new Object(),songA,31L),"late exact A1-513 selected proof captured");
+        check("1944608".equals(latch.resolveCurrentStatusId(
+            songA,31L,5L,sourceA,null)),"same live first source recovers");
+        check(latch.observeSourceGeneration(5L,2L,sourceB,songA,31L),
+            "new original source before MediaSession leaves first");
+        check(latch.resolveCurrentStatusId(songA,31L,5L,sourceB,null)==null,
+            "B may not consume A status");
+        check(latch.captureForStatus("54161223",5L,2L,sourceB,
+            new Object(),songA,31L),"B has its own selected proof");
+        check(latch.resolveCurrentStatusId(songA,31L,5L,sourceB,null)==null,
+            "old A MediaSession remains fenced");
+        check("54161223".equals(latch.resolveCurrentStatusId(
+            songB,32L,5L,sourceB,null)),"B joins only when its session advances");
+        check(latch.observeSourceGeneration(5L,17L,album,songB,32L),
+            "album original Source observed with no exact issuer/selected proof");
+        check(latch.resolveCurrentStatusId(songB,32L,5L,album,null)==null,
+            "unscoped issuer or a missing selected proof never authorizes GET");
+        check(latch.captureForStatus("6738271",5L,17L,album,
+            new Object(),songB,32L),"album later exact proof captured");
+        check(latch.resolveCurrentStatusId(songB,32L,5L,album,null)==null,
+            "album cannot inherit wave session");
+        check("6738271".equals(latch.resolveCurrentStatusId(
+            songAlbum,33L,5L,album,null)),"album status waits for its own revision");
+        check(latch.resolveCurrentStatusId(songAlbum,33L,5L,sourceB,null)==null,
+            "old wave Source does not receive album proof");
+        check(latch.resolveCurrentStatusId(songAlbum,33L,6L,album,null)==null,
+            "owner epoch still invalidates recovered status");
     }
 }
