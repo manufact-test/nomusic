@@ -548,8 +548,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                 "id_hash="+Integer.toHexString(resolution.setterId.hashCode())
                 +";setter_epoch="+identity.setterEpoch
                 +";owner_epoch="+state.ownerEpoch);
+            emitA1583CompactStatusIdentitySummary();
             NativeCelikomBackgroundPresence.notifyExactStatusSourceCaptured();
         }
+    }
+
+    private static void emitA1583CompactStatusIdentitySummary() {
+        String compact=CURRENT_IDB_STATUS_READ.consumeCompactTransitionSummary();
+        if(compact!=null)
+            emitA1513IdBDiagnostic("A1_583_IDB_SOURCE_TRANSITIONS",compact);
     }
 
     /**
@@ -576,6 +583,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
         String id=CURRENT_IDB_STATUS_READ.resolve(
             state.publisherTrackId,state.ownerEpoch,owner,null);
+        emitA1583CompactStatusIdentitySummary();
         if(id==null)return null;
         Object source=owner[1];
         StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
@@ -606,6 +614,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
         String id=CURRENT_IDB_STATUS_READ.continuousVerifiedSourceId(
             state.ownerEpoch,owner);
+        emitA1583CompactStatusIdentitySummary();
         if(id==null)return null;
         Object source=owner[1];
         StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
