@@ -793,6 +793,43 @@ class A1495(unittest.TestCase):
         self.assertIn('PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD',actual)
         self.assertIn('event=A1_PUBLIC_TRACK_ID_CANDIDATE',actual)
         self.assertEqual(without_a1_509_and_a1_511_diagnostic_additions(actual),expected)
+    def test_a1_598_fileinfo_raw_response_dedup_reopens_only_after_revoke(self):
+        """Compile the actual small Java identity ledger methods and exercise their replay semantics."""
+        import tempfile
+        body=source(J+"ExitCallsiteWitness.java")
+        start=body.index("    /** Re-enable only an original response whose CELIKOM patch failed or was undone. */")
+        end=body.index("    private static String fckRawResponseUrlText(",start)
+        methods=body[start:end]
+        fixture=(
+            "import java.util.*;\n"
+            "public final class FileInfoReplay {\n"
+            "  private final IdentityHashMap<Object,Boolean> fckProcessedRawResponses=new IdentityHashMap<>();\n"
+            "  private final ArrayDeque<Object> fckProcessedRawResponseOrder=new ArrayDeque<>();\n"
+            +methods
+            +"  public static void main(String[] args) {\n"
+            +"    FileInfoReplay r=new FileInfoReplay();\n"
+            +"    Object a=new Object(), b=new Object();\n"
+            +"    if(!r.markFckRawResponseProcessed(a))throw new AssertionError(\"FIRST_MARK\");\n"
+            +"    if(r.markFckRawResponseProcessed(a))throw new AssertionError(\"DUPLICATE\");\n"
+            +"    if(!r.markFckRawResponseProcessed(b))throw new AssertionError(\"OTHER_INSTANCE\");\n"
+            +"    r.unmarkFckRawResponseProcessed(a);\n"
+            +"    if(!r.markFckRawResponseProcessed(a))throw new AssertionError(\"REPLAY_AFTER_REVOKE\");\n"
+            +"    if(r.markFckRawResponseProcessed(a))throw new AssertionError(\"REPLAY_STILL_ONCE\");\n"
+            +"    if(r.markFckRawResponseProcessed(b))throw new AssertionError(\"OTHER_STILL_BLOCKED\");\n"
+            +"    r.unmarkFckRawResponseProcessed(null);\n"
+            +"    r.unmarkFckRawResponseProcessed(new Object());\n"
+            +"    for(int i=0;i<70;i++)if(!r.markFckRawResponseProcessed(new Object()))throw new AssertionError(\"FRESH\");\n"
+            +"    if(!r.markFckRawResponseProcessed(a))throw new AssertionError(\"BOUNDED_EVICTION\");\n"
+            +"    System.out.println(\"A1_598_FILEINFO_REPLAY_IDENTITY_JAVA_PASS\");\n"
+            +"  }\n}\n"
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            test=Path(temp)/"FileInfoReplay.java"
+            test.write_text(fixture,encoding="utf-8")
+            subprocess.run(["javac","--release","17",str(test)],check=True,capture_output=True,text=True)
+            completed=subprocess.run(["java","-cp",temp,"FileInfoReplay"],check=True,capture_output=True,text=True)
+            self.assertIn("A1_598_FILEINFO_REPLAY_IDENTITY_JAVA_PASS",completed.stdout)
+
     def test_a1_513_idb_witness_is_wired_to_existing_read_only_callbacks(self):
         exit_source=source(J+"ExitCallsiteWitness.java")
         stage=source(J+"StageBAudioEvidence.java")
