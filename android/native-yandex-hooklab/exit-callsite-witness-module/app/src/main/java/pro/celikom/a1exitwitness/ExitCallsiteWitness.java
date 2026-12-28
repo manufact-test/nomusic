@@ -12656,17 +12656,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // Status-only read via the original live Timeline/Period gate.
                 // No busy loop and never blocks the positive audio read.
                 A1562_PENDING_READ_HANDLER.post(()->{
-                    Object[] selected=selectedA1586OriginalStatusCandidate(
+                    Object[] selectedCandidate=selectedA1586OriginalStatusCandidate(
                         selectedSource,observedEpoch);
                     Object[] live=NATIVE_RENDERER_EVIDENCE
                         .inspectA1561OwnerCurrentSourceAtRead();
                     if(live==null||live.length<8
                             ||!"MATCH".equals(live[0])
                             ||live[1]!=selectedSource||live[7]!=selectedHolder)
-                        selected=null;
+                        selectedCandidate=null;
                     recordA1585Status("A1586_EARLY_SELECTED_WITNESS",
-                        selected!=null?"EXACT":"UNAVAILABLE",
-                        selected!=null?"ORIGINAL_TIMELINE_SOURCE_MATCH":
+                        selectedCandidate!=null?"EXACT":"UNAVAILABLE",
+                        selectedCandidate!=null?"ORIGINAL_TIMELINE_SOURCE_MATCH":
                             "NO_EXACT_SELECTED_ITEM_YET",
                         observedOwnerEpoch,observedEpoch,
                         observed.revision,selectedSource,true);
