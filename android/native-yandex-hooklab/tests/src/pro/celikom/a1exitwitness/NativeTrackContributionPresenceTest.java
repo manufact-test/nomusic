@@ -43,6 +43,7 @@ public final class NativeTrackContributionPresenceTest {
         verifiedSameSourceSurvivesTemporaryProofGap();
         verifiedStatusSurvivesNetworkErrorButNotSwitch();
         sourceVerifiedRevisionBumpReassociatesWithoutOldGet();
+        missingHttpCallbackTimesOutFailClosed();
     }
 
     private static void apiNoneAndAllIndependentStates() {
@@ -362,6 +363,28 @@ public final class NativeTrackContributionPresenceTest {
         h.requests.get(2).reply.done(state("none","reviewed","reviewed",false,false),null);
         equal("reviewed",h.presence.viewFor(9L,3L,"account-A").requestStatus,
             "fresh same-source GET eventually updates view");
+    }
+
+
+    private static void missingHttpCallbackTimesOutFailClosed() {
+        Harness h=new Harness();
+        h.presence.observe("1944608",8L,3L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        equal(true,h.presence.viewFor(8L,3L,"account-A").refreshing,
+            "initial ID-B status query in flight");
+        equal(false,h.presence.refreshIfStale(h.now.addAndGet(21_000L)),
+            "stuck GET times out without immediate retry storm");
+        NativeTrackContributionPresence.View v=h.presence.viewFor(8L,3L,"account-A");
+        equal(false,v.refreshing,"no infinite checking after callback loss");
+        equal(false,v.available,"no verified data must remain unavailable");
+        h.requests.get(0).reply.done(state("none","pending","requested",false,false),null);
+        equal(false,h.presence.viewFor(8L,3L,"account-A").available,
+            "late timed-out GET must be discarded");
+        equal(true,h.presence.refreshIfStale(h.now.addAndGet(16_000L)),
+            "bounded retry resumes after backoff");
+        h.requests.get(1).reply.done(state("none","reviewed","reviewed",false,false),null);
+        equal("reviewed",h.presence.viewFor(8L,3L,"account-A").requestStatus,
+            "valid retry response restores verified state");
     }
 
     private static Map<String,Object> state(

@@ -82,6 +82,7 @@ final class NativeTrackContributionPresence {
     }
 
     private static final long FRESH_MS = 15_000L;
+    private static final long REQUEST_TIMEOUT_MS = 20_000L;
 
     private static final class Parsed {
         final String requestStatus;
@@ -206,7 +207,26 @@ final class NativeTrackContributionPresence {
         return true;
     }
 
+    /**
+     * A lost HTTP callback must not leave the UI in an eternal "checking"
+     * state. Fence any late response without treating timeout as server NONE.
+     * The next automatic retry stays behind the normal backoff.
+     */
+    private boolean expireTimedOutRequest(long nowElapsedMs) {
+        synchronized(this) {
+            if(!refreshing || nowElapsedMs-lastAttemptAt<REQUEST_TIMEOUT_MS)
+                return false;
+            requestSequence++;
+            refreshing=false;
+            lastAttemptAt=nowElapsedMs;
+            view=view.withRefreshing(false);
+        }
+        notifyChanged();
+        return true;
+    }
+
     boolean refresh(long nowElapsedMs) {
+        expireTimedOutRequest(nowElapsedMs);
         final String id;
         final String scope;
         final long expectedRevision;
@@ -247,6 +267,7 @@ final class NativeTrackContributionPresence {
     }
 
     boolean refreshIfStale(long nowElapsedMs) {
+        if(expireTimedOutRequest(nowElapsedMs))return false;
         synchronized (this) {
             if (trackId == null || refreshing
                     || nowElapsedMs - lastAttemptAt < FRESH_MS) {
