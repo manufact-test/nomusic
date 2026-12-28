@@ -99,9 +99,12 @@ public final class NativeIdBStatusReadLatchTest {
             "next source cannot inherit VATA displayed publisher");
         check("148802604".equals(latch.resolve("148802604",7L,d,itemD)),
             "third source becomes queryable when joined");
-        latch.capture("1944608",7L,8L,a,itemA);
-        check("1944608".equals(latch.resolve("1944608",7L,a,itemA)),
-            "A-B-C-A replay may return to A, with a new exact source capture");
+        Object[] againA=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),8L);
+        Object againItemA=new Object();
+        latch.capture("1944608",7L,8L,againA,againItemA);
+        check("1944608".equals(latch.resolve("1944608",7L,againA,againItemA)),
+            "A-B-C-A replay may return to A with a new exact source capture");
     }
 
 }
