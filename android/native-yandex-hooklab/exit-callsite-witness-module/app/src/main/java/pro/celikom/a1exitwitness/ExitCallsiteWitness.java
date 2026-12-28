@@ -8850,6 +8850,14 @@ public final class ExitCallsiteWitness extends XposedModule {
             +state.ownerEpoch+"|"+exact;
         if(!approvedSourceRefreshGate.observe(identity,selected.previousSource,
                 selected.previousGeneration,status))return;
+        // A newer approved status can arrive after this same source has
+        // already opened CELIKOM bytes. Never restart correct audio.
+        if(MODE_TRANSITION_READ_WITNESS.hasSelectedCelikomPositiveRead(
+                selected.previousGeneration,state.ownerEpoch)) {
+            emitFileInfoCorrelation(exact,"A1_598_APPROVED_SOURCE_REFRESH",
+                "ALREADY_SELECTED_CELIKOM_BYTES_NO_ACTION");
+            return;
+        }
 
         android.media.session.MediaSession session=selectedPublisherMediaSession();
         if(session==null||!isApprovedSourceSessionPlaying(session,false))return;
