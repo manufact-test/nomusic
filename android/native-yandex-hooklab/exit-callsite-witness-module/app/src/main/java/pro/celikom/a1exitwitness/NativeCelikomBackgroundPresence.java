@@ -482,6 +482,70 @@ final class NativeCelikomBackgroundPresence {
     }
 
     /**
+     * A1-592 Suggest-only handoff: reuse a successful same-song/server NONE GET,
+     * not the stricter FileInfo/MediaItem issuer proof reserved for Upload.
+     */
+    void resolveVerifiedContributionForSuggest(NativeCurrentSong.Snapshot pinned,
+            long verifiedSerial,
+            java.util.function.BiConsumer<NativeTrackContributionPresence.VerifiedGet,String> reply) {
+        if(reply==null)return;
+        NativeCurrentSong.State before=songState.state();
+        String scope=sessionScope(appContext,control);
+        if(!isCurrentContributionSubmission(before,pinned,scope)) {
+            main.post(()->reply.accept(null,"TRACK_OR_ACCOUNT_CHANGED"));
+            return;
+        }
+        NativeTrackContributionPresence.VerifiedGet accepted=
+            contributionPresence.verifiedNoneForSubmit(
+                before.revision,before.ownerEpoch,scope,verifiedSerial,
+                SystemClock.elapsedRealtime());
+        if(accepted==null) {
+            NativeTrackContributionPresence.View v=
+                contributionPresence.viewFor(before.revision,before.ownerEpoch,scope);
+            String reason=v.available
+                &&(!"none".equals(v.requestStatus)||!"none".equals(v.audioStatus))
+                    ?"SERVER_NOT_NONE":"NO_CURRENT_VERIFIED_GET";
+            main.post(()->reply.accept(null,reason));
+            return;
+        }
+        boolean queued=identityHandler.post(()->{
+            // A single existing A1-591 live Source check, no extra GET/wait/issuer graph.
+            String active=ExitCallsiteWitness.currentA1513IdBForStatusRead(before);
+            main.post(()->{
+                NativeCurrentSong.State latest=songState.state();
+                if(!isCurrentContributionSubmission(before,pinned,scope)) {
+                    reply.accept(null,"TRACK_OR_ACCOUNT_CHANGED");
+                    return;
+                }
+                NativeTrackContributionPresence.VerifiedGet still=
+                    contributionPresence.verifiedNoneForSubmit(
+                        latest.revision,latest.ownerEpoch,scope,verifiedSerial,
+                        SystemClock.elapsedRealtime());
+                if(still==null||!accepted.trackIdB.equals(still.trackIdB)) {
+                    reply.accept(null,"NO_CURRENT_VERIFIED_GET");
+                    return;
+                }
+                if(!accepted.trackIdB.equals(active)) {
+                    reply.accept(null,"WRONG_IDB");
+                    return;
+                }
+                reply.accept(accepted,null);
+            });
+        });
+        if(!queued)main.post(()->reply.accept(null,"NO_CURRENT_VERIFIED_GET"));
+    }
+
+    /** Source/account fence directly before the existing authenticated HTTP POST. */
+    boolean currentSuggestSourceMatches(NativeCurrentSong.Snapshot pinned,
+            NativeTrackContributionPresence.VerifiedGet accepted) {
+        if(accepted==null)return false;
+        NativeCurrentSong.State current=songState.state();
+        return isCurrentContributionSubmission(current,pinned,accepted.accountScope)
+            &&accepted.trackIdB.equals(
+                ExitCallsiteWitness.currentA1513IdBForStatusRead(current));
+    }
+
+    /**
      * Resolve exact A1-512/A1-513 ID-B for a single administrative POST.
      * This never falls back to the existing ID-A action identifier.
      */
