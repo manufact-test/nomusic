@@ -1,3 +1,13 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-582: ПРИВАТНАЯ 100.48 / 24025676 СОБРАНА (HONOR 50 runtime PENDING)
+
+- **Source commit APK:** `821c6f82883c7c4dff181d235f7c4bdf2ef8c947`; [owner-only Actions 52247195456 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52247195456), оба job SUCCESS, artifact **18031271503**, приватный ZIP **52 762 866 байт**.
+- APK `CELIKOM-A1-497-24025676-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72 642 598 байт**, SHA-256 **`681b2dfe52d15362eb3803150c052192298d54318ca3c3d64a7ad101dbe8f839`**; package `pro.celikom.yandex.nativeclonelab`; signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` unchanged; строго **UPDATE_EXISTING поверх 100.47**, first_install_authorized=false, product_release=false, native_runtime_tested=false.
+- Исправлено разграничение ID-B: точный A1-513 selected MediaItem/issuer proof служит только статусному GET по той же песне, source, owner, setter; строгий A1-512/A1-513 остаётся обязательным для Suggest/Upload POST. Убрано бесконечное «Проверяем…» при отсутствии ID-B (теперь явное безопасное отсутствие статуса).
+- Новая диагностика 100.47 перед правкой: 58 `NO_EXACT_IDB_PROOF`, 58 `GET SKIPPED`. На HONOR 50 **100.48 ещё НЕ проверена**. A1-562/A1-563/Golden/UI/source/build тесты PASS; нельзя утверждать полное исправление до новой диагностики.
+- Public Stable **100.31 / 24025659**, OTA, Floki, сайт, сервер, аудиоядро — без изменений. Детали и дальнейшие тесты: [A1-582 handoff](CELIKOM-A1-582-10048-SUGGEST-IDB-READ-HONOR50-HANDOFF-20261228.md).
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-581: ПРИВАТНАЯ CELIKOM 100.47 / 24025675 СОБРАНА (HONOR 50 runtime PENDING)
 
 - **Source APK HEAD:** `c0bf7e13e9cb76592fee2ff77838eae9e09d1f12`. Owner-only [run 52183318568 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52183318568), оба job SUCCESS; artifact ID **18005566585**, private ZIP **52 762 154 байта**.

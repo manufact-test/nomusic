@@ -1,3 +1,16 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-582: приватная CELIKOM 100.48 / 24025676 СОБРАНА, ждём HONOR 50 диагностику
+
+**Читать первой:** [A1-582 handoff](CELIKOM-A1-582-10048-SUGGEST-IDB-READ-HONOR50-HANDOFF-20261228.md), затем A1-581 и документацию `TRACK-CONTRIBUTION-STATE.md`.
+
+- Репозиторий `manufact-test/nomusic`, ветка `main`; **source APK** `821c6f82883c7c4dff181d235f7c4bdf2ef8c947`. [Owner-only run 52247195456 — оба job SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52247195456), artifact **18031271503**. APK `CELIKOM-A1-497-24025676-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72 642 598 байт**, SHA-256 **`681b2dfe52d15362eb3803150c052192298d54318ca3c3d64a7ad101dbe8f839`**; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` без изменений.
+- Устанавливать строго **UPDATE_EXISTING поверх 100.47**, не очищая данные; product release/first install=false. **Public Stable 100.31 / 24025659**, OTA и Floki не тронуты.
+- Свежая 100.47 диагностика `CELIKOM-A1-Diagnostics-1798441833204.txt`: 58 `NO_EXACT_IDB_PROOF`, 58 `GET=SKIPPED/CURRENT_IDB_NULL` — отсюда всеобщее вечное ожидание. Приложение не доходило до серверной проверки.
+- A1-582 отделяет статусный **GET** от строгой ID-B проверки **POST**: сохраняет exact A1-513 renderer-time status-only ID, перепроверяет тот же live source/song/account. Кнопки и POST/Upload по-прежнему требуют строгих доказательств, обход ID-A/ID-B запрещён. При отсутствии доказательства вместо вечного «Проверяем…» показывается недоступность статуса.
+- Предсборочные проверки, A1-562, A1-563, компиляция и APK workflow — SUCCESS. **HONOR 50 runtime не проверен**: ни GET для всех песен, ни успешность Suggest POST пока не доказаны.
+- Следующий шаг: получить новый полный TXT от владельца с 100.48; **до диагностики новых правок и APK нет**. Сохранять отдельными задачи про исчезновение своей отметки и первую песню.
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-581: приватная CELIKOM 100.47 / 24025675 СОБРАНА, ожидаем HONOR 50
 
 **Читать первой:** [A1-581 runtime handoff](CELIKOM-A1-581-10047-SUGGEST-READ-STABILITY-HONOR50-HANDOFF-20261228.md), затем A1-580/579 и API `TRACK-CONTRIBUTION-STATE.md`.
