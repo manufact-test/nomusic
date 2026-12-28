@@ -516,17 +516,17 @@ public final class ExitCallsiteWitness extends XposedModule {
 
 
     /**
-     * A1-582 STATUS-ONLY bridge. A1-513 has already verified the exact
-     * derived selected MediaItem and issuer-bound ID-B in this renderer frame.
-     * Retain only weak source references: never grant a Suggest/Upload POST.
+     * A1-583 STATUS-ONLY source-first capture. A1-513 already proved the exact
+     * selected MediaItem, producer and original source. At this instant
+     * MediaSession may still display the PREVIOUS song, so no song/revision
+     * identity is recorded here and no submission proof is altered.
      */
     private static void rememberA1513StatusReadIdentity(NativeCurrentSong.State state,
             Object period,Object source,
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity,
             Object selectedMediaItem,
             StageBAudioEvidence.A1513IdBMediaItemIdentity resolution) {
-        if(state==null||!state.signedIn||state.song==null
-                ||state.revision!=state.song.revision
+        if(state==null||!state.signedIn
                 ||identity==null||resolution==null||selectedMediaItem==null
                 ||!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
                     resolution,period,source,identity,selectedMediaItem))return;
@@ -534,20 +534,60 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
         if(control==null||!control.hasSession()
                 ||control.ownerEpoch()!=state.ownerEpoch
-                ||live==null||!live.signedIn||live.song!=state.song
-                ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return;
+                ||live==null||!live.signedIn
+                ||live.ownerEpoch!=state.ownerEpoch)return;
         Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
         if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
                 ||owner[7]==null||owner[1]!=source||owner[2]!=identity.wrapper
                 ||owner[3]!=identity.track||owner[4]!=identity.album
                 ||!(owner[5] instanceof Long)
                 ||((Long)owner[5]).longValue()!=identity.setterEpoch)return;
-        CURRENT_IDB_STATUS_READ.record(resolution.setterId,state.song,state.revision,
-            state.ownerEpoch,identity.setterEpoch,owner);
+        CURRENT_IDB_STATUS_READ.capture(resolution.setterId,state.ownerEpoch,
+            identity.setterEpoch,owner,selectedMediaItem);
     }
 
-    /** Read-only exact A1-513 ID. Deliberately never used for POST/Upload. */
+    /**
+     * A1-583 status-only SESSION JOIN: only the publisher ID independently
+     * attached to this exact MediaSession revision may corroborate the
+     * already captured original-source ID-B. This is not a POST permission.
+     * A metadata/title match or numeric media ID is not a valid bridge.
+     */
     static String currentA1513IdBForStatusRead(NativeCurrentSong.State state) {
+        if(state==null||!state.signedIn||state.song==null
+                ||state.revision!=state.song.revision
+                ||state.publisherTrackIdOwnerEpoch!=state.ownerEpoch
+                ||state.publisherTrackId==null)return null;
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+        if(control==null||!control.hasSession()
+                ||control.ownerEpoch()!=state.ownerEpoch
+                ||live==null||!live.signedIn||live.song!=state.song
+                ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return null;
+        Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        Object[] media=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
+        Object selected=media!=null&&media.length>=3&&owner!=null
+                &&media[1]==owner[1]?media[2]:null;
+        String id=CURRENT_IDB_STATUS_READ.resolve(
+            state.publisherTrackId,state.ownerEpoch,owner,selected);
+        if(id==null)return null;
+        Object source=owner[1];
+        StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+            STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+        return identity!=null&&identity.source==source
+                &&identity.wrapper==owner[2]&&identity.track==owner[3]
+                &&identity.album==owner[4]
+                &&identity.setterEpoch==((Long)owner[5]).longValue()
+                &&id.equals(identity.creatorKey)
+                &&(identity.candidateId==null||id.equals(identity.candidateId))
+                &&(identity.setterId==null||id.equals(identity.setterId))
+                ?id:null;
+    }
+
+    /**
+     * Previously resolved live source, for retaining an existing GET/view
+     * across short proof gaps ONLY. Never used to initiate a new GET or POST.
+     */
+    static String continuousA1513StatusSourceForRetention(NativeCurrentSong.State state) {
         if(state==null||!state.signedIn||state.song==null
                 ||state.revision!=state.song.revision)return null;
         NativeOwnerControlPlane control=nativeOwnerControl;
@@ -557,8 +597,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||live==null||!live.signedIn||live.song!=state.song
                 ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return null;
         Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
-        String id=CURRENT_IDB_STATUS_READ.currentId(
-            state.song,state.revision,state.ownerEpoch,owner);
+        String id=CURRENT_IDB_STATUS_READ.continuousVerifiedSourceId(
+            state.ownerEpoch,owner);
         if(id==null)return null;
         Object source=owner[1];
         StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
