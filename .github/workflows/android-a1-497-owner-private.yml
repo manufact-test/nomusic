@@ -959,3 +959,5 @@ jobs:
 
 # 24025626 CI rebuild trigger only; previously signed 24025623 and 24025622 immutable artifacts unaffected.
 # A1-588 private 100.54: build only via one separately approved [build-only-a1-497] commit; not public.
+
+# A1-588 owner-approved one-time private 100.54 UPDATE_EXISTING trigger; no public release.
