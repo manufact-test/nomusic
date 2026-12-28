@@ -885,6 +885,7 @@ def run(xapk):
                 (A1_502_MAIN_BRANCH, 24025682),
     (A1_502_MAIN_BRANCH, 24025683),
                 (A1_502_MAIN_BRANCH, 24025684),
+                (A1_502_MAIN_BRANCH, 24025685),
                 (A1_502_MAIN_BRANCH, 24025635),
                 (A1_502_MAIN_BRANCH, 24025634),
             ) or
