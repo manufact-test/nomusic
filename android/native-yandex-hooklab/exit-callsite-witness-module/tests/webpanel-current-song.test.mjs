@@ -279,9 +279,8 @@ const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) =>
     &&state.statusIdentityVerified===true
     &&state.versionStatus==="pending"&&!state.versionStatusRefreshing;
   const approved=state.versionStatus==="approved";
-  assert.equal(suggest.disabled,approved||!(!state.versionStatusRefreshing&&state.versionStatus==="none"
-    &&state.canSuggest&&state.signed||verified),
-    "suggest must be disabled when approved, or otherwise require verified action");
+  assert.equal(suggest.disabled,approved||!state.hasTrack||!state.signed,
+    "Suggest form stays openable for the displayed song even through a missing ID-B read; POST remains fenced");
   assert.equal(upload.disabled,approved||!(!state.versionStatusRefreshing&&state.versionStatus==="none"
     &&state.canUpload&&state.signed||verified),
     "upload must be disabled when approved, or otherwise require verified action");
@@ -461,13 +460,12 @@ failedPresenceUi.renderCurrentSong(payload({contribution:{
   available:false,refreshing:false,requestStatus:"unknown",audioStatus:"unknown",
   revision:1,ownerEpoch:5
 }}));
-assert.equal(failedPresenceUi.q("[data-suggest-submit]").hidden,true,
-  "unknown shows a meaningful note INSTEAD of a disabled button");
-assert.equal(failedPresenceUi.q("[data-suggest-submit]").disabled,true);
-assert.equal(failedPresenceUi.q("[data-suggest-note]").hidden,false);
-assert.equal(failedPresenceUi.q("[data-suggest-note]").textContent,
-  "Статус заявки сейчас недоступен. Переключите трек и попробуйте снова.",
-  "missing proof must never show an endless checking message");
+assert.equal(failedPresenceUi.q("[data-suggest-submit]").hidden,false,
+  "unknown read keeps the Suggest button present");
+assert.equal(failedPresenceUi.q("[data-suggest-submit]").disabled,true,
+  "unknown read can NEVER submit");
+assert.equal(failedPresenceUi.q("[data-suggest-note]").hidden,true,
+  "one-slot UI must not replace the disabled button with a false error");
 assert.equal(failedPresenceUi.suggestionServerStateAllowsSubmit(failedPresenceUi.state),false);
 
 
@@ -481,14 +479,29 @@ failedAfterFormOpen.renderCurrentSong(payload({contribution:{
   available:false,refreshing:false,requestStatus:"unknown",audioStatus:"unknown",
   revision:1,ownerEpoch:5
 }}));
-assert.equal(failedAfterFormOpen.q("[data-suggest-note]").textContent,
-  "Статус заявки сейчас недоступен. Переключите трек и попробуйте снова.",
-  "A1-584 completed no-proof read must clear locally optimistic checking");
-assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").hidden,true);
-assert.equal(failedAfterFormOpen.q("[data-suggest-note]").hidden,false);
-assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").disabled,true);
+assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").hidden,false,
+  "a seek or transient no-proof read does not remove the Suggest control");
+assert.equal(failedAfterFormOpen.q("[data-suggest-note]").hidden,true);
+assert.equal(failedAfterFormOpen.q("[data-suggest-submit]").disabled,true,
+  "fresh NONE/NONE read is still mandatory after an unknown result");
 assert.deepEqual(failedAfterFormOpen.sent.map(x=>x.name),["suggest-presence"],
   "no-proof read does not generate Suggest POST");
+
+// A1-590: presentation-only retained NONE has serial zero and cannot POST.
+const seekHeldUi=buildRenderer();
+seekHeldUi.q("[data-suggest-panel]").hidden=false;
+seekHeldUi.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:0,accountKey:"account-A"
+}}));
+seekHeldUi.checkSuggestionRequest();
+assert.equal(seekHeldUi.q("[data-suggest-submit]").hidden,false);
+assert.equal(seekHeldUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(seekHeldUi.sent.filter(x=>x.name==="suggest").length,0,
+  "display-only retained NONE never emits a POST");
+assert.match(javaSource,/SAME_SONG_VERIFIED_PRESENTATION_NO_POST/);
+assert.match(javaSource,/live\.accountScope,0L\)/,
+  "the retained view carries ZERO fresh POST serial");
 
 const knownNoneUi=buildRenderer();
 knownNoneUi.q("[data-suggest-panel]").hidden=false;
