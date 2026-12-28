@@ -8,16 +8,19 @@ LEDGER=/srv/celikom/data/celikom-music-import-ledger
 test "$(id -u)" -eq 0 || { echo LIVE_CATALOG_OWNER_REQUIRED >&2; exit 64; }
 test -f "$APP/bootstrap.php" && test -f "$APP/config/app.php" || { echo LIVE_CATALOG_APP_MISSING >&2; exit 65; }
 test -f "$LEDGER/exceptions.json" || { echo LIVE_CATALOG_LEDGER_MISSING >&2; exit 66; }
-tmp="$(mktemp /tmp/celikom-music-competitor-readonly.XXXXXXXX.php)"
-trap 'rm -f -- "$tmp"' EXIT
-cat > "$tmp" <<'PHP'
+tmp="$(mktemp -d /tmp/celikom-music-competitor-readonly.XXXXXXXX)"
+trap 'rm -rf -- "$tmp"' EXIT
+for f in exceptions.json batches.json remaining.json; do
+  if test -f "$LEDGER/$f"; then cp -- "$LEDGER/$f" "$tmp/$f"; fi
+done
+cat > "$tmp/probe.php" <<'PHP'
 <?php
 declare(strict_types=1);
 ini_set('display_errors','0');
 error_reporting(E_ALL);
 try {
   $app='/srv/celikom/app/staging-20261122';
-  $ledger='/srv/celikom/data/celikom-music-import-ledger';
+  $ledger=$argv[1];
   require_once $app.'/bootstrap.php';
   $cfg=require $app.'/config/app.php';
   if (($cfg['environment']??'')!=='production') throw new RuntimeException('unexpected_environment');
@@ -66,6 +69,7 @@ try {
   exit(1);
 }
 PHP
-chown www-data:www-data "$tmp"
-chmod 600 "$tmp"
-runuser -u www-data -- php "$tmp"
+chown -R www-data:www-data "$tmp"
+chmod 700 "$tmp"
+chmod 600 "$tmp/probe.php" "$tmp/"*.json
+runuser -u www-data -- php "$tmp/probe.php" "$tmp"

@@ -54,10 +54,14 @@ jobs:
           rm -f "$tmp/bundle"
           grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$tmp/known_hosts"
           ssh-keygen -y -P '' -f "$tmp/key" >/dev/null
-          ssh -T -i "$tmp/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$tmp/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ClearAllForwardings=yes celikom-deploy@95.133.160.111 maintenance < .github/deploy/celikom-music-competitor-catalog-readonly.sh > celikom-live-catalog.json
+          ssh -T -i "$tmp/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$tmp/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ClearAllForwardings=yes celikom-deploy@95.133.160.111 maintenance < .github/deploy/celikom-music-competitor-catalog-readonly.sh > celikom-live-catalog-response.txt
           python3 - <<'PY'
           import json
-          with open("celikom-live-catalog.json",encoding="utf-8") as f: r=json.load(f)
+          from pathlib import Path
+          lines=[line for line in Path("celikom-live-catalog-response.txt").read_text(encoding="utf-8").splitlines() if line.startswith('{"snapshot_utc"')]
+          assert len(lines)==1, "live_catalogue_json_not_found"
+          Path("celikom-live-catalog.json").write_text(lines[0]+"\n",encoding="utf-8")
+          r=json.loads(lines[0])
           print("LIVE_CATALOG_ROOT_KEYS="+",".join(r.keys()))
           print("LIVE_CATALOG_PROOF_DATABASE="+repr(r.get("database"))+" WRITES="+repr(r.get("no_database_writes")))
           assert r["no_database_writes"] is True and r["database"]=="celikom_cutover_20261124"
