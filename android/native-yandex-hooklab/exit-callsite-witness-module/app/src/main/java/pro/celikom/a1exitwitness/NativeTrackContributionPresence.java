@@ -345,7 +345,7 @@ final class NativeTrackContributionPresence {
                 // last VERIFIED value for this same exact identity; a genuine
                 // switch/logout already invalidates it via generation fences.
                 // Invalid server payloads still fail closed.
-                if (error != null && !error.isEmpty() && view.available)
+                if (data == null && error != null && !error.isEmpty() && view.available)
                     view = view.withRefreshing(false);
                 else view = View.unknown(revision, ownerEpoch, accountScope);
             } else {

@@ -503,7 +503,7 @@ class A1495(unittest.TestCase):
                          old(J+"NativeIdBCurrentSongIdentity.java",
                              "cc13cd0c11faef85feb043f03eacc9f226fda477"))
         self.assertEqual(git("rev-parse","HEAD:"+J+"NativeTrackContributionPresence.java"),
-                         "b8af4e227c546e892be26ac59fa1e3822513381a")
+                         "2e1854a074fa461bef9c0a3a595e3c879fd9233b")
         self.assertEqual(source(J+"NativeIdBSubmissionWait.java"),
                          old(J+"NativeIdBSubmissionWait.java",
                              "70e042c18dcef86d198ffd53e748c01e2a2bfc0c"))

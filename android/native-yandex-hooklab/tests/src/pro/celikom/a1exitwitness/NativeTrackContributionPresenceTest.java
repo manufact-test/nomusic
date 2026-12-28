@@ -44,6 +44,7 @@ public final class NativeTrackContributionPresenceTest {
         verifiedStatusSurvivesNetworkErrorButNotSwitch();
         sourceVerifiedRevisionBumpReassociatesWithoutOldGet();
         missingHttpCallbackTimesOutFailClosed();
+        malformedResponseCannotRetainOldVerifiedStatus();
     }
 
     private static void apiNoneAndAllIndependentStates() {
@@ -385,6 +386,21 @@ public final class NativeTrackContributionPresenceTest {
         h.requests.get(1).reply.done(state("none","reviewed","reviewed",false,false),null);
         equal("reviewed",h.presence.viewFor(8L,3L,"account-A").requestStatus,
             "valid retry response restores verified state");
+    }
+
+
+    private static void malformedResponseCannotRetainOldVerifiedStatus() {
+        Harness h=new Harness();
+        h.presence.observe("1944608",8L,3L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(state("none","pending","requested",false,false),null);
+        h.presence.refresh(h.now.addAndGet(16_000L));
+        h.requests.get(1).reply.done(
+            state("none","pending","approved",false,true),"network_error");
+        equal(false,h.presence.viewFor(8L,3L,"account-A").available,
+            "a malformed server body is not a transport-only failure");
+        equal("unknown",h.presence.viewFor(8L,3L,"account-A").requestStatus,
+            "invalid response fails closed, never inferred pending/none");
     }
 
     private static Map<String,Object> state(

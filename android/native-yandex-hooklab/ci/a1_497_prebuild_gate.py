@@ -123,7 +123,7 @@ def main():
     # The ID-B proof resolver and one-shot submission wait remain pinned to A1-571.
     approved_status_blobs={
         "NativeCelikomBackgroundPresence.java":"2b38af348552f86c789ce55ba54b9aa68121216a",
-        "NativeTrackContributionPresence.java":"b8af4e227c546e892be26ac59fa1e3822513381a",
+        "NativeTrackContributionPresence.java":"2e1854a074fa461bef9c0a3a595e3c879fd9233b",
     }
     for name,blob in approved_status_blobs.items():
         path=J+name
