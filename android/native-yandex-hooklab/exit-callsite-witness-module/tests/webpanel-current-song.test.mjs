@@ -1711,3 +1711,49 @@ assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,true,
   "late prior-revision contribution state must be ignored");
 assertButtons(false,false,"none",contributionUi);
 console.log("A1_576_IDB_PENDING_BADGE_AND_DUPLICATE_SUBMIT_GUARD_PASS");
+
+
+// A1-598: one exact newly-approved CURRENT song may request a single
+// signed-grant-gated publisher reprepare. No automatic global mode mutation.
+const a1598Root = resolve(here, "../app/src/main/java/pro/celikom/a1exitwitness");
+const a1598Exit = readFileSync(resolve(a1598Root,"ExitCallsiteWitness.java"),"utf8");
+const a1598Begin = a1598Exit.indexOf("    // A1-598: only the exact already-selected song");
+const a1598End = a1598Exit.indexOf("    private final Object ownerRestoreLock=new Object();",a1598Begin);
+assert.ok(a1598Begin>=0&&a1598End>a1598Begin,"A1-598 handler must be isolated");
+const a1598Handler=a1598Exit.slice(a1598Begin,a1598End);
+for(const marker of [
+ "approvedSourceRefreshGate.observe(",
+ "whenCurrentTrackAudioReady(exact,",
+ "NativePublisherTransport.prepareRestore(attempt.session,attempt.song)",
+ "armFreshPublisherSourceReload(attempt.exactIdB)",
+ "hasPublisherCallbackForSession(",
+ "hasSelectedCelikomPositiveRead(",
+ "isOriginalPositionRestored(",
+ "approvedRefreshCurrent(attempt,true)",
+ "approvedRefreshCurrent(attempt,false)",
+ "sessionScope(",
+ "isApprovedSourceSessionPlaying(session,false)"
+])assert.ok(a1598Handler.includes(marker), "A1-598 safety path missing "+marker);
+assert.doesNotMatch(a1598Handler,
+  /CelikomOwnedRestartRequest|ownerManualStopped=false|control\.stop\(|setNextTrackManualStop\(|forceContributionRefresh|windowPresence\.refresh\(/,
+  "publication handler must never change global mode, queue or service");
+assert.match(a1598Exit,/approvedBackground\.addListener\(approvedRefreshListener\)/,
+  "new approval listens even while WebPanel is closed");
+const a1598Tmp=mkdtempSync(join(tmpdir(),"celikom-a1598-jvm-"));
+try {
+  const sources=[
+    "NativeApprovedSongSourceRefreshGate.java",
+    "ModeTransitionSourceReadWitness.java"
+  ].map(n=>resolve(a1598Root,n));
+  execFileSync("javac",[
+    "--release","17","-d",a1598Tmp,
+    ...sources,resolve(here,"A1598SourceRefreshHarness.java")
+  ],{encoding:"utf8"});
+  const result=execFileSync("java",[
+    "-cp",a1598Tmp,"pro.celikom.a1exitwitness.A1598SourceRefreshHarness"
+  ],{encoding:"utf8"});
+  assert.match(result,/A1_598_ONE_SONG_APPROVAL_AND_REAL_SELECTED_BYTES_PASS/);
+  console.log(result.trim());
+}finally {
+  rmSync(a1598Tmp,{recursive:true,force:true});
+}
