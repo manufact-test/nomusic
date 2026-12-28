@@ -1064,8 +1064,12 @@ final class NativeCelikomWebPanel {
 
     private void dispatch(String action,JSONObject d) {
         boolean initialConfig="config".equals(action)||"admin-ui".equals(action);
+        // A notification Suggest sends its verified status read before the
+        // offscreen WebView is revealed. Treat it like notification Upload:
+        // never discard this bounded, read-only action during hydration.
         boolean initialActionBridge=initialActionDispatchAllowed
-            &&("upload-config".equals(action)||"refresh-song-force".equals(action));
+            &&("upload-config".equals(action)||"suggest-presence".equals(action)
+                ||"refresh-song-force".equals(action));
         if(web==null||dialog==null
                 ||(!dialog.isShowing()
                     &&(!initialHydrationInProgress||(!initialConfig&&!initialActionBridge)))) {
