@@ -56,3 +56,20 @@
 - Acceptance на HONOR 50: минимум 5 холодных стартов с разными первыми треками, первый статус без переключения, 20 переходов A→B/B→C/A→B→A, Suggest открыть сразу и после ожидания 20+ секунд, NONE/PENDING/REVIEWED, отсутствие скачка кнопки, stale/account switch, ни одного неверного ID или двойного POST. Выдать новый полный TXT с epoch1 durable trail. Если не работает, не объявлять исправленным.
 
 **История:** A1-586 исходный документ CELIKOM-A1-586-10051-HONOR50-ROOT-CAUSE-AND-EVENT-BRIDGE-PLAN-20261228.md. Последняя проверенная APK: owner Actions https://github.com/manufact-test/nomusic/actions/runs/52279657577, original source commit 0b134a09ae2894bbc70e81b022212ec202a0a9a1; rollback 100.52 owner signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+
+---
+
+## Результат исполнения A1-587 — PRIVATE 100.53 / 24025681, 28.12.2026
+
+## ПАКЕТ ГОТОВ — A1-587 / 28.12.2026 — CELIKOM 100.53 PRIVATE UPDATE_EXISTING, HONOR 50 RUNTIME PENDING
+
+**CELIKOM 100.53 / 24025681**: [Owner Actions #52289553010](https://github.com/manufact-test/nomusic/actions/runs/52289553010) — `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS`. Единственный приватный APK `CELIKOM-A1-587-10053-UPDATE_EXISTING.apk` извлечён из GitHub artifact ID `18048487109` (владельцу передан **APK, не ZIP**). Размер **72 654 886 байт**, SHA-256 `2e33e52ba34ee47cfdd5126774b90f61a3b70585aad0d5fdc329faa895b57fa0`; совпадает с `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`. Android-манифест: package `pro.celikom.yandex.nativeclonelab`, `versionCode=24025681`. Owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` совпадает с установленной 100.52, сертификат проверен по самому APK. Build commit `1ab12fdcfb0a5d44422f0373c541d85ccac15cba`, ветка `main`.
+
+**P0:** A1-587 статусный событийный мост для первой original Source epoch1 только после signed A1-562 и строгого selected original A1-513 proof; диагностические записи `A1587_FIRST_*`, без таймеров, доверия кандидатному ID, audio-core изменений и чужих GET. **P1:** verified Suggest UI отображается с первого кадра, кнопка сохраняет слот, отправка блокируется до нового успешного точного GET для того же track/revision/owner/account. Защищённые POST/Upload и ID-A не менялись.
+
+**До сборки SUCCESS:** A1-562 [#52288556586](https://github.com/manufact-test/nomusic/actions/runs/52288556586), A1-563 [#52288556464](https://github.com/manufact-test/nomusic/actions/runs/52288556464), owner/Golden [#52288556707](https://github.com/manufact-test/nomusic/actions/runs/52288556707), A1-506 UI/DOM [#52288030703](https://github.com/manufact-test/nomusic/actions/runs/52288030703). Не изменены Golden audio-core, frozen NativeRendererStreamEvidence, backend, Stable/OTA/Floki, first-install. Релиз НЕ публичный; `native_runtime_tested=false`.
+
+**HONOR 50:** устанавливать строго поверх 100.52 без удаления/сброса, затем минимум 5 холодных запусков с разными первыми треками, 20 переходов, Suggest сразу и после 20+ секунд, NONE/PENDING/REVIEWED, не должно быть ложных ID, скачков, дублирующих POST. Полный диагностический TXT с `A1587_FIRST_*`/`A1_585_STATUS_ARCHIVE` — следующий артефакт проверки. **Runtime PASS пока нет.** База отката 100.52 / 24025680, [owner #52279657577](https://github.com/manufact-test/nomusic/actions/runs/52279657577) (обычный downgrade versionCode не поддерживается).
+
+Полная передача: [A1-587 / 100.53 — private handoff](CELIKOM-A1-587-10053-PRIVATE-UPDATE-EXISTING-HONOR50-HANDOFF-20261228.md).
+
