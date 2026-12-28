@@ -268,7 +268,7 @@ def main():
     assert "sessionSnapshot" in read(
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBStatusReadLatch.java")
     no_idb_branch=background_source.split("if(idb==null) {",1)[1].split(
-        "unresolvedRetries=0;",1)[0]
+        "\n                unresolvedRetries=0;\n                main.removeCallbacks(contributionRetry);",1)[0]
     assert "notifyListeners();" in no_idb_branch
     assert "contributionPresence.observe(" in no_idb_branch
     assert "SOURCE_READY_SESSION_NOT_JOINED" in background_source
