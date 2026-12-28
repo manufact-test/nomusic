@@ -542,8 +542,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||owner[3]!=identity.track||owner[4]!=identity.album
                 ||!(owner[5] instanceof Long)
                 ||((Long)owner[5]).longValue()!=identity.setterEpoch)return;
-        CURRENT_IDB_STATUS_READ.capture(resolution.setterId,state.ownerEpoch,
-            identity.setterEpoch,owner,selectedMediaItem);
+        if(CURRENT_IDB_STATUS_READ.capture(resolution.setterId,state.ownerEpoch,
+                identity.setterEpoch,owner,selectedMediaItem)) {
+            emitA1513IdBDiagnostic("A1_583_SOURCE_PROOF_CAPTURED",
+                "id_hash="+Integer.toHexString(resolution.setterId.hashCode())
+                +";setter_epoch="+identity.setterEpoch
+                +";owner_epoch="+state.ownerEpoch);
+            NativeCelikomBackgroundPresence.notifyExactStatusSourceCaptured();
+        }
     }
 
     /**
