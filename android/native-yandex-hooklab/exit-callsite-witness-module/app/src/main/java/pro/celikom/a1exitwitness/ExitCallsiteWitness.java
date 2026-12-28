@@ -8871,6 +8871,15 @@ public final class ExitCallsiteWitness extends XposedModule {
             "CURRENT_SONG_NEW_APPROVAL_GRANT_REQUESTED");
         control.whenCurrentTrackAudioReady(exact,ready->
             onApprovedSourceGrantReady(attempt,ready));
+        // Owner epoch invalidation intentionally suppresses stale network
+        // callbacks. Do not retain an orphan attempt forever after Stop/logout.
+        new android.os.Handler(Looper.getMainLooper()).postDelayed(()->{
+            synchronized(ownerRestoreLock) {
+                if(approvedRefreshAttempt!=attempt||attempt.dispatched)return;
+            }
+            finishApprovedSourceRefresh(attempt,false,
+                "GRANT_WAIT_TIMEOUT_OR_OWNER_SUPERSEDED");
+        },4500L);
     }
 
     private boolean isApprovedSourceSessionPlaying(
@@ -8889,7 +8898,8 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private boolean approvedRefreshCurrent(ApprovedSourceRefreshAttempt attempt,
             boolean originalSourceRequired) {
-        if(attempt==null||!attempt.control.enabled()||ownerManualStopped
+        if(attempt==null||attempt.control!=nativeOwnerControl
+                ||!attempt.control.enabled()||ownerManualStopped
                 ||attempt.ownerEpoch!=attempt.control.ownerEpoch()
                 ||!attempt.control.hasSession()||ownerManualRestartRequested
                 ||selectedPublisherMediaSession()!=attempt.session
