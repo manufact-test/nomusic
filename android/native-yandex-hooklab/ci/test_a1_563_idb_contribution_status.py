@@ -257,7 +257,10 @@ def main():
     assert "IDB_PRESENCE_ID_RESOLVE" in background_source
     assert "IDB_PRESENCE_GET" in background_source
     assert "NO_EXACT_IDB_PROOF" in background_source
-    assert "CURRENT_IDB_NULL" in background_source
+    assert "SOURCE_READY_SESSION_NOT_JOINED" in background_source
+    assert "STATUS_RETAINED_TEMPORARY_GAP" in background_source
+    assert "retainTemporaryProofGap(" in background_source
+    assert "reassociateVerifiedSameSource(" in background_source
     assert "IDB_PRESENCE_PROVIDER" in background_source
     assert "IDB_PRESENCE_RESPONSE" in background_source
     assert "IDB_PRESENCE_IDENTITY_CHECK" in background_source
