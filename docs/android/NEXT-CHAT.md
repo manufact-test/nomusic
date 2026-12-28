@@ -1,3 +1,14 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-584: ПРИВАТНАЯ CELIKOM 100.50 / 24025678 СОБРАНА, ЖДЁМ HONOR 50 RUNTIME
+
+**Читать первой:** [A1-584 handoff, новая диагностика, ошибки 100.49, полный цикл 100.50](CELIKOM-A1-584-10050-EXACT-IDB-SUGGEST-STATUS-HONOR50-HANDOFF-20261228.md). Затем историческое [A1-583 ТЗ](CELIKOM-A1-583-10048-RUNTIME-FORENSICS-AND-IDB-STABILITY-TZ-20261228.md), standard release procedure и ledger.
+
+- **100.49 / 24025677 ПРОВАЛИЛАСЬ на HONOR 50:** `CELIKOM-A1-Diagnostics-1798447535393.txt`: 11 уникальных exact ID-B Source proofs, 0 Session status joins, 53 пропущенных GET, вечная надпись в Suggest. Known «Нахуй — Зануда» exact ID-B `1944608` найден, но status GET был заблокирован лишней обязательной проверкой `publisherTrackId`.
+- **100.50 / 24025678 PRIVATE UPDATE_EXISTING поверх 100.49**: exact current original Source ID-B становится source-only разрешением для status GET (MediaSession revision — только барьер против неверного трека), A→B→A и A→B→C safe, no-proof WebView spinner завершает ожидание; защищённые POST/Upload, ID-A, audio неизменны. Source commit `1bf9e499a47faf619903cdfe76702558e84cb09a`, APK build commit `557182820c2927584930c278f23444dfc8d95f53`, [owner run 52262689695 SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52262689695), private artifact ID **18035069717**, один прямой APK `CELIKOM-A1-584-10050-UPDATE_EXISTING.apk` передан владельцу (не ZIP). Bytes 72 646 694, SHA-256 `f07b1d81aff91a607b8d43baef1ed022229e6e8da0d49873d9f45e09035917aa`, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` совпадает с 100.49. 
+- [A1-563 full source/JVM/JS SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52261973500), [A1-562 source/JVM SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52260988162), [prebuild PASS](https://github.com/manufact-test/nomusic/actions/runs/52261973489). **HONOR 50 100.50 runtime НЕ ПРОВЕРЕН** — нельзя заявлять решение без нового TXT и экрана.
+- **Следующее:** владелец ставит 100.50 только поверх 100.49; проверяет первую песню, «Нахуй», A→B→A/быстрые A→B→C, без VPN и с VPN, pending/reviewed/none и безопасную отправку; прикладывает диагностический TXT. Никаких публичных Stable/OTA, backend/API/админки, Windows, Chrome, Floki/сайта, Golden audio.
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-583: ПРИВАТНАЯ CELIKOM 100.49 / 24025677 СОБРАНА, ЖДЁМ HONOR 50 RUNTIME
 
 **Читать первой:** [A1-583 итоговый handoff](CELIKOM-A1-583-10049-SOURCE-FIRST-IDB-HONOR50-HANDOFF-20261228.md), затем [A1-583 полное ТЗ](CELIKOM-A1-583-10048-RUNTIME-FORENSICS-AND-IDB-STABILITY-TZ-20261228.md), release procedure и ledger.

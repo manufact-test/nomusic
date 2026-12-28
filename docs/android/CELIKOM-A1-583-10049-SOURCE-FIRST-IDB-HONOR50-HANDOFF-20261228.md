@@ -1,3 +1,5 @@
+> **RUNTIME FAILED / A1-583 100.49:** 28.12.2026 HONOR 50 действительно показал нестабильность ID-B и бесконечный `Проверяем статус…`, хотя старый source-only CI был зелёным. Доказанная причина: status-only join никогда не получал обязательный `publisherTrackId`; 53 GET пропущены. **100.49 не считать исправленной.** См. [A1-584 / 100.50 corrective handoff](CELIKOM-A1-584-10050-EXACT-IDB-SUGGEST-STATUS-HONOR50-HANDOFF-20261228.md), новый APK только приватный; runtime 100.50 пока PENDING.
+
 # CELIKOM — A1-583 / Android 100.49 / 24025677 — ПРИВАТНАЯ APK ГОТОВА, HONOR 50 RUNTIME PENDING
 
 Дата: 28.12.2026. Репозиторий `manufact-test/nomusic`, ветка `main`.

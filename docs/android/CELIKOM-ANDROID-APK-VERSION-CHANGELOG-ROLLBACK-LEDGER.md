@@ -1,3 +1,13 @@
+## A1-584 / 28.12.2026 — ПРИВАТНАЯ CELIKOM 100.50 / 24025678 СОБРАНА, HONOR 50 PENDING
+
+- **Ошибка 100.49 подтверждена** новым `CELIKOM-A1-Diagnostics-1798447535393.txt`: 11 уникальных точных Source proof, 0 подтверждённых Source→Session status join, 53 GET SKIPPED; даже «Нахуй — Зануда» (exact ID-B 1944608) показывала «Проверяем статус…». Причина: status-only latch неправильно зависел от `publisherTrackId`, которого не было при защищённом FileInfo binding. JS спиннер не получал события о завершении no-proof проверки.
+- A1-584 исправил exact live original Source status-only GET без mandatory FileInfo publisher, добавил snapshot/revision order fences A→B→A и быстрых A→B→C, нотификацию WebView после no-proof GET. **ID-A, Golden audio, строгие POST/Upload, backend/API не менялись**. Код `1bf9e499a47faf619903cdfe76702558e84cb09a`, приватный пакет собран из commit `557182820c2927584930c278f23444dfc8d95f53`.
+- [A1-563 full source/JS/JVM/GOLDEN SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52261973500), [A1-562 independent PASS](https://github.com/manufact-test/nomusic/actions/runs/52260988162); [owner-only validation + APK build run 52262689695 — оба job SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52262689695). Artifact ID **18035069717** содержит один `CELIKOM-A1-497-24025678-UPDATE-CENTER-OWNER-CANDIDATE.apk`; владельцу передан прямой `CELIKOM-A1-584-10050-UPDATE_EXISTING.apk` (не ZIP).
+- APK **72 646 694 байта**, SHA-256 `f07b1d81aff91a607b8d43baef1ed022229e6e8da0d49873d9f45e09035917aa` подтверждён из самих bytes и `SHA256SUMS.txt` / `BUILD-PROVENANCE.json`; package `pro.celikom.yandex.nativeclonelab`, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` независимо проверен по v2/v3, совпадает с 100.49. `UPDATE_EXISTING` поверх `100.49 / 24025677`, `first_install_authorized=false`, `product_release=false`; Stable 100.31 / 24025659, OTA и Floki не затронуты.
+- **HONOR 50 runtime / VPN / звук НЕ ПРОВЕРЕНЫ.** Следующий шаг — установка 100.50 поверх 100.49, тест первой песни/«Нахуй»/A→B→A/A→B→C, no-VPN/VPN и полный TXT. [A1-584 handoff](CELIKOM-A1-584-10050-EXACT-IDB-SUGGEST-STATUS-HONOR50-HANDOFF-20261228.md).
+
+---
+
 ## A1-584 / PRIVATE 100.50 — BUILD REQUEST AFTER CI PASS
 
 - **28.12.2026:** runtime failure 100.49 confirmed on HONOR 50: exact A1-513 source ID-B proof captured (11 unique, 19 total incl. archives), **zero** source-to-publisher session joins, **53** status GET skipped, UI stuck on «Проверяем статус существующей заявки…». Known «Нахуй — Зануда» exact ID-B 1944608 never reached GET due mandatory `publisherTrackId` absent.
