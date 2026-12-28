@@ -1,3 +1,4 @@
+# A1-582 source-only re-run against updated test contract; no APK or public release in this workflow.
 name: CELIKOM A1-562 ID-B same-read derived-child source-only checks (no APK)
 # A1-562: rerun full source-only validation after correcting the 90-second pending-read expiry test.
 # A1-562: rerun source-only validation after the bounded read-only pending-ID-B normalizer update; no audio/ID-A scope change.
