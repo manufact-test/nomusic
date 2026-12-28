@@ -58,6 +58,8 @@ jobs:
           python3 - <<'PY'
           import json
           with open("celikom-live-catalog.json",encoding="utf-8") as f: r=json.load(f)
+          print("LIVE_CATALOG_ROOT_KEYS="+",".join(r.keys()))
+          print("LIVE_CATALOG_PROOF_DATABASE="+repr(r.get("database"))+" WRITES="+repr(r.get("no_database_writes")))
           assert r["no_database_writes"] is True and r["database"]=="celikom_cutover_20261124"
           print("CELIKOM_LIVE_TRACKS_YANDEX="+str(len(r["tracks"])))
           print("CELIKOM_LIVE_REQUESTS_YANDEX="+str(len(r["requests"])))
