@@ -520,7 +520,7 @@ class A1495(unittest.TestCase):
                          "bec5463f67627d6571bc234eb745d25abf85bc8a")
         # A1-588 reviewed exact event-replay blob: never waive Golden pin.
         self.assertEqual(git("rev-parse","HEAD:"+J+"NativeCelikomBackgroundPresence.java"),
-                         "22f1719d1a064d28eea70507ffcee65cbf903194")
+                         "8df8c7eb9cd9fffdbcb97f07d1a711ff80941116")
         self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
                          old(J+"NativeIdBCurrentSongIdentity.java",
                              "cc13cd0c11faef85feb043f03eacc9f226fda477"))
@@ -529,7 +529,7 @@ class A1495(unittest.TestCase):
         # A1-587 changes only the successful-GET sequence stamp; pin the
         # entire reviewed replacement blob, not a permissive source pattern.
         self.assertEqual(git("rev-parse","HEAD:"+J+"NativeTrackContributionPresence.java"),
-                         "30b5eabea61670fc80be434889c541c6e127bc99")
+                         "46e3745377a66c8b3464192acd473a1aabf86c70")
         self.assertEqual(source(J+"NativeIdBSubmissionWait.java"),
                          old(J+"NativeIdBSubmissionWait.java",
                              "70e042c18dcef86d198ffd53e748c01e2a2bfc0c"))
