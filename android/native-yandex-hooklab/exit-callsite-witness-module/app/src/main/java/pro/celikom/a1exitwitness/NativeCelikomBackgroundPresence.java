@@ -398,7 +398,12 @@ final class NativeCelikomBackgroundPresence {
                 }
                 unresolvedRetries=0;
                 main.removeCallbacks(contributionRetry);
-                changed=contributionPresence.observe(
+                String provenSameSource=ExitCallsiteWitness
+                    .continuousA1513StatusSourceForRetention(pinned);
+                boolean reassociated=idb.equals(provenSameSource)
+                    &&contributionPresence.reassociateVerifiedSameSource(
+                        idb,pinned.revision,pinned.ownerEpoch,scope);
+                changed=reassociated||contributionPresence.observe(
                     idb,pinned.revision,pinned.ownerEpoch,scope,true);
                 boolean requested;
                 if(forceContributionRefresh||changed) {

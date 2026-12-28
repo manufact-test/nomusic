@@ -42,6 +42,7 @@ public final class NativeTrackContributionPresenceTest {
         inconsistentPayloadFailsClosed();
         verifiedSameSourceSurvivesTemporaryProofGap();
         verifiedStatusSurvivesNetworkErrorButNotSwitch();
+        sourceVerifiedRevisionBumpReassociatesWithoutOldGet();
     }
 
     private static void apiNoneAndAllIndependentStates() {
@@ -335,6 +336,32 @@ public final class NativeTrackContributionPresenceTest {
         h.presence.observe("1944608",10L,4L,"account-B",true);
         equal(false,h.presence.viewFor(10L,4L,"account-B").available,
             "account and owner switch must not inherit result");
+    }
+
+
+    private static void sourceVerifiedRevisionBumpReassociatesWithoutOldGet() {
+        Harness h=new Harness();
+        h.presence.observe("1944608",8L,3L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(state("none","pending","requested",false,false),null);
+        h.presence.refresh(h.now.addAndGet(16_000L));
+        equal(true,h.presence.reassociateVerifiedSameSource(
+            "1944608",9L,3L,"account-A"),
+            "independently verified same source may migrate server status");
+        NativeTrackContributionPresence.View v=h.presence.viewFor(9L,3L,"account-A");
+        equal(true,v.available,"verified status survives exact same-source revision");
+        equal("pending",v.requestStatus,"verified pending not downgraded");
+        h.requests.get(1).reply.done(state("none","none","none",true,true),null);
+        equal("pending",h.presence.viewFor(9L,3L,"account-A").requestStatus,
+            "stale GET from old revision must not override retained state");
+        equal(false,h.presence.reassociateVerifiedSameSource(
+            "54161223",10L,3L,"account-A"),"different ID cannot migrate view");
+        equal(false,h.presence.reassociateVerifiedSameSource(
+            "1944608",10L,4L,"account-B"),"different account cannot migrate view");
+        h.presence.refresh(h.now.addAndGet(16_000L));
+        h.requests.get(2).reply.done(state("none","reviewed","reviewed",false,false),null);
+        equal("reviewed",h.presence.viewFor(9L,3L,"account-A").requestStatus,
+            "fresh same-source GET eventually updates view");
     }
 
     private static Map<String,Object> state(

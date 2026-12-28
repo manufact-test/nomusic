@@ -179,6 +179,33 @@ final class NativeTrackContributionPresence {
         }
     }
 
+    /**
+     * A1-583: rebind an already verified server view after a MediaSession
+     * revision bump ONLY when the caller has independently confirmed the
+     * identical live original source and ID-B. Old GET generations are fenced
+     * out; this does not authorize submission.
+     */
+    boolean reassociateVerifiedSameSource(
+            String verifiedId,long nextRevision,long nextOwnerEpoch,
+            String nextAccountScope) {
+        synchronized(this) {
+            if(!isExactId(verifiedId)||!verifiedId.equals(trackId)
+                    ||!Objects.equals(nextAccountScope,accountScope)
+                    ||nextOwnerEpoch!=ownerEpoch||nextRevision<0L
+                    ||!view.available)return false;
+            if(revision==nextRevision)return false;
+            revision=nextRevision;
+            generation++;
+            requestSequence++;
+            refreshing=false;
+            lastAttemptAt=0L;
+            view=new View(true,false,view.requestStatus,view.audioStatus,
+                nextRevision,nextOwnerEpoch,nextAccountScope);
+        }
+        notifyChanged();
+        return true;
+    }
+
     boolean refresh(long nowElapsedMs) {
         final String id;
         final String scope;
