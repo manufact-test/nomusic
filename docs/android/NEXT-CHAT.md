@@ -1,3 +1,13 @@
+## A1-591 100.56 / 24025684 — PRIVATE APK BUILT AND VERIFIED, HONOR 50 RUNTIME PENDING
+
+**Owner GitHub Actions [#52321578649](https://github.com/manufact-test/nomusic/actions/runs/52321578649): validate SUCCESS + build-and-deliver SUCCESS.** Source/build commit `535ede160debf53623938d57e3d2ee8eb9556d86`. Private artifact `18062345861`, `celikom-a1-497-24025684-update-center-owner-test-private`; ZIP contains **exactly one** signed `CELIKOM-A1-497-24025684-UPDATE-CENTER-OWNER-CANDIDATE.apk`. Extracted original file delivered as **`CELIKOM-A1-591-10056-UPDATE_EXISTING.apk`**, not ZIP. File size **72 658 982 bytes**; APK SHA-256 `d3f70ee8ff8db15ea9335e12fca8b3e08a41f8d8404b602d720e6be6b832a44d`, independently matched actual extracted bytes, `BUILD-PROVENANCE.json` and `SHA256SUMS.txt`. Manifest: `pro.celikom.yandex.nativeclonelab`, `24025684`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` equals installed 100.55, install mode UPDATE_EXISTING, `first_install_authorized=false`, `product_release=false`, `native_runtime_tested=false`. **No Stable/OTA/public/Floki release.**
+
+**Tests:** standalone [#52321237388](https://github.com/manufact-test/nomusic/actions/runs/52321237388) success first/seek/album IDA-IDB, [#52321922133](https://github.com/manufact-test/nomusic/actions/runs/52321922133) source/JVM success, [#52321578649](https://github.com/manufact-test/nomusic/actions/runs/52321578649) full private owner CI/build success. A1-563 deep Android source CI #52321922023 was in progress at document writing; check final result. **Runtime HONOR50 still PENDING**, 100.55 was runtime FAILED, do not claim new runtime PASSED.
+
+**Next user action:** install *direct* APK `CELIKOM-A1-591-10056-UPDATE_EXISTING.apk` over existing 100.55 without uninstall/wipe; test cold first song, seek, 20+ My Wave↔album, flags NONE/PENDING/REVIEWED, no wrong status or POST; collect full diagnostics TXT. Physical test result is the remaining decision gate.
+
+---
+
 # CELIKOM — A1-591 / 2026-12-28 — 100.56 PRIVATE UPDATE_EXISTING, runtime HONOR50 pending
 
 ## Goal
