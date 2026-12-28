@@ -30,3 +30,8 @@
 Поставить **поверх 100.53 без удаления данных**. На 5 холодных запусках проверить первую песню; затем повторить сценарий «Моя волна → альбом → песня альбома → Моя волна» и 20 быстрых переключений A→B/B→C/A→B→A. Проверить Suggest сразу и через 20+ секунд, NONE/PENDING/REVIEWED/UNKNOWN, отсутствие пустоты и скачка, отсутствие неверного ID или двойного POST. Экспортировать полный TXT, включая `IDB_PRESENCE_ID_RESOLVE` (`DEFERRED/IDENTITY_EVENT_REPLAY_QUEUED`, `REPLAYED/COALESCED_CURRENT_SONG_EVENT`), `A1_585_STATUS_ARCHIVE`; из-за предыдущих dropped events не объявлять runtime PASS без этого теста.
 
 **Rollback:** приватная 100.53 / 24025681, [owner Actions #52289553010](https://github.com/manufact-test/nomusic/actions/runs/52289553010). Обычная установка более низкого versionCode Android невозможна без специального сценария; не удалять приложение ради отката без проверки.
+
+
+---
+
+**Runtime HONOR 50 после публикации A1-588 / 100.54 (28.12.2026): FAIL.** Первый трек иногда без статуса; альбом ↔ «Моя волна» вызывает длительную потерю status proof. Не считать 100.54 исправлением. Новый forensic/TZ: [A1-589](./CELIKOM-A1-589-10054-RUNTIME-FAIL-ROOT-CAUSE-AND-10055-IMPLEMENTATION-TZ-20261228.md), source TXT `CELIKOM-A1-Diagnostics-1798465128798.txt` (RAW приватный, не в GitHub; 5055 строк, 3563 пропущенных events). Status-only coalescing активен; проблема в exact selected/issuer/source→session join. Никаких новых APK/изменений code в рамках этой docs-only передачи.
