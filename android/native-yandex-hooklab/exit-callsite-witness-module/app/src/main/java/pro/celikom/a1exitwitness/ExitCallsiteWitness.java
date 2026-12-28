@@ -8776,6 +8776,227 @@ public final class ExitCallsiteWitness extends XposedModule {
             armedAtMs=android.os.SystemClock.elapsedRealtime();
         }
     }
+    // A1-598: only the exact already-selected song whose audio has JUST
+    // become approved may request a single same-song publisher reprepare.
+    private final NativeApprovedSongSourceRefreshGate approvedSourceRefreshGate=
+        new NativeApprovedSongSourceRefreshGate();
+    private NativeCelikomBackgroundPresence approvedRefreshBackground;
+    private final Runnable approvedRefreshListener=this::onApprovedSourceStatusChanged;
+    private ApprovedSourceRefreshAttempt approvedRefreshAttempt;
+
+    private static final class ApprovedSourceRefreshAttempt {
+        final NativeCurrentSong.Snapshot song;
+        final NativeOwnerControlPlane control;
+        final NativeRendererStreamEvidence.FreshPublisherSourceTicket source;
+        final android.media.session.MediaSession session;
+        final String exactIdB,accountScope;
+        final long ownerEpoch;
+        NativePublisherTransport.ReloadTicket reload;
+        boolean dispatched,positionSeekRequested;
+        ApprovedSourceRefreshAttempt(NativeCurrentSong.Snapshot song,
+                NativeOwnerControlPlane control,
+                NativeRendererStreamEvidence.FreshPublisherSourceTicket source,
+                android.media.session.MediaSession session,String exactIdB,
+                String accountScope,long ownerEpoch) {
+            this.song=song;this.control=control;this.source=source;
+            this.session=session;this.exactIdB=exactIdB;
+            this.accountScope=accountScope;this.ownerEpoch=ownerEpoch;
+        }
+    }
+
+    /** Called on the existing background status MAIN callback, never audio I/O. */
+    private void onApprovedSourceStatusChanged() {
+        NativeCelikomBackgroundPresence background=approvedRefreshBackground;
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
+        if(background==null||control==null||state==null||state.song==null
+                ||!state.signedIn||!control.hasSession()
+                ||!control.enabled()||ownerManualStopped
+                ||state.ownerEpoch!=control.ownerEpoch()) {
+            approvedSourceRefreshGate.clear();
+            return;
+        }
+        synchronized(ownerRestoreLock) {
+            if(ownerRestoreAttempt!=null||ownerPublisherStartAttempt!=null
+                    ||ownerManualRestartRequested||approvedRefreshAttempt!=null)
+                return;
+        }
+        String exact=NATIVE_RENDERER_EVIDENCE.currentExactPublisherTrackIdForSource();
+        if(exact==null||!NativeFileInfoReplacementPolicy.allowsTrackId(exact))
+            return;
+        String scope=NativeCelikomBackgroundPresence.sessionScope(
+            background.applicationContextForStatus(),control);
+        if(scope==null||scope.isEmpty())return;
+        NativeRendererStreamEvidence.FreshPublisherSourceTicket selected=
+            NATIVE_RENDERER_EVIDENCE.armFreshPublisherSourceReload(exact);
+        if(selected==null)return;
+        NativeWindowSongPresence window=background.presence();
+        NativeWindowSongPresence.View catalogue=window.view();
+        NativeTrackContributionPresence.View contribution=
+            background.contributionViewFor(state);
+        boolean exactCatalogue=window.matchesPublisher(state.song.id,exact,
+            state.revision,state.ownerEpoch);
+        boolean exactContribution=exact.equals(currentA1513IdBForStatusRead(state));
+        String status=null;
+        if(exactCatalogue&&!catalogue.refreshing)
+            status=catalogue.status;
+        if(exactContribution&&contribution.available&&!contribution.refreshing) {
+            String audio=contribution.audioStatus;
+            if("approved".equals(audio)||status==null)status=audio;
+        }
+        if(status==null)return;
+        String identity=scope+"|"+state.song.id+"|"+state.revision+"|"
+            +state.ownerEpoch+"|"+exact;
+        if(!approvedSourceRefreshGate.observe(identity,selected.previousSource,
+                selected.previousGeneration,status))return;
+
+        android.media.session.MediaSession session=selectedPublisherMediaSession();
+        if(session==null||!isApprovedSourceSessionPlaying(session))return;
+        ApprovedSourceRefreshAttempt attempt=new ApprovedSourceRefreshAttempt(
+            state.song,control,selected,session,exact,scope,state.ownerEpoch);
+        synchronized(ownerRestoreLock) {
+            if(approvedRefreshAttempt!=null)return;
+            approvedRefreshAttempt=attempt;
+        }
+        emitFileInfoCorrelation(exact,"A1_598_APPROVED_SOURCE_REFRESH",
+            "CURRENT_SONG_NEW_APPROVAL_GRANT_REQUESTED");
+        control.whenCurrentTrackAudioReady(exact,ready->
+            onApprovedSourceGrantReady(attempt,ready));
+    }
+
+    private boolean isApprovedSourceSessionPlaying(
+            android.media.session.MediaSession session) {
+        try {
+            if(session==null||!session.isActive())return false;
+            android.media.session.MediaController controller=session.getController();
+            android.media.session.PlaybackState playing=
+                controller==null?null:controller.getPlaybackState();
+            return playing!=null&&playing.getState()
+                ==android.media.session.PlaybackState.STATE_PLAYING;
+        }catch(Throwable ignored){return false;}
+    }
+
+    private boolean approvedRefreshCurrent(ApprovedSourceRefreshAttempt attempt,
+            boolean originalSourceRequired) {
+        if(attempt==null||!attempt.control.enabled()||ownerManualStopped
+                ||attempt.ownerEpoch!=attempt.control.ownerEpoch()
+                ||!attempt.control.hasSession()||ownerManualRestartRequested
+                ||selectedPublisherMediaSession()!=attempt.session
+                ||!isApprovedSourceSessionPlaying(attempt.session)
+                ||!sameCustomerSongSnapshot(attempt.song,CURRENT_CUSTOMER_SONG.snapshot())
+                ||!attempt.exactIdB.equals(
+                    NATIVE_RENDERER_EVIDENCE.currentExactPublisherTrackIdForSource()))
+            return false;
+        NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
+        if(state==null||state.ownerEpoch!=attempt.ownerEpoch
+                ||!state.signedIn)return false;
+        NativeCelikomBackgroundPresence background=approvedRefreshBackground;
+        if(background==null||!attempt.accountScope.equals(
+                NativeCelikomBackgroundPresence.sessionScope(
+                    background.applicationContextForStatus(),attempt.control)))
+            return false;
+        synchronized(ownerRestoreLock) {
+            if(approvedRefreshAttempt!=attempt
+                    ||ownerRestoreAttempt!=null||ownerPublisherStartAttempt!=null)
+                return false;
+        }
+        if(originalSourceRequired) {
+            NativeRendererStreamEvidence.FreshPublisherSourceTicket selected=
+                NATIVE_RENDERER_EVIDENCE.armFreshPublisherSourceReload(attempt.exactIdB);
+            return selected!=null
+                &&selected.previousSource==attempt.source.previousSource
+                &&selected.previousGeneration==attempt.source.previousGeneration;
+        }
+        return true;
+    }
+
+    private void finishApprovedSourceRefresh(
+            ApprovedSourceRefreshAttempt attempt,boolean success,String reason) {
+        synchronized(ownerRestoreLock) {
+            if(approvedRefreshAttempt!=attempt)return;
+            approvedRefreshAttempt=null;
+        }
+        emitFileInfoCorrelation(attempt.exactIdB,
+            "A1_598_APPROVED_SOURCE_REFRESH",
+            success?"FRESH_CELIKOM_SELECTED_READ_AND_POSITION_VERIFIED":reason);
+    }
+
+    private void onApprovedSourceGrantReady(
+            ApprovedSourceRefreshAttempt attempt,String result) {
+        if(!approvedRefreshCurrent(attempt,true)) {
+            finishApprovedSourceRefresh(attempt,false,"CANCELLED_CHANGED_SOURCE_OR_OWNER");
+            return;
+        }
+        if(!"grant_ready".equals(result)
+                ||!attempt.control.hasVerifiedCurrentTrackReplacement(attempt.exactIdB)) {
+            finishApprovedSourceRefresh(attempt,false,"EXACT_AUDIO_GRANT_UNAVAILABLE");
+            return;
+        }
+        NativePublisherTransport.ReloadTicket reload=
+            NativePublisherTransport.prepareRestore(attempt.session,attempt.song);
+        if(reload==null||!reload.canDispatch()||reload.callbackName()==null
+                ||!hasPublisherCallbackForSession(
+                    attempt.session,reload.callbackName())) {
+            finishApprovedSourceRefresh(attempt,false,"CURRENT_SONG_REPREPARE_UNAVAILABLE");
+            return;
+        }
+        if(!approvedRefreshCurrent(attempt,true)) {
+            finishApprovedSourceRefresh(attempt,false,"CANCELLED_BEFORE_REPREPARE");
+            return;
+        }
+        attempt.reload=reload;
+        String dispatched=reload.dispatchOnce();
+        if(!"REPREPARE_REQUESTED".equals(dispatched)
+                &&!"PREPARE_AND_PLAY_REQUESTED".equals(dispatched)) {
+            finishApprovedSourceRefresh(attempt,false,
+                "SAME_SONG_REPREPARE_FAILED_"+dispatched);
+            return;
+        }
+        attempt.dispatched=true;
+        emitFileInfoCorrelation(attempt.exactIdB,"A1_598_APPROVED_SOURCE_REFRESH",
+            "ONE_SAME_SONG_REPREPARE_DISPATCHED");
+        verifyApprovedSourceRefresh(attempt,32);
+    }
+
+    private void verifyApprovedSourceRefresh(
+            ApprovedSourceRefreshAttempt attempt,int remaining) {
+        new android.os.Handler(Looper.getMainLooper()).postDelayed(()->{
+            if(!attempt.dispatched||!approvedRefreshCurrent(attempt,false)) {
+                finishApprovedSourceRefresh(attempt,false,
+                    "CANCELLED_AFTER_SONG_OWNER_OR_PLAYBACK_CHANGE");
+                return;
+            }
+            String selected=NATIVE_RENDERER_EVIDENCE
+                .verifyFreshPublisherSourceReload(attempt.source);
+            long generation=NATIVE_RENDERER_EVIDENCE.currentOriginalSourceGeneration();
+            boolean celikomBytes="FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(selected)
+                &&MODE_TRANSITION_READ_WITNESS.hasSelectedCelikomPositiveRead(
+                    generation,attempt.ownerEpoch);
+            if(celikomBytes&&attempt.control.hasVerifiedCurrentTrackReplacement(
+                    attempt.exactIdB)) {
+                if(!attempt.positionSeekRequested) {
+                    String seek=attempt.reload.seekToOriginalPosition();
+                    if(!"ORIGINAL_POSITION_SEEK_REQUESTED".equals(seek)) {
+                        finishApprovedSourceRefresh(attempt,false,
+                            "SAME_SONG_POSITION_RESTORE_UNAVAILABLE");
+                        return;
+                    }
+                    attempt.positionSeekRequested=true;
+                    verifyApprovedSourceRefresh(attempt,8);
+                    return;
+                }
+                if(attempt.reload.isOriginalPositionRestored(
+                        attempt.session,attempt.song)) {
+                    finishApprovedSourceRefresh(attempt,true,selected);
+                    return;
+                }
+            }
+            if(remaining>1)verifyApprovedSourceRefresh(attempt,remaining-1);
+            else finishApprovedSourceRefresh(attempt,false,
+                "FRESH_CELIKOM_SOURCE_OR_POSITION_NOT_VERIFIED");
+        },250L);
+    }
+
     private final Object ownerRestoreLock=new Object();
     private PublisherRestoreAttempt ownerRestoreAttempt;
     private PublisherStartAttempt ownerPublisherStartAttempt;
@@ -11457,9 +11678,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                     autoStartOwnerIfSession(activity);
                     // Application-scoped STATUS-only observer survives closed C dialogs,
                     // audio pause and Activity stop/screen lock without a new service.
-                    NativeCelikomBackgroundPresence.ensure(
-                        activity.getApplicationContext(),ownerControl(activity),
-                        CURRENT_CUSTOMER_SONG);
+                    NativeCelikomBackgroundPresence approvedBackground=
+                        NativeCelikomBackgroundPresence.ensure(
+                            activity.getApplicationContext(),ownerControl(activity),
+                            CURRENT_CUSTOMER_SONG);
+                    approvedRefreshBackground=approvedBackground;
+                    approvedBackground.addListener(approvedRefreshListener);
                     syncCustomerSongState();
                     if(customerNotification!=null) {
                         customerNotification.refreshIfPermissionGranted();
