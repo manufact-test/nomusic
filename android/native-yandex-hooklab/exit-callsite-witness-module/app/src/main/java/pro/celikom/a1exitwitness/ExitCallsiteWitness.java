@@ -134,6 +134,69 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A1-585 owner-only status trace is independent of the general journal
     // and the A1-512 archive. First-song evidence is retained if its tail drops.
     // Only bounded stage, reason and ephemeral object tokens are stored.
+
+    // A1-586: candidate references observed by the EXISTING original
+    // period-prepare and signed child-birth callbacks. This is NOT an ID-B
+    // detector and cannot authorize GET or an action. Each candidate is
+    // independently revalidated against the exact currently selected live
+    // Timeline/Source by the frozen original renderer witness, then against
+    // the unchanged A1-513 child/period/DataSource/issuer proof.
+    private static final class A1586CandidateRef {
+        final java.lang.ref.WeakReference<Object> source,value;
+        final long epoch;
+        A1586CandidateRef(Object s,Object v,long e) {
+            source=new java.lang.ref.WeakReference<>(s);
+            value=new java.lang.ref.WeakReference<>(v);
+            epoch=e;
+        }
+    }
+    private static final Object A1_586_STATUS_REFS_LOCK=new Object();
+    private static final java.util.ArrayDeque<A1586CandidateRef>
+        A1_586_PERIOD_REFS=new java.util.ArrayDeque<>(),
+        A1_586_CHILD_REFS=new java.util.ArrayDeque<>();
+    private static final int MAX_A1_586_STATUS_REFERENCES=24;
+
+    private static void rememberA1586Reference(
+            java.util.ArrayDeque<A1586CandidateRef> list,
+            Object source,Object value,long epoch) {
+        if(source==null||value==null||epoch<0L)return;
+        synchronized(A1_586_STATUS_REFS_LOCK) {
+            for(A1586CandidateRef prior:list) {
+                if(prior.epoch==epoch&&prior.source.get()==source
+                        &&prior.value.get()==value)return;
+            }
+            list.addLast(new A1586CandidateRef(source,value,epoch));
+            while(list.size()>MAX_A1_586_STATUS_REFERENCES)
+                list.removeFirst();
+        }
+    }
+
+    private static Object[] selectedA1586OriginalStatusCandidate(
+            Object source,long epoch) {
+        if(source==null||epoch<0L)return null;
+        final java.util.ArrayList<Object> periods=new java.util.ArrayList<>();
+        final java.util.ArrayList<Object> children=new java.util.ArrayList<>();
+        synchronized(A1_586_STATUS_REFS_LOCK) {
+            for(A1586CandidateRef ref:A1_586_PERIOD_REFS)
+                if(ref.epoch==epoch&&ref.source.get()==source
+                        &&ref.value.get()!=null)
+                    periods.add(ref.value.get());
+            for(A1586CandidateRef ref:A1_586_CHILD_REFS)
+                if(ref.epoch==epoch&&ref.source.get()==source
+                        &&ref.value.get()!=null)
+                    children.add(ref.value.get());
+        }
+        Object selectedPeriod=null,selectedItem=null;
+        for(Object period:periods)for(Object item:children) {
+            if(!NATIVE_RENDERER_EVIDENCE.exactCurrentOriginalMediaItemForPeriod(
+                    period,source,item))continue;
+            if(selectedPeriod!=null&&(selectedPeriod!=period||selectedItem!=item))
+                return null; // ambiguous candidate graph: FAIL CLOSED
+            selectedPeriod=period;selectedItem=item;
+        }
+        return selectedPeriod==null?null:new Object[]{selectedPeriod,source,selectedItem};
+    }
+
     private static final Object A1_585_STATUS_ARCHIVE_LOCK=new Object();
     private static final java.util.LinkedHashSet<String> A1_585_STATUS_KEYS=
         new java.util.LinkedHashSet<>();
@@ -4873,6 +4936,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     @Override public void beforeOriginalPeriodPrepare(
                             long generation,Object track,Object album,Object source,
                             Object period,Object originalDataSourceCandidate) {
+                        rememberA1586Reference(A1_586_PERIOD_REFS,
+                            source,period,generation);
                         String idbPreparedStatus=STAGE_B_AUDIO.recordA1513IdBPreparedPeriod(
                             period,source,track,album,originalDataSourceCandidate,generation);
                         emitA1513IdBDiagnostic("A1_513_IDB_PREPARED_PERIOD",
@@ -9687,6 +9752,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         originalChild,chain.getArg(2),derivedChildOf6,
                                         chain.getArg(1),idbOriginalFactory,setter,
                                         idbSignedChildCallProof,chain.getArg(0),chain.getArg(3));
+                                    if(idbSignedChildCallProof!=null
+                                            &&idbChildBirthStatus!=null
+                                            &&idbChildBirthStatus.startsWith("CHILD_BIRTH_STORED")
+                                            &&setter!=null&&setter.length>4
+                                            &&setter[4] instanceof Long)
+                                        rememberA1586Reference(A1_586_CHILD_REFS,
+                                            source,derivedChildOf6,
+                                            ((Long)setter[4]).longValue());
                                     A1530IdBSessionAudit.observeChild(
                                         source,setter!=null&&setter.length>4
                                             &&setter[4] instanceof Long
@@ -12583,9 +12656,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // Status-only read via the original live Timeline/Period gate.
                 // No busy loop and never blocks the positive audio read.
                 A1562_PENDING_READ_HANDLER.post(()->{
-                    Object[] selected=NATIVE_RENDERER_EVIDENCE
-                        .reobserveExactCurrentSourceMediaItemForStatusOnly(
-                            selectedSource,selectedHolder);
+                    Object[] selected=selectedA1586OriginalStatusCandidate(
+                        selectedSource,observedEpoch);
+                    Object[] live=NATIVE_RENDERER_EVIDENCE
+                        .inspectA1561OwnerCurrentSourceAtRead();
+                    if(live==null||live.length<8
+                            ||!"MATCH".equals(live[0])
+                            ||live[1]!=selectedSource||live[7]!=selectedHolder)
+                        selected=null;
                     recordA1585Status("A1586_EARLY_SELECTED_WITNESS",
                         selected!=null?"EXACT":"UNAVAILABLE",
                         selected!=null?"ORIGINAL_TIMELINE_SOURCE_MATCH":
@@ -12698,11 +12776,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             reason="CURRENT_OWNER_CHANGED";
         Object[] selected=null;
         if(reason==null) {
-            selected=NATIVE_RENDERER_EVIDENCE
-                .reobserveExactCurrentSourceMediaItemForStatusOnly(source,holder);
-            if(selected==null||selected.length<8||selected[1]!=source
-                    ||selected[7]!=holder||selected[0]==null
-                    ||selected[2]==null)
+            selected=selectedA1586OriginalStatusCandidate(source,setterEpoch);
+            if(selected==null||selected.length<3||selected[1]!=source
+                    ||selected[0]==null||selected[2]==null)
                 reason="CURRENT_SELECTED_MEDIAITEM_NOT_PROVEN";
         }
         StageBAudioEvidence.CurrentPeriodSourceTrackId identity=null;

@@ -4316,43 +4316,6 @@ final class NativeRendererStreamEvidence {
             Long.valueOf(generation),engine,holder};
     }
 
-
-    /**
-     * A1-586 STATUS-ONLY: re-run the EXISTING exact current Timeline/Source
-     * MediaItem read when A1-562's first positive read preceded the renderer
-     * selected-item callback. No new ID-B finder, queue changes or audio grant.
-     * The same source, holder, original period, Timeline and setter generation
-     * must still be current before returning an existing exact witness.
-     */
-    synchronized Object[] reobserveExactCurrentSourceMediaItemForStatusOnly(
-            Object expectedSource,Object expectedHolder) {
-        if(expectedSource==null||expectedHolder==null)return null;
-        Object[] ownerBefore=inspectA1561OwnerCurrentSourceAtRead();
-        if(ownerBefore==null||ownerBefore.length<8
-                ||!"MATCH".equals(ownerBefore[0])
-                ||ownerBefore[1]!=expectedSource||ownerBefore[7]!=expectedHolder)
-            return null;
-        Object[] already=currentExactSourceMediaItemWitness();
-        if(already!=null&&already[1]==expectedSource
-                &&already[7]==expectedHolder)return already;
-        OriginalPlayerEngineLink playerLink=originalPlayerEngineLink;
-        Object engine=playerLink==null?null:playerLink.engine.get();
-        if(engine==null||playerLink.source.get()!=expectedSource)return null;
-        Object selected=observeSelectedMediaItemSameRead(
-            engine,expectedHolder,expectedSource);
-        if(selected==null)return null;
-        Object[] after=inspectA1561OwnerCurrentSourceAtRead();
-        if(after==null||after.length<8||!"MATCH".equals(after[0])
-                ||after[1]!=expectedSource||after[7]!=expectedHolder
-                ||after[2]!=ownerBefore[2]||after[3]!=ownerBefore[3]
-                ||after[4]!=ownerBefore[4]
-                ||!java.util.Objects.equals(after[5],ownerBefore[5]))
-            return null;
-        Object[] exact=currentExactSourceMediaItemWitness(selected);
-        return exact!=null&&exact[1]==expectedSource
-            &&exact[7]==expectedHolder?exact:null;
-    }
-
     /**
      * Re-read the exact MediaItem already retained by the existing renderer
      * witness. This adds no observer and never infers an item from metadata.
