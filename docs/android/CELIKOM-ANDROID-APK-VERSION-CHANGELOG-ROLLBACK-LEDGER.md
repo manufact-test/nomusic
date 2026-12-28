@@ -1,3 +1,11 @@
+## 28.12.2026 — A1-593 / CELIKOM 100.58 / 24025686 — PRIVATE OWNER SIGNED APK VERIFIED; HONOR50 UPLOAD RUNTIME PENDING
+
+[Owner Actions #52345124164](https://github.com/manufact-test/nomusic/actions/runs/52345124164): validate **SUCCESS**, build-and-deliver **SUCCESS**; code/build SHA `ff48bdabf4e39d9196cf30ef4201e6a2e2f4870a`. Artifact ID **18071746972**, private single APK `CELIKOM-A1-497-24025686-UPDATE-CENTER-OWNER-CANDIDATE.apk` (72 663 078 bytes), SHA-256 `63b29c95817352603c5eb181bc24b38d297740dfdf32d2d1e81f8f9181be3a88` verified against provenance and SHA256SUMS. Package `pro.celikom.yandex.nativeclonelab`; `versionCode=24025686`, `install_mode=UPDATE_EXISTING`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, matches previous installed 100.57. Private direct APK shared with owner. No Stable/OTA/Floki/Store/public promotion.
+
+Upload now reuses the already server-verified exact ID-B current Source GET, scoped to current ID-A revision/owner/account; requires `audioStatus=none` and allows existing suggestion `requestStatus=pending/reviewed`; no 45s legacy issuer wait or destructive pre-POST status reset. Same upload file/rights/duration and server `request_id`/SHA/pending dedup. Lower Suggest/ID-A/audio untouched. Source-only/JVM/DOM/owner CI PASS. **Physical HONOR50 Upload test pending**; 100.57 Suggest has physical runtime PASS (2 real submitted POST, real admin display). Do not claim 100.58 production or runtime PASS. Rollback 100.57 requires a higher-versionCode signed recovery; no uninstall/data wipe.
+
+---
+
 ## 28.12.2026 — A1-593 / CELIKOM 100.58 / 24025686 — Upload exact-IDB GET route, PRIVATE BUILD AUTHORIZED
 
 **100.57 / 24025685 HONOR 50 runtime подтверждён:** две реальные Suggest-заявки POST получены в админке, старого ожидания/дублей нет; зелёные статусы и переключения работали. Верхняя «Загрузить версию» в 100.57 оставалась на старом `NativeIdBSubmissionWait` и вызывала `invalidatePending` до отправки, поэтому runtime Upload ещё нельзя считать подтверждённым.
