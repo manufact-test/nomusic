@@ -295,6 +295,23 @@ def main():
     exit_source = read(EXIT)
     assert "CURRENT_IDB_STATUS_READ.captureForStatus(" in exit_source
     assert "CURRENT_IDB_STATUS_READ.resolveCurrentStatusId(" in exit_source
+    # A1-591: read-only GET joins the real current Original Source creator with
+    # already-selected ID-A session; no issuer/MediaItem requirement or POST.
+    assert "currentA1591SelectedSourceCreatorForStatus(state,owner)" in exit_source
+    assert "resolveActiveOriginalSourceStatusIdB(" in exit_source
+    active_read = between(exit_source,
+        "    private static String currentA1591SelectedSourceCreatorForStatus(",
+        "    /**\n     * Previously resolved live source, for retaining")
+    for marker in ("inspectA1561OwnerCurrentSourceAtRead()",
+                   "inspectCurrentPeriodSourceTrackId(source)",
+                   "control.ownerEpoch()!=state.ownerEpoch",
+                   "latest.song!=state.song",
+                   "latest.revision!=state.revision",
+                   "resolveActiveOriginalSourceStatusIdB("):
+        assert marker in active_read, "A1-591 active-source ID-B read missing: "+marker
+    for forbidden in ("requestTrack(", "customerUpload(", "startPlayback(", "stopPlayback("):
+        assert forbidden not in active_read, "A1-591 must be read-only: "+forbidden
+    assert "resolveContributionIdForSubmit(" in background_source
     assert "state.publisherTrackId==null)return null" not in exit_source
     assert "sessionSnapshot" in read(
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBStatusReadLatch.java")

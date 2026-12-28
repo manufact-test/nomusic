@@ -393,6 +393,68 @@ final class NativeIdBStatusReadLatch {
         return null;
     }
 
+
+    /**
+     * A1-591 READ-ONLY: correlate the already-active original Yandex Source
+     * creator ID-B with the currently displayed ID-A MediaSession revision.
+     * Unlike a POST proof, a status GET does not need FileInfo issuer,
+     * selected MediaItem or an audio-read replay.
+     *
+     * The owner has ALREADY been proven to be the live SLOT_B / PeriodID by
+     * the caller. Source-generation observations fence next-track prefetch:
+     * a DIFFERENT creator ID cannot use the previous song snapshot.
+     * Same creator ID across a new Source is an ordinary seek/reprepare.
+     */
+    synchronized String resolveActiveOriginalSourceStatusIdB(
+            String creatorId,long ownerEpoch,long setterEpoch,Object[] liveOwner,
+            Object sessionSnapshot,long sessionRevision) {
+        if(creatorId==null||!creatorId.matches("[1-9][0-9]{0,23}")
+                ||ownerEpoch<0L||sessionSnapshot==null||sessionRevision<0L
+                ||!validOwner(liveOwner,setterEpoch))return null;
+
+        SeenSource currentObservation=null;
+        for(SeenSource seen:observedSources) {
+            if(seen.same(ownerEpoch,setterEpoch,liveOwner[1])) {
+                currentObservation=seen;
+                break;
+            }
+        }
+        ActiveStatusRead previous=activeStatusRead;
+        if(previous!=null&&previous.ownerEpoch!=ownerEpoch)previous=null;
+        boolean sameSongAndCreator=previous!=null
+            &&previous.sessionSnapshot==sessionSnapshot
+            &&previous.id.equals(creatorId);
+        // B/C original Source may become current while MediaSession still
+        // displays A/B. The existing renderer-source observation carries
+        // the minimum real metadata revision required for that generation.
+        if(currentObservation!=null
+                &&(sessionRevision<currentObservation.revision
+                    ||sessionRevision<currentObservation.minimumRevision)
+                &&!sameSongAndCreator)return null;
+        if(previous!=null&&!previous.id.equals(creatorId)
+                &&(previous.sessionSnapshot==sessionSnapshot
+                    ||sessionRevision<=previous.sessionRevision))return null;
+
+        activeStatusRead=new ActiveStatusRead(
+            creatorId,sessionSnapshot,sessionRevision,ownerEpoch);
+        return creatorId;
+    }
+
+    private static final class ActiveStatusRead {
+        final String id;
+        final Object sessionSnapshot;
+        final long sessionRevision,ownerEpoch;
+        ActiveStatusRead(String id,Object sessionSnapshot,long sessionRevision,
+                long ownerEpoch) {
+            this.id=id;
+            this.sessionSnapshot=sessionSnapshot;
+            this.sessionRevision=sessionRevision;
+            this.ownerEpoch=ownerEpoch;
+        }
+    }
+
+    private ActiveStatusRead activeStatusRead;
+
     private Evidence evidence;
 
     synchronized void record(String id,Object song,long revision,long ownerEpoch,

@@ -49,6 +49,7 @@ public final class NativeIdBStatusReadLatchTest {
         unprovedFirstSourceCannotBindNextExactSourceToOldSession();
         lateFirstSourceCannotCaptureAfterOwnerChanged();
         lateSelectedSourceAndAlbumIssuerCannotBorrowSession();
+        activeOriginalSourceReadWithoutIssuerOrMediaItem();
         System.out.println("A1_582_STATUS_READ_LATCH_PASS");
     }
     /**
@@ -378,6 +379,84 @@ public final class NativeIdBStatusReadLatchTest {
      * to bind some other Source. Album issuer absence is likewise no capture.
      * Only the eventual independent exact proof creates a status identity.
      */
+
+    /**
+     * A1-591: first track and seek do NOT require selected MediaItem or
+     * issuer for a read-only server status. A real A->B->C or album switch
+     * still must wait for the corresponding ID-A MediaSession revision.
+     */
+    private static void activeOriginalSourceReadWithoutIssuerOrMediaItem() {
+        NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
+        Object snapshotA=new Object(),snapshotB=new Object(),snapshotC=new Object();
+        Object[] a=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),1L);
+        Object[] seek=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),2L);
+        Object[] b=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),3L);
+        Object[] c=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),4L);
+        check(latch.observeSourceGeneration(5L,1L,a,snapshotA,10L),
+            "first actual original Source observed, without selected item");
+        check("1944608".equals(latch.resolveActiveOriginalSourceStatusIdB(
+            "1944608",5L,1L,a,snapshotA,10L)),
+            "first song ID-B is readable from the current Source without issuer");
+        check(latch.observeSourceGeneration(5L,2L,seek,snapshotA,10L),
+            "seek re-prepares a second Source for SAME song");
+        check("1944608".equals(latch.resolveActiveOriginalSourceStatusIdB(
+            "1944608",5L,2L,seek,snapshotA,10L)),
+            "seek keeps same ID-B rather than making button disappear");
+        check(latch.observeSourceGeneration(5L,3L,b,snapshotA,10L),
+            "next song Source can arrive before MediaSession updates");
+        check(latch.resolveActiveOriginalSourceStatusIdB(
+            "54161223",5L,3L,b,snapshotA,10L)==null,
+            "B must not steal A status while ID-A still displays A");
+        check("54161223".equals(latch.resolveActiveOriginalSourceStatusIdB(
+            "54161223",5L,3L,b,snapshotB,11L)),
+            "B status appears as soon as ID-A reports the actual next revision");
+        check(latch.observeSourceGeneration(5L,4L,c,snapshotB,11L),
+            "album's Source observed before current ID-A MediaSession advances");
+        check(latch.resolveActiveOriginalSourceStatusIdB(
+            "6738271",5L,4L,c,snapshotB,11L)==null,
+            "album may not inherit My Wave status");
+        check("6738271".equals(latch.resolveActiveOriginalSourceStatusIdB(
+            "6738271",5L,4L,c,snapshotC,12L)),
+            "album status works with current Source and ID-A without issuer");
+        check(latch.resolveActiveOriginalSourceStatusIdB(
+            "54161223",5L,3L,b,snapshotC,12L)==null,
+            "old wave Source cannot overwrite album status");
+        check(latch.resolveActiveOriginalSourceStatusIdB(
+            "6738271",6L,4L,c,snapshotC,12L)==null,
+            "owner epoch mismatch without a matching owner fails");
+        check(latch.resolveActiveOriginalSourceStatusIdB(
+            "0",5L,4L,c,snapshotC,12L)==null,
+            "invalid ID-B is not queried");
+        check(latch.resolveActiveOriginalSourceStatusIdB(
+            "6738271",5L,4L,owner(new Object(),c[1],c[2],c[3],c[4],5L),
+            snapshotC,12L)==null,
+            "setter epoch cannot disagree with current owner");
+        NativeIdBStatusReadLatch multi=new NativeIdBStatusReadLatch();
+        check(multi.observeSourceGeneration(8L,1L,a,snapshotA,20L),
+            "three-song observation A");
+        check(multi.observeSourceGeneration(8L,2L,b,snapshotA,20L),
+            "three-song observation B before metadata");
+        check(multi.observeSourceGeneration(8L,3L,c,snapshotA,20L),
+            "three-song observation C before metadata");
+        check(multi.resolveActiveOriginalSourceStatusIdB(
+            "6738271",8L,3L,c,snapshotB,21L)==null,
+            "C cannot consume B metadata even when no earlier ID-B was resolved");
+        check("6738271".equals(multi.resolveActiveOriginalSourceStatusIdB(
+            "6738271",8L,3L,c,snapshotC,22L)),
+            "C joins its own revision only");
+        NativeIdBStatusReadLatch afterLostCallback=new NativeIdBStatusReadLatch();
+        check("1944608".equals(afterLostCallback.resolveActiveOriginalSourceStatusIdB(
+            "1944608",2L,1L,a,snapshotA,1L)),
+            "cold start can recover direct live owner when first observer was missed");
+        check(afterLostCallback.resolveActiveOriginalSourceStatusIdB(
+            "54161223",2L,2L,b,snapshotA,1L)==null,
+            "even missed first observer cannot replace ID-B within one snapshot");
+    }
+
     private static void lateSelectedSourceAndAlbumIssuerCannotBorrowSession() {
         NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
         Object songA=new Object(),songB=new Object(),songAlbum=new Object();

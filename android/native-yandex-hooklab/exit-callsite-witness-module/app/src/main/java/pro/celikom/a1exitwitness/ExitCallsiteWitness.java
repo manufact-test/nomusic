@@ -914,6 +914,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             ?state.publisherTrackId:null;
         String id=CURRENT_IDB_STATUS_READ.resolveCurrentStatusId(
             state.song,state.revision,state.ownerEpoch,owner,boundPublisher);
+        if(id==null)
+            id=currentA1591SelectedSourceCreatorForStatus(state,owner);
         if(id==null) {
             // A1-589: revalidate only an already signed, actually-read exact
             // original Source on this EXISTING status wake. No guessed ID,
@@ -949,6 +951,55 @@ public final class ExitCallsiteWitness extends XposedModule {
                 &&(identity.candidateId==null||id.equals(identity.candidateId))
                 &&(identity.setterId==null||id.equals(identity.setterId))
                 ?id:null;
+    }
+
+    /**
+     * A1-591: active original Source -> creator ID-B -> displayed ID-A song,
+     * for the authenticated version-status GET only. Exact current owner,
+     * source/track/setter identity and song revision are reread, so a newer
+     * prefetch or stale callback cannot substitute the prior session.
+     * Never called by administrative POST / Upload or an audio hook.
+     */
+    private static String currentA1591SelectedSourceCreatorForStatus(
+            NativeCurrentSong.State state,Object[] owner) {
+        if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
+                ||owner[7]==null||owner[1]==null||owner[5]==null
+                ||!(owner[5] instanceof Long))return null;
+        long setterEpoch=((Long)owner[5]).longValue();
+        Object source=owner[1];
+        StageBAudioEvidence.CurrentPeriodSourceTrackId selected=
+            STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+        if(selected==null||selected.source!=source
+                ||selected.track!=owner[3]||selected.wrapper!=owner[2]
+                ||selected.album!=owner[4]||selected.setterEpoch!=setterEpoch
+                ||(!"EXACT_CURRENT_PERIOD_CREATOR_ID".equals(selected.status)
+                    &&!"SOURCE_SETTER_ID_UNAVAILABLE".equals(selected.status))
+                ||!NativeYandexTrackLink.isPublicTrackId(selected.creatorKey)
+                ||(selected.setterId!=null
+                    &&!selected.creatorKey.equals(selected.setterId))
+                ||(selected.candidateId!=null
+                    &&!selected.creatorKey.equals(selected.candidateId)))
+            return null;
+        Object[] after=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        NativeCurrentSong.State latest=CURRENT_CUSTOMER_SONG.state();
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        if(after==null||after.length<8||!"MATCH".equals(after[0])
+                ||after[7]!=owner[7]||after[1]!=source
+                ||after[2]!=owner[2]||after[3]!=owner[3]
+                ||after[4]!=owner[4]||!(after[5] instanceof Long)
+                ||((Long)after[5]).longValue()!=setterEpoch
+                ||control==null||!control.hasSession()
+                ||control.ownerEpoch()!=state.ownerEpoch||latest==null
+                ||latest.song!=state.song||latest.revision!=state.revision
+                ||latest.ownerEpoch!=state.ownerEpoch||!latest.signedIn)
+            return null;
+        String id=CURRENT_IDB_STATUS_READ.resolveActiveOriginalSourceStatusIdB(
+            selected.creatorKey,state.ownerEpoch,setterEpoch,after,
+            state.song,state.revision);
+        if(id!=null)recordA1585Status("A1591_ACTIVE_SOURCE_STATUS",
+            "ACCEPTED","CURRENT_SELECTED_ORIGINAL_SOURCE_CREATOR",
+            state.ownerEpoch,setterEpoch,state.revision,source,true);
+        return id;
     }
 
     /**
