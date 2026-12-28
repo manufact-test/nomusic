@@ -51,7 +51,7 @@ final class NativeIdBStatusReadLatch {
         final String id;
         final long ownerEpoch,setterEpoch;
         final WeakReference<Object> holder,source,wrapper,track,album,item;
-        boolean conflicted,verified;
+        boolean conflicted,verified,joinLogged,rejectLogged,retainLogged,switchLogged;
 
         SourceEvidence(String id,long ownerEpoch,long setterEpoch,
                 Object[] owner,Object selectedItem) {
@@ -82,6 +82,38 @@ final class NativeIdBStatusReadLatch {
 
     private final java.util.ArrayDeque<SourceEvidence> sourceEvidence=
         new java.util.ArrayDeque<>();
+    private static final int MAX_TRANSITIONS=30;
+    private final java.util.ArrayDeque<String> transitionRing=
+        new java.util.ArrayDeque<>();
+    private long transitionsRecorded,transitionsReported;
+
+    private void note(String stage,SourceEvidence e) {
+        if(e==null)return;
+        // Never save public ID, account, original URL, token or title.
+        String record=stage+"@e"+e.ownerEpoch+"s"+e.setterEpoch
+            +"h"+Integer.toHexString(e.id.hashCode());
+        transitionRing.addLast(record);
+        while(transitionRing.size()>MAX_TRANSITIONS)transitionRing.removeFirst();
+        transitionsRecorded++;
+    }
+
+    /**
+     * A1-583: export one compact 30-transition ring after each new identity
+     * event. This snapshot repeats the last transitions in the next source
+     * generation, so even a bounded log tail has useful causal history.
+     */
+    synchronized String consumeCompactTransitionSummary() {
+        if(transitionsRecorded==transitionsReported)return null;
+        transitionsReported=transitionsRecorded;
+        StringBuilder out=new StringBuilder("seq=").append(transitionsRecorded)
+            .append(";ring_count=").append(transitionRing.size())
+            .append(";entries=");
+        for(String event:transitionRing) {
+            if(out.charAt(out.length()-1)!='=')out.append(',');
+            out.append(event);
+        }
+        return out.toString();
+    }
 
     private static boolean validOwner(Object[] owner,long setterEpoch) {
         return owner!=null&&owner.length>=8&&"MATCH".equals(owner[0])
@@ -106,13 +138,17 @@ final class NativeIdBStatusReadLatch {
                     // never be silently replaced by the latest callback.
                     previous.conflicted=true;
                     previous.verified=false;
+                    note("JOIN_REJECTED_CONFLICT",previous);
                     return false;
                 }
                 return false; // identical repeated evidence: no new wake
             }
         }
-        sourceEvidence.addFirst(new SourceEvidence(
-            id,ownerEpoch,setterEpoch,owner,selectedMediaItem));
+        SourceEvidence next=new SourceEvidence(
+            id,ownerEpoch,setterEpoch,owner,selectedMediaItem);
+        sourceEvidence.addFirst(next);
+        note("SOURCE_PROOF_CAPTURED",next);
+        note("SESSION_JOIN_PENDING",next);
         while(sourceEvidence.size()>MAX_SOURCE_GENERATIONS)
             sourceEvidence.removeLast();
         return true;
@@ -128,8 +164,25 @@ final class NativeIdBStatusReadLatch {
         if(boundPublisherId==null||!boundPublisherId.matches("[1-9][0-9]{0,23}"))
             return null;
         for(SourceEvidence candidate:sourceEvidence) {
-            if(candidate.conflicted||!candidate.matches(ownerEpoch,liveOwner)
-                    ||!candidate.id.equals(boundPublisherId))continue;
+            if(candidate.conflicted)continue;
+            if(!candidate.matches(ownerEpoch,liveOwner)) {
+                if(candidate.verified&&!candidate.switchLogged
+                        &&ownerEpoch==candidate.ownerEpoch
+                        &&validOwner(liveOwner,((Long)liveOwner!=null
+                            &&liveOwner.length>5&&liveOwner[5] instanceof Long
+                            ?(Long)liveOwner[5]:Long.valueOf(-1L)).longValue())) {
+                    candidate.switchLogged=true;
+                    note("PROOF_INVALIDATED_TRUE_SWITCH",candidate);
+                }
+                continue;
+            }
+            if(!candidate.id.equals(boundPublisherId)) {
+                if(!candidate.rejectLogged) {
+                    candidate.rejectLogged=true;
+                    note("JOIN_REJECTED_PUBLISHER_MISMATCH",candidate);
+                }
+                continue;
+            }
             Object savedItem=candidate.item.get();
             // The exact selected item was already proven at renderer read.
             // A missing later MediaItem witness may be a transient cache/GC
@@ -137,9 +190,18 @@ final class NativeIdBStatusReadLatch {
             // still form a complete same-source proof for read-only GET.
             // A newly visible but unequal item remains a hard conflict.
             if(currentSelectedItem!=null
-                    &&(savedItem==null||savedItem!=currentSelectedItem))
+                    &&(savedItem==null||savedItem!=currentSelectedItem)) {
+                if(!candidate.rejectLogged) {
+                    candidate.rejectLogged=true;
+                    note("JOIN_REJECTED_SELECTED_ITEM",candidate);
+                }
                 return null;
+            }
             candidate.verified=true;
+            if(!candidate.joinLogged) {
+                candidate.joinLogged=true;
+                note("SESSION_JOIN_CONFIRMED",candidate);
+            }
             return candidate.id;
         }
         return null;
@@ -153,8 +215,13 @@ final class NativeIdBStatusReadLatch {
     synchronized String continuousVerifiedSourceId(long ownerEpoch,Object[] liveOwner) {
         for(SourceEvidence candidate:sourceEvidence) {
             if(candidate.verified&&!candidate.conflicted
-                    &&candidate.matches(ownerEpoch,liveOwner))
+                    &&candidate.matches(ownerEpoch,liveOwner)) {
+                if(!candidate.retainLogged) {
+                    candidate.retainLogged=true;
+                    note("PROOF_RETAINED_SAME_SOURCE",candidate);
+                }
                 return candidate.id;
+            }
         }
         return null;
     }

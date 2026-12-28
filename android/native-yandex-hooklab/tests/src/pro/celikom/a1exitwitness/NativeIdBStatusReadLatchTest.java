@@ -43,6 +43,7 @@ public final class NativeIdBStatusReadLatchTest {
             "next exact song remains addressable");
         sourceFirstRaceAndSafeReassociation();
         missingSelectedMediaItemReferenceDoesNotLoseExactReadProof();
+        boundedThirtyTransitionSummaryHasNoRawIdentifiers();
         System.out.println("A1_582_STATUS_READ_LATCH_PASS");
     }
     /**
@@ -135,6 +136,47 @@ public final class NativeIdBStatusReadLatchTest {
             "a newly visible different MediaItem must still fail closed");
         check("1944608".equals(latch.continuousVerifiedSourceId(7L,live)),
             "same-source verified status remains stable during witness gap");
+    }
+
+    private static void boundedThirtyTransitionSummaryHasNoRawIdentifiers() {
+        NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
+        Object[] first=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),1L);
+        Object item=new Object();
+        check(latch.capture("1944608",7L,1L,first,item),"first capture");
+        String initial=latch.consumeCompactTransitionSummary();
+        check(initial!=null&&initial.contains("SESSION_JOIN_PENDING"),
+            "source-first pending transition is recorded");
+        check(initial.contains("ring_count=2"),"one capture gives two events");
+        check(!initial.contains("1944608"),"no raw public ID in diagnostic ring");
+        check(!latch.capture("1944608",7L,1L,first,item),
+            "repeated exact evidence cannot create another wake");
+        check(latch.consumeCompactTransitionSummary()==null,
+            "no repeated diagnostic for unchanged source");
+        check(latch.resolve("54161223",7L,first,null)==null,
+            "stale session publisher cannot bind next source");
+        String pending=latch.consumeCompactTransitionSummary();
+        check(pending!=null&&pending.contains("JOIN_REJECTED_PUBLISHER_MISMATCH"),
+            "first rejected session association is distinguished");
+        check(latch.resolve("54161223",7L,first,null)==null,
+            "repeat rejected session association remains fail closed");
+        check(latch.consumeCompactTransitionSummary()==null,
+            "repeat rejected GET does not flood the diagnostic");
+        check("1944608".equals(latch.resolve("1944608",7L,first,null)),
+            "independently proven source and publisher join");
+        check(latch.consumeCompactTransitionSummary().contains("SESSION_JOIN_CONFIRMED"),
+            "verified session join recorded once");
+        for(int i=2;i<=50;i++) {
+            Object[] next=owner(new Object(),new Object(),new Object(),
+                new Object(),new Object(),i);
+            check(latch.capture(String.valueOf(200000000+i),7L,i,next,
+                new Object()),"bounded source generation "+i);
+        }
+        String report=latch.consumeCompactTransitionSummary();
+        check(report!=null&&report.contains("ring_count=30"),
+            "ring bounded to 30 transitions after many switches");
+        check(!report.contains("1944608")&&!report.contains("200000050"),
+            "summary must never leak raw original track ID");
     }
 
 }
