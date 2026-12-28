@@ -17,6 +17,21 @@ const ownerPath = resolve(
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java"
 );
 const ownerSource = readFileSync(ownerPath, "utf8");
+const shadeSource = readFileSync(resolve(
+  here, "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java"
+), "utf8");
+const backgroundSource = readFileSync(resolve(
+  here, "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
+), "utf8");
+assert.match(shadeSource,/background==null\?catalogue:background\.presence\(\)/,
+  "shade actions read the same verified background catalogue as the menu");
+assert.match(shadeSource,/if\(background==null\)\s+catalogue\.observe\(/,
+  "shade does not issue a second metadata/HTTP check when background is ready");
+assert.match(backgroundSource,/hasFreshVerifiedNoneForSuggest\([\s\S]*?verifiedNoneForSubmit\(/,
+  "form-open reuse must pass the existing strict server GET age/account/song gate");
+assert.match(javaSource,/background\.resolveVerifiedContributionForSuggest\(/,
+  "submit still uses the original exact source/account gate");
+
 const ownerSessionPath = resolve(
   here,
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java"
