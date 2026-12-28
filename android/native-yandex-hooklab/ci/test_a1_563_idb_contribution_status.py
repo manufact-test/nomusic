@@ -105,7 +105,7 @@ def main():
     assert 'case "suggest-presence":\n                traceSuggestion("SUGGEST_PRESENCE_FORM","OPENED","REQUEST_STATUS_READ");\n                background.refreshContributionStatusForRead();' in current_web
     assert "IDB_PRESENCE_WEBVIEW_PAYLOAD" in current_web
     assert 'if(!p.hidden){checkSuggestionRequest();renderCurrentSong(currentSongState);}' in current_js
-    assert 'case "upload-config":\n                background.refreshContributionStatus();' in current_web
+    assert 'case "upload-config":\n                background.refreshContributionStatusForRead();' in current_web
     assert '"contribution",contributionPayload' in current_web
     assert 'contributionPayload.put("refreshing",contribution.refreshing);' in current_web
     assert 'contributionPayload.put("verifiedSerial",contribution.verifiedSerial);' in current_web
@@ -402,8 +402,12 @@ def main():
     assert "matchesPublisherForAction(suggested,suggestionPublisherId)" in suggest
     assert "canSuggestWindow(suggested)" in suggest
     assert '"idb_unavailable"' in suggest
-    assert "background.resolveContributionIdForSubmit(pinnedUpload,(trackIdB,reason)->" in upload
-    assert 'stale?"track_changed":"idb_unavailable"' in upload
+    assert "background.resolveVerifiedContributionForUpload(pinnedUpload,(verified,reason)->" in upload
+    assert "background.resolveContributionIdForSubmit(" not in upload
+    assert "background.refreshContributionStatus();" not in upload.split("control.customerUpload(",1)[0]
+    assert "currentSuggestSourceMatches(pinnedUpload,verified)" in upload
+    assert "verifiedUploadForSubmit(" in background_source
+    assert 'stale?"track_changed":exists?"track_pending":"idb_unavailable"' in upload
     assert '"idb_unavailable"' in upload
     assert "final String uploadPublisherId=chosenMetadata.trackId;" in upload
     assert "matchesPublisherForAction(pinnedUpload,uploadPublisherId)" in upload
