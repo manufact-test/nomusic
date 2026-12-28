@@ -45,10 +45,6 @@ assert.match(javaSource,/if\(!primeOnly\)background\.refreshContributionStatusFo
   "background preflight cannot start an extra network request");
 assert.match(javaSource,/"freshForMs",freshForMs/,
   "native returns bounded remaining GET life; UI must expire its readiness");
-assert.match(script,/if\(suggestionFreshForSubmit\(currentSongState\)\)/,
-  "already-verified form must not reset its baseline on click");
-assert.match(script,/function primeSuggestionRead\(\)/,
-  "known same-song status must prepare the action before form opening");
 assert.match(javaSource,/initialActionBridge=initialActionDispatchAllowed[\s\S]*?"upload-config"\.equals\(action\)\|\|"suggest-presence"\.equals\(action\)/,
   "notification Suggest GET must be admitted during hidden first-frame hydration");
 assert.match(javaSource,/initialActionDispatchAllowed=true;[\s\S]*?send\("notification-action"/,
@@ -73,6 +69,11 @@ const literalMatch = javaSource.match(
 assert.ok(literalMatch, "Could not extract the actual embedded NATIVE_JS Java string");
 
 const script = JSON.parse(literalMatch[1]);
+assert.match(script,/if\(suggestionFreshForSubmit\(currentSongState\)\)/,
+  "already-verified form must not reset its baseline on click");
+assert.match(script,/function primeSuggestionRead\(\)/,
+  "known same-song status must prepare the action before form opening");
+
 new Script(script, { filename: "native-celikom-panel.js" });
 const htmlMatch = javaSource.match(
   /private static final String ORIGINAL_HTML = ("(?:\\.|[^"\\])*");/s
