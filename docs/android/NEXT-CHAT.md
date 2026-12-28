@@ -1,3 +1,16 @@
+# A1-592 — 28.12.2026 — ПРИВАТНАЯ CELIKOM 100.57 / 24025685 ГОТОВА, ПО ТЕЛЕФОНУ ЕЩЁ НЕ ПРОВЕРЕНА
+
+**Сборка выполнена успешно:** [private owner signed 100.57 build / 52334343206](https://github.com/manufact-test/nomusic/actions/runs/52334343206) — `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS` (все 38 полезных build steps успешны). Код/билд commit `d7d7cf881fbffb6cd546a3fd7903270b2796d2e5`. Приватный Actions artifact `celikom-a1-497-24025685-update-center-owner-test-private (artifact ID 18066762158)`; единственный оригинальный файл `CELIKOM-A1-497-24025685-UPDATE-CENTER-OWNER-CANDIDATE.apk`. Архив скачан из приватного Actions, **оригинальный APK извлечён отдельно и напрямую предоставлен владельцу в текущем чате (не ZIP)**; локально SHA проверен против `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`.
+
+- APK 72 658 982 bytes; SHA-256 `0a52f56daf36c0e8a381d703852ba4691fc06210c097a0e45f2909cbbd344b95`.
+- Package `pro.celikom.yandex.nativeclonelab`; versionCode `24025685`, приватная CELIKOM 100.57, `UPDATE_EXISTING` поверх 100.56 / 24025684.
+- Owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `owner_signer_verified=true` в signed build provenance, CI `apksigner verify` SUCCESS.
+- CI source-only [52333902469](https://github.com/manufact-test/nomusic/actions/runs/52333902469) SUCCESS, source/JVM [52333902628](https://github.com/manufact-test/nomusic/actions/runs/52333902628) SUCCESS, UI [52333813753](https://github.com/manufact-test/nomusic/actions/runs/52333813753) SUCCESS.
+- **HONOR 50 runtime PENDING:** первая песня и зелёные статусы, «Моя волна» ↔ альбом, явный Suggest server NONE/NONE → `SUGGEST_POST STARTED/COMPLETED` → правильный серверный UI результат. Не объявлять окончательный баг исправленным до этого теста. Stable/OTA/Floki/Store не публиковались.
+- Устанавливать поверх 100.56 без удаления приложения и данных. **Внимание: установка старого APK с меньшим versionCode поверх 100.57 штатным способом обычно запрещена Android**. Для отката готовить **отдельный приватный recovery пакет с новым большим versionCode и прежним подписантом**, сохраняя исходники 100.56. Не предлагать простое удаление/очистку как rollback.
+
+---
+
 # CELIKOM — A1-592 / 28.12.2026 — реализация Suggest POST для приватной 100.57 / 24025685
 
 **Изменения в `main` реализованы; исходная 100.56 / 24025684 остаётся проверенной базой для ID-A↔ID-B статусов, первой песни и «Моя волна» ↔ альбом.** Ветка разработки `fix/a1-592-suggest-get-reuse-10057`. A1-592 правит исключительно цепочку Suggest GET→POST, тесты, owner-build gates и docs. **Автоматическая сборка и проверка на HONOR 50 ещё не подтверждены на момент записи; не объявлять runtime PASS.**
