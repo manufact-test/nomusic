@@ -229,9 +229,10 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('Обновление готово. Подтвердите установку в\\u00A0окне\\u00A0Android.',UPDATER)
         self.assertIn('CELIKOM "+',WEB)
         self.assertNotIn("Версия CELIKOM",WEB)
-        self.assertIn("new Notification.MediaStyle()",NOTIFICATION)
-        self.assertIn("setShowActionsInCompactView(0)",NOTIFICATION)
-        self.assertIn("setShowActionsInCompactView(0,1)",NOTIFICATION)
+        self.assertIn("new Notification.BigTextStyle()",NOTIFICATION)
+        self.assertNotIn("new Notification.MediaStyle()",NOTIFICATION)
+        self.assertIn("ic_menu_send",NOTIFICATION)
+        self.assertIn("ic_menu_upload",NOTIFICATION)
         self.assertIn("String exact=state.hasPublisherIdentity()?state.publisherTrackId:null;",NOTIFICATION)
         self.assertIn("String catalogueId=catalogue.publisherForStatus(",NOTIFICATION)
         self.assertIn("String idFromMediaUri=NativeYandexTrackLink.trackId(mediaUri);",SONG)
@@ -331,8 +332,8 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
     def test_a1_587_private_higher_code_build_is_monotonic_and_not_public(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025686'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025685',OWNER_WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025687'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025686',OWNER_WORKFLOW)
         self.assertIn('A1-584',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-585',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-588',OWNER_WORKFLOW)
@@ -360,7 +361,8 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('(A1_502_MAIN_BRANCH, 24025683)',BUILDER)  # prior A1-589 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025684)',BUILDER)  # previous A1-591 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025685)',BUILDER)  # prior A1-592 candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025686)',BUILDER)  # current A1-593 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025686)',BUILDER)  # prior A1-593 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025687)',BUILDER)  # current A1-594 candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025664',version_guard)
         self.assertIn('24025665',version_guard)
@@ -381,10 +383,11 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025684',version_guard)
         self.assertIn('24025685',version_guard)
         self.assertIn('24025686',version_guard)
+        self.assertIn('24025687',version_guard)
         self.assertIn('24025659',GATE)
         self.assertIn('24025671',GATE)
-        self.assertIn('candidate_versionCode":24025686',GATE)
-        self.assertIn('24025686-update-center-owner-test',OWNER_WORKFLOW)
+        self.assertIn('candidate_versionCode":24025687',GATE)
+        self.assertIn('24025687-update-center-owner-test',OWNER_WORKFLOW)
         self.assertIn('direct user download',OWNER_WORKFLOW)
         self.assertIn('manual UPDATE_EXISTING installation',OWNER_WORKFLOW)
         self.assertNotIn('Review deployments',OWNER_WORKFLOW)

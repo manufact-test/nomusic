@@ -47,12 +47,12 @@ assert.ok(primaryActionsIndex >= 0 && uploadActionIndex > primaryActionsIndex
   "100.2 order: primary controls, Upload, then Suggest");
 assert.match(originalHtml,/data-contribution-suggest/,
   "suggest form exposes the independent ID-B proposal mark");
-assert.match(originalHtml,/data-contribution-upload/,
-  "upload form exposes the independent ID-B version mark");
+assert.doesNotMatch(originalHtml,/data-contribution-upload/,
+  "Upload panel must not duplicate the status already displayed in its green card");
 assert.doesNotMatch(originalHtml,/data-contribution-suggest-button/,
   "the primary Suggest CTA must not contain a duplicate status badge");
-assert.match(originalHtml,/data-contribution-upload-button/,
-  "main Upload button exposes its ID-B badge");
+assert.doesNotMatch(originalHtml,/data-contribution-upload-button/,
+  "main Upload button has no secondary status badge");
 assert.match(javaSource,/SUGGESTION_CSS = "\[data-contribution-suggest\]\{display:none!important\}"/,
   "the duplicate panel status remains hidden without adding a badge to the primary Suggest button");
 assert.doesNotMatch(javaSource,/data-contribution-suggest-button|suggestionButtonBadge/,
@@ -1496,12 +1496,7 @@ assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
   "Песня уже предложена");
 assert.equal(contributionUi.q("[data-contribution-suggest-button]").textContent,"",
   "ID-B pending state must not add a duplicate badge to the primary Suggest CTA");
-assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
-  "Версия на проверке");
-assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
-  "На проверке");
 assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,false);
-assert.equal(contributionUi.q("[data-contribution-upload]").hidden,false);
 // ID-B says both operations have state; the original ID-A gates still allow
 // the buttons exactly as before because the current ID-A status is NONE.
 assertButtons(false,false,"none",contributionUi);
@@ -1526,10 +1521,6 @@ contributionUi.renderCurrentSong(payload({
 }));
 assert.equal(contributionUi.q("[data-contribution-suggest]").textContent,
   "Предложение рассмотрено");
-assert.equal(contributionUi.q("[data-contribution-upload]").textContent,
-  "Версия доступна");
-assert.equal(contributionUi.q("[data-contribution-upload-button]").textContent,
-  "Доступна");
 assertButtons(false,false,"none",contributionUi);
 
 contributionUi.renderCurrentSong(payload({
@@ -1550,9 +1541,6 @@ contributionUi.renderCurrentSong(payload({
 }));
 assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,true,
   "unproven ID-B must not show a proposal mark");
-assert.equal(contributionUi.q("[data-contribution-upload]").hidden,true,
-  "unproven ID-B must not show an upload mark");
-assert.equal(contributionUi.q("[data-contribution-upload-button]").hidden,true);
 assertButtons(false,false,"none",contributionUi);
 
 contributionUi.renderCurrentSong(payload({
@@ -1573,8 +1561,5 @@ contributionUi.renderCurrentSong(payload({
 }));
 assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,true,
   "late prior-revision contribution state must be ignored");
-assert.equal(contributionUi.q("[data-contribution-upload]").hidden,true,
-  "late prior-revision upload state must be ignored");
-assert.equal(contributionUi.q("[data-contribution-upload-button]").hidden,true);
 assertButtons(false,false,"none",contributionUi);
 console.log("A1_576_IDB_PENDING_BADGE_AND_DUPLICATE_SUBMIT_GUARD_PASS");
