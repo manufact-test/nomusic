@@ -37,6 +37,10 @@ assert.match(javaSource,/background\.resolveVerifiedContributionForSuggest\(/,
   "submit still uses the original exact source/account gate");
 assert.match(javaSource,/final boolean primeOnly=d\.optBoolean\("prime",false\);/,
   "background preflight is explicitly read-only; without proof no HTTP fetch");
+assert.match(javaSource,/boolean initialSuggestPrime=initialHydrationInProgress[\s\S]*?d\.optBoolean\("prime",false\)/,
+  "offscreen startup must prime already verified GET before first visible form paint");
+assert.match(javaSource,/!initialActionBridge&&!initialSuggestPrime/,
+  "only read-only prime gains this narrow initial-hydration exception");
 assert.match(javaSource,/if\(!primeOnly\)background\.refreshContributionStatusForRead\(\)/,
   "background preflight cannot start an extra network request");
 assert.match(javaSource,/"freshForMs",freshForMs/,
