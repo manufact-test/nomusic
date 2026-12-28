@@ -83,6 +83,21 @@ assert.doesNotMatch(suggestNative,/resolveContributionIdForSubmit|NativeIdBSubmi
 assert.match(suggestNative,/requiredVerifiedSerial=d\.optLong\("verifiedSerial",0L\)/);
 assert.match(suggestNative,/currentSuggestSourceMatches\(suggested,verified\)/);
 assert.match(suggestNative,/SUGGEST_POST/);
+const uploadNativeStart=javaSource.indexOf('case "upload-submit":');
+const uploadNativeEnd=javaSource.indexOf('case "diagnostics":',uploadNativeStart);
+assert.ok(uploadNativeStart>0&&uploadNativeEnd>uploadNativeStart);
+const uploadNative=javaSource.slice(uploadNativeStart,uploadNativeEnd);
+assert.match(javaSource,/background\.resolveVerifiedContributionForUpload\(/,
+  "Upload shares the successful exact ID-B status GET, not a second issuer proof");
+assert.match(uploadNative,/resolveVerifiedContributionForUpload\(pinnedUpload,/);
+assert.match(uploadNative,/currentSuggestSourceMatches\(pinnedUpload,verified\)/);
+assert.doesNotMatch(uploadNative,/resolveContributionIdForSubmit|NativeIdBSubmissionWait/,
+  "Upload must not use the 45-second strict ID-B wait");
+assert.doesNotMatch(uploadNative.split("control.customerUpload(")[0],
+  /background\.refreshContributionStatus\(\)/,
+  "Upload must not clear its exact server GET before the POST");
+assert.match(javaSource,/case "upload-config":\s+background\.refreshContributionStatusForRead\(\)/,
+  "opening Upload is a non-destructive status read");
 assert.match(script,/verifiedSerial:Number\(currentSongState\.contribution\?\.verifiedSerial\)\|\|0/,
   "explicit submit carries latest verified GET serial");
 assert.match(script,/failSuggestionWithoutCallback\(requestToken,requestIdentity\),20_000/,
