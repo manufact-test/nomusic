@@ -56,7 +56,7 @@ final class NativeIdBStatusReadLatch {
         // GC of the old session snapshot cannot strand a legitimately
         // captured B until the next session revision.
         Object snapshotAtCapture,confirmedSnapshot;
-        long revisionAtCapture=-1L;
+        long revisionAtCapture=-1L,minimumSessionRevision=-1L;
         boolean awaitNewSessionRevision;
 
         SourceEvidence(String id,long ownerEpoch,long setterEpoch,
@@ -182,15 +182,27 @@ final class NativeIdBStatusReadLatch {
         Object previousVisibleSession=previous==null?null:
             previous.confirmedSnapshot!=null
                 ?previous.confirmedSnapshot:previous.snapshotAtCapture;
-        boolean waitForSession=previous!=null&&previous.ownerEpoch==ownerEpoch
-            &&previous.source.get()!=owner[1]
-            &&previousVisibleSession==sessionSnapshot
+        boolean newDistinctSource=previous!=null
+            &&previous.ownerEpoch==ownerEpoch&&previous.source.get()!=owner[1]
             &&!previous.id.equals(id);
+        boolean previousStillDisplayed=previousVisibleSession==sessionSnapshot;
+        // A->B->C may reach three exact original Sources while MediaSession
+        // still displays A or only B. Count ALL unconfirmed transitions,
+        // never associate C with the first B metadata revision.
+        boolean waitForSession=newDistinctSource
+            &&(previousStillDisplayed||!previous.verified);
+        long minimumRevision=sessionRevision;
+        if(waitForSession) {
+            long afterCurrent=previousStillDisplayed?sessionRevision+1L:sessionRevision;
+            long afterPrevious=Math.max(0L,previous.minimumSessionRevision)+1L;
+            minimumRevision=Math.max(afterCurrent,afterPrevious);
+        }
         if(!capture(id,ownerEpoch,setterEpoch,owner,selectedMediaItem))
             return false;
         SourceEvidence current=sourceEvidence.peekFirst();
         current.snapshotAtCapture=sessionSnapshot;
         current.revisionAtCapture=sessionRevision;
+        current.minimumSessionRevision=minimumRevision;
         current.awaitNewSessionRevision=waitForSession;
         if(waitForSession)note("NEXT_SOURCE_AWAIT_SESSION_ADVANCE",current);
         return true;
@@ -217,7 +229,7 @@ final class NativeIdBStatusReadLatch {
                 return null;
             boolean sameSnapshot=sessionSnapshot==atCapture;
             if(candidate.awaitNewSessionRevision
-                    &&(sameSnapshot||sessionRevision<=candidate.revisionAtCapture)) {
+                    &&(sameSnapshot||sessionRevision<candidate.minimumSessionRevision)) {
                 if(!candidate.rejectLogged) {
                     candidate.rejectLogged=true;
                     note("NEXT_SOURCE_OLD_SESSION_REJECTED",candidate);

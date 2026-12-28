@@ -45,6 +45,7 @@ public final class NativeIdBStatusReadLatchTest {
         missingSelectedMediaItemReferenceDoesNotLoseExactReadProof();
         boundedThirtyTransitionSummaryHasNoRawIdentifiers();
         statusProofWithoutNeverPublishedFileInfoJoin();
+        fastThreeSourceTransitionsNeverCrossJoin();
         System.out.println("A1_582_STATUS_READ_LATCH_PASS");
     }
     /**
@@ -253,6 +254,46 @@ public final class NativeIdBStatusReadLatchTest {
         check("1944608".equals(sameId.resolveCurrentStatusId(
             snapshotA,30L,5L,seek,null)),
             "same exact ID-B can survive a source refresh on the same song");
+    }
+
+    private static void fastThreeSourceTransitionsNeverCrossJoin() {
+        NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
+        Object metadataA=new Object(),metadataB=new Object(),metadataC=new Object();
+        Object[] a=owner(new Object(),new Object(),new Object(),new Object(),new Object(),4L);
+        Object[] b=owner(new Object(),new Object(),new Object(),new Object(),new Object(),5L);
+        Object[] c=owner(new Object(),new Object(),new Object(),new Object(),new Object(),6L);
+        check(latch.captureForStatus("1944608",1L,4L,a,new Object(),metadataA,10L),
+            "A first capture");
+        check("1944608".equals(latch.resolveCurrentStatusId(
+            metadataA,10L,1L,a,null)),"A join");
+        check(latch.captureForStatus("54161223",1L,5L,b,new Object(),metadataA,10L),
+            "B original Source appears while session A displays");
+        check(latch.captureForStatus("144547120",1L,6L,c,new Object(),metadataA,10L),
+            "C original Source appears while session STILL A displays");
+        check(latch.resolveCurrentStatusId(metadataA,10L,1L,c,null)==null,
+            "C cannot appear as A");
+        check(latch.resolveCurrentStatusId(metadataB,11L,1L,c,null)==null,
+            "C cannot consume B's delayed session metadata");
+        check("144547120".equals(latch.resolveCurrentStatusId(
+            metadataC,12L,1L,c,null)),
+            "C exact current Source can resolve after two session revisions");
+
+        NativeIdBStatusReadLatch afterB=new NativeIdBStatusReadLatch();
+        Object[] a2=owner(new Object(),new Object(),new Object(),new Object(),new Object(),7L);
+        Object[] b2=owner(new Object(),new Object(),new Object(),new Object(),new Object(),8L);
+        Object[] c2=owner(new Object(),new Object(),new Object(),new Object(),new Object(),9L);
+        check(afterB.captureForStatus("1944608",3L,7L,a2,new Object(),metadataA,20L),
+            "second timeline A capture");
+        check("1944608".equals(afterB.resolveCurrentStatusId(
+            metadataA,20L,3L,a2,null)),"second timeline A join");
+        check(afterB.captureForStatus("54161223",3L,8L,b2,new Object(),metadataA,20L),
+            "B source first");
+        check(afterB.captureForStatus("144547120",3L,9L,c2,new Object(),metadataB,21L),
+            "C source after B session changed but B proof not verified");
+        check(afterB.resolveCurrentStatusId(metadataB,21L,3L,c2,null)==null,
+            "C cannot inherit B snapshot while B status was never joined");
+        check("144547120".equals(afterB.resolveCurrentStatusId(
+            metadataC,22L,3L,c2,null)),"C joins proper advanced session");
     }
 
 }
