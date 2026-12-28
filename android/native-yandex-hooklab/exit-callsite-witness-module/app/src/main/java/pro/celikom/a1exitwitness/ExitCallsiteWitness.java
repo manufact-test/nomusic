@@ -526,7 +526,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity,
             Object selectedMediaItem,
             StageBAudioEvidence.A1513IdBMediaItemIdentity resolution) {
-        if(state==null||!state.signedIn
+        if(state==null||!state.signedIn||state.song==null
+                ||state.revision!=state.song.revision
                 ||identity==null||resolution==null||selectedMediaItem==null
                 ||!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
                     resolution,period,source,identity,selectedMediaItem))return;
@@ -542,8 +543,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||owner[3]!=identity.track||owner[4]!=identity.album
                 ||!(owner[5] instanceof Long)
                 ||((Long)owner[5]).longValue()!=identity.setterEpoch)return;
-        if(CURRENT_IDB_STATUS_READ.capture(resolution.setterId,state.ownerEpoch,
-                identity.setterEpoch,owner,selectedMediaItem)) {
+        if(CURRENT_IDB_STATUS_READ.captureForStatus(
+                resolution.setterId,state.ownerEpoch,identity.setterEpoch,
+                owner,selectedMediaItem,state.song,state.revision)) {
             emitA1513IdBDiagnostic("A1_583_SOURCE_PROOF_CAPTURED",
                 "id_hash="+Integer.toHexString(resolution.setterId.hashCode())
                 +";setter_epoch="+identity.setterEpoch
@@ -560,16 +562,16 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     /**
-     * A1-583 status-only SESSION JOIN: only the publisher ID independently
-     * attached to this exact MediaSession revision may corroborate the
-     * already captured original-source ID-B. This is not a POST permission.
-     * A metadata/title match or numeric media ID is not a valid bridge.
+     * A1-584 status-only SOURCE→SESSION JOIN.
+     * Exact ID-B comes ONLY from the already proven selected original source.
+     * Session snapshot/revision is an ordering fence, NEVER an ID source.
+     * Existing protected FileInfo/publisher bind stays unchanged and may
+     * remain null. Its absence cannot suppress an independently exact GET.
+     * POST/Upload use their completely separate frozen action proofs.
      */
     static String currentA1513IdBForStatusRead(NativeCurrentSong.State state) {
         if(state==null||!state.signedIn||state.song==null
-                ||state.revision!=state.song.revision
-                ||state.publisherTrackIdOwnerEpoch!=state.ownerEpoch
-                ||state.publisherTrackId==null)return null;
+                ||state.revision!=state.song.revision)return null;
         NativeOwnerControlPlane control=nativeOwnerControl;
         NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
         if(control==null||!control.hasSession()
@@ -581,8 +583,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         // validates the still selected original Source/owner/setter tuple
         // and the publisher ID bound to this MediaSession revision.
         Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
-        String id=CURRENT_IDB_STATUS_READ.resolve(
-            state.publisherTrackId,state.ownerEpoch,owner,null);
+        String boundPublisher=state.publisherTrackIdOwnerEpoch==state.ownerEpoch
+            ?state.publisherTrackId:null;
+        String id=CURRENT_IDB_STATUS_READ.resolveCurrentStatusId(
+            state.song,state.revision,state.ownerEpoch,owner,boundPublisher);
         emitA1583CompactStatusIdentitySummary();
         if(id==null)return null;
         Object source=owner[1];
