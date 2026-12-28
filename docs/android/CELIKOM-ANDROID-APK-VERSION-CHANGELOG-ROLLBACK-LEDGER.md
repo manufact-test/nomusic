@@ -1,3 +1,12 @@
+## A1-585 — PRIVATE OWNER BUILD AUTHORIZED / 28.12.2026 / 100.51 (24025679)
+
+- Owner requested **«выпускай»**: authorize **one private** `UPDATE_EXISTING` installer over 100.50, using the existing persistent owner signer. No first install, Stable, OTA, Floki, public feed, backend changes or app-store release.
+- This is expressly a **diagnostic candidate**, not proven first-track runtime fix. A1-585 read-only unproved-first-Source fencing and bounded status archive are present; exact first-source missing proof is not yet diagnosed on HONOR 50. No runtime PASS.
+- Existing code A1-562 [52269271756](https://github.com/manufact-test/nomusic/actions/runs/52269271756) and A1-563 [52269271668](https://github.com/manufact-test/nomusic/actions/runs/52269271668) previously passed. 100.51 private prebuild [52270467233](https://github.com/manufact-test/nomusic/actions/runs/52270467233) SUCCESS; the source-only version-specific A1-562 rehearsal was updated to 24025679 without weakening its gates and is being repeated.
+- This entry is the explicit private Actions build trigger. It is **NOT** evidence that the APK exists. Record the run, artifact, signer and SHA-256 only after a fully successful build and verify actual APK bytes. If build fails, do not distribute.
+
+---
+
 ## A1-585 P0/P1 / 28.12.2026 — READ-ONLY SOURCE ORDER FENCE И ДИАГНОСТИКА, **НЕ РЕЛИЗ**
 
 - **main**: `bf005baf5df698475450479f8ba6bf502519cbb0` → `824540794ce27980936198fff48adc760a490cad` → `f5bc6d22389d227162970cd7073c27774ce79146` → `1def236aff41f1c97bebc6a176150878e37bb1be`. Файлы текущих code изменений: `ExitCallsiteWitness.java`, `NativeIdBStatusReadLatch.java`, `NativeIdBStatusReadLatchTest.java`. Изменение frozen `NativeCelikomBackgroundPresence.java` откатили, hash восстановлен `bec5463f67627d6571bc234eb745d25abf85bc8a`.
