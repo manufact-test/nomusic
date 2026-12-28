@@ -350,6 +350,28 @@ final class NativeTrackContributionPresence {
         return get;
     }
 
+    /**
+     * Upload uses the very same successful live Source ID-B GET as Suggest.
+     * A pending/reviewed song request still permits a first audio version:
+     * only an actual pending/approved audio version blocks a new upload.
+     * Never infer NONE from the upload button or a retained UI label.
+     */
+    synchronized VerifiedGet verifiedUploadForSubmit(long expectedRevision,
+            long expectedEpoch,String expectedScope,long now) {
+        VerifiedGet get=lastVerifiedGet;
+        if(get==null||refreshing||!view.available
+                ||get.verifiedSerial<=0L||view.verifiedSerial!=get.verifiedSerial
+                ||!Objects.equals(trackId,get.trackIdB)
+                ||get.revision!=revision||get.ownerEpoch!=ownerEpoch
+                ||revision!=expectedRevision||ownerEpoch!=expectedEpoch
+                ||!Objects.equals(get.accountScope,accountScope)
+                ||!Objects.equals(accountScope,expectedScope)
+                ||!"none".equals(get.audioStatus)
+                ||now<get.verifiedAtElapsedMs
+                ||now-get.verifiedAtElapsedMs>SUGGEST_GET_MAX_AGE_MS)return null;
+        return get;
+    }
+
     void clear() {
         synchronized (this) {
             generation++;
