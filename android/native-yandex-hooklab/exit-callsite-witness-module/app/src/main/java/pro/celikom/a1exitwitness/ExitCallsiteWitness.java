@@ -569,12 +569,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||control.ownerEpoch()!=state.ownerEpoch
                 ||live==null||!live.signedIn||live.song!=state.song
                 ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return null;
+        // Exact selected MediaItem was pinned at the renderer callback.
+        // Never re-capture it later: this source-first read path independently
+        // validates the still selected original Source/owner/setter tuple
+        // and the publisher ID bound to this MediaSession revision.
         Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
-        Object[] media=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
-        Object selected=media!=null&&media.length>=3&&owner!=null
-                &&media[1]==owner[1]?media[2]:null;
         String id=CURRENT_IDB_STATUS_READ.resolve(
-            state.publisherTrackId,state.ownerEpoch,owner,selected);
+            state.publisherTrackId,state.ownerEpoch,owner,null);
         if(id==null)return null;
         Object source=owner[1];
         StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
