@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # A1-595: two-track production SELECT-only diagnostic. No file or database writes.
 set -Eeuo pipefail
 umask 077
