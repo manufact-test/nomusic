@@ -153,8 +153,8 @@ def main():
     assert 'java.util.Objects.equals(verified.accountScope,live.accountScope)' in current_web
     assert 'state.revision,state.ownerEpoch,live.accountScope,0L' in current_web
     assert 'lastVerifiedContributionDisplay=null;' in current_web
-    assert 'background.resolveContributionIdForSubmit(suggested' in current_web
-    assert 'control.requestTrack(trackIdB,' in current_web
+    assert 'background.resolveVerifiedContributionForSuggest(' in current_web
+    assert 'control.requestTrack(verified.trackIdB,' in current_web
     assert 'if(suggestionSubmitting||showSubmitSlot||duplicate||suggestionSubmitted)' in render
     assert "submit.hidden=!canSuggest" not in render
     assert "contribution.canSuggest" not in render
@@ -390,10 +390,14 @@ def main():
     assert "QUEUE_UNAVAILABLE" in wait_source
     suggest = between(current_web, 'case "suggest":', 'case "support":')
     upload = between(current_web, 'case "upload-submit":', 'case "diagnostics":')
-    assert "background.resolveContributionIdForSubmit(suggested,(trackIdB,reason)->" in suggest
-    assert '"STALE_IDENTITY".equals(reason)?"track_changed":"idb_unavailable"' in suggest
+    assert "background.resolveVerifiedContributionForSuggest(" in suggest
+    assert 'suggested,requiredVerifiedSerial,(verified,reason)->' in suggest
+    assert 'background.refreshContributionStatusForRead();' in suggest
+    assert 'background.resolveContributionIdForSubmit(' not in suggest
+    assert 'NativeIdBSubmissionWait' not in suggest
+    assert 'lastVerifiedContributionDisplay=null;' not in suggest
     assert '"idb_unavailable"' in suggest
-    assert "control.requestTrack(trackIdB,suggested.artist,suggested.title," in suggest
+    assert "control.requestTrack(verified.trackIdB,suggested.artist,suggested.title," in suggest
     assert "control.requestTrack(suggestionPublisherId," not in suggest
     assert "matchesPublisherForAction(suggested,suggestionPublisherId)" in suggest
     assert "canSuggestWindow(suggested)" in suggest
@@ -422,10 +426,12 @@ def main():
     assert 'Проверяем публичный ID песни' not in suggest_render
     assert 'suggestionSubmitting&&!duplicate' not in current_js
     assert 'stage==="idb_wait"' in current_js
-    assert '"stage","idb_wait"' in current_web
+    assert 'sendSuggestionStage("post"' in current_web
+    assert 'd.optLong("verifiedSerial",0L)' in current_web
+    assert 'currentSuggestSourceMatches(suggested,verified)' in current_web
 
     # Release guard stays strict for the approved product sources and
-    # only permits private 100.56 UPDATE_EXISTING above 100.55, without modifying audio.
+    # only permits private 100.57 UPDATE_EXISTING above 100.56, without modifying audio.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -433,9 +439,9 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025684"' in prebuild
+    assert '!="24025685"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025684'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025685'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
