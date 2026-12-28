@@ -76,7 +76,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
                        "PrivateFileInfoTrackIdSourceTarget.java",
                        "AVAILABLE = true",
                        'b"PrivateFileInfoTrackIdSourceTarget"',
-                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025685'"):
+                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025686'"):
             self.assertIn(needle,OWNER_WORKFLOW,needle)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025659),',BUILDER)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025665),',BUILDER)
@@ -94,7 +94,8 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('(A1_502_MAIN_BRANCH, 24025682),',BUILDER)  # previous A1-588 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025683),',BUILDER)  # prior A1-589 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025684),',BUILDER)  # previous A1-591 candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025685),',BUILDER)  # current A1-592 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025685),',BUILDER)  # prior A1-592 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025686),',BUILDER)  # current A1-593 candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025666',version_guard)
         self.assertIn('24025667',version_guard)
@@ -112,6 +113,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('24025683',version_guard)
         self.assertIn('24025684',version_guard)
         self.assertIn('24025685',version_guard)
+        self.assertIn('24025686',version_guard)
 
     def test_audio_boundary_is_untouched(self):
         for marker in ('NativeModeAudioCacheKeyScope','CelikoFileInfoResponsePatcher',
