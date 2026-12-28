@@ -1,4 +1,4 @@
-# A1-583 source-only rehearsal for private 100.49; no APK or public release here.
+# A1-583 source-only rehearsal for private 100.49; A1-563 guard changes now trigger both independent source suites; no APK or public release here.
 name: CELIKOM A1-562 ID-B same-read derived-child source-only checks (no APK)
 # A1-562: rerun full source-only validation after correcting the 90-second pending-read expiry test.
 # A1-562: rerun source-only validation after the bounded read-only pending-ID-B normalizer update; no audio/ID-A scope change.
@@ -37,6 +37,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
       - 'android/native-yandex-hooklab/ci/test_a1_495_status.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py'
       - 'android/native-yandex-hooklab/ci/test_a1_495_status_trace_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
       - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
@@ -79,6 +80,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
       - 'android/native-yandex-hooklab/ci/test_a1_495_status.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py'
       - 'android/native-yandex-hooklab/ci/test_a1_495_status_trace_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
       - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
