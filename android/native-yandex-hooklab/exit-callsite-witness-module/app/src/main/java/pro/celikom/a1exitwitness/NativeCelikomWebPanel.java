@@ -1204,7 +1204,7 @@ final class NativeCelikomWebPanel {
                     sendSuggestionResult("track_request_failed",suggestionRequestToken,clientSuggestionIdentity);
                     return;
                 }
-                traceSuggestion("SUGGEST_IDB_WAIT","STARTED","BOUNDED_EXACT_PROOF_WAIT");
+                final long requiredVerifiedSerial=d.optLong("verifiedSerial",0L);
                 if(suggestionPublisherId!=null&&songState.same(suggested,false)
                         &&(control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
                             ||control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
@@ -1224,40 +1224,42 @@ final class NativeCelikomWebPanel {
                     sendSuggestionResult("track_changed",suggestionRequestToken,clientSuggestionIdentity);
                     return;
                 }
-                // An actual submit attempt does not inherit display history.
-                lastVerifiedContributionDisplay=null;
-                lastVerifiedContributionSong=null;
-                background.refreshContributionStatus();
-                background.resolveContributionIdForSubmit(suggested,(trackIdB,reason)->{
+                background.resolveVerifiedContributionForSuggest(
+                    suggested,requiredVerifiedSerial,(verified,reason)->{
                     if(!suggestionRequests.isCurrent(requestTicket))return;
-                    if(trackIdB==null) {
-                        traceSuggestion("SUGGEST_IDB_WAIT","FAILED",reason==null?"UNKNOWN":reason);
+                    if(verified==null) {
+                        traceSuggestion("SUGGEST_IDB_REUSE","REJECTED",
+                            reason==null?"NO_CURRENT_VERIFIED_GET":reason);
                         suggestionRequests.finish(requestTicket);
                         sendSuggestionResult(
-                            "STALE_IDENTITY".equals(reason)?"track_changed":"idb_unavailable",
+                            "TRACK_OR_ACCOUNT_CHANGED".equals(reason)?"track_changed":"idb_unavailable",
                             suggestionRequestToken,clientSuggestionIdentity);
+                        background.refreshContributionStatusForRead();
                         return;
                     }
                     if(!songState.same(suggested,false)
                             ||!matchesPublisherForAction(suggested,suggestionPublisherId)
-                            ||!canSuggestWindow(suggested)) {
-                        traceSuggestion("SUGGEST_IDB_WAIT","CANCELLED","STALE_IDENTITY");
+                            ||!canSuggestWindow(suggested)
+                            ||!background.currentSuggestSourceMatches(suggested,verified)) {
+                        traceSuggestion("SUGGEST_IDB_REUSE","REJECTED","TRACK_OR_ACCOUNT_CHANGED");
                         suggestionRequests.finish(requestTicket);
-                        refreshWindowSongStatus();
                         sendSuggestionResult("track_changed",suggestionRequestToken,clientSuggestionIdentity);
                         return;
                     }
-                    traceSuggestion("SUGGEST_IDB_WAIT","CONFIRMED","EXACT_IDB_PROOF");
+                    traceSuggestion("SUGGEST_IDB_REUSE","GET_VERIFIED","NONE_NONE");
+                    traceSuggestion("SUGGEST_IDB_REUSE","CURRENT_MATCH","EXACT_SOURCE");
                     sendSuggestionStage("post",suggestionRequestToken,clientSuggestionIdentity);
-                    traceSuggestion("SUGGEST_POST","STARTED","EXACT_IDB_PROOF");
-                    control.requestTrack(trackIdB,suggested.artist,suggested.title,
+                    traceSuggestion("SUGGEST_POST","STARTED","EXACT_VERIFIED_GET");
+                    control.requestTrack(verified.trackIdB,suggested.artist,suggested.title,
                     ()->matchesPublisherForAction(suggested,suggestionPublisherId)
+                        &&background.currentSuggestSourceMatches(suggested,verified)
                         &&canSuggestWindow(suggested)
                         &&!control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
                         &&!control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
                         &&!songState.hasSignedGrantApproval(suggested,control.ownerEpoch()),status->{
                         traceSuggestion("SUGGEST_POST","COMPLETED",status);
                         if(!suggestionRequests.isCurrent(requestTicket)) {
+                            traceSuggestion("SUGGEST_RESULT","IGNORED","SUPERSEDED_REQUEST");
                             if(isAcceptedSuggestionStatus(status))
                                 rememberSuggestionReceipt(suggested,suggestionPublisherId,status);
                             return;
@@ -1270,6 +1272,7 @@ final class NativeCelikomWebPanel {
                             if(isAcceptedSuggestionStatus(status))
                                 rememberSuggestionReceipt(suggested,suggestionPublisherId,status);
                             refreshWindowSongStatus();
+                            traceSuggestion("SUGGEST_RESULT","IGNORED","TRACK_OR_ACCOUNT_CHANGED");
                             sendSuggestionResult("track_changed",suggestionRequestToken,clientSuggestionIdentity);
                             return;
                         }
@@ -1289,6 +1292,7 @@ final class NativeCelikomWebPanel {
                             background.refreshContributionStatus();
                         if(!"track_request_submitted".equals(status))
                             refreshWindowSongStatus();
+                        traceSuggestion("SUGGEST_RESULT","DELIVERED",status);
                         sendSuggestionResult(status,suggestionRequestToken,clientSuggestionIdentity);
                     });
                 });
