@@ -1,3 +1,15 @@
+# CELIKOM A1-598 — промежуточный статус 29.12.2026, НЕ РЕЛИЗ
+
+**Пока нет исправления P0 и НЕТ APK 100.60.** Не объявлять рабочую подмену или результаты device/CI PASS. Предыдущая приватная версия на HONOR 50: 100.59 / `24025687`, без удаления данных. Ни один новый APK, OTA/Stable/Floki/Store не публиковался в этой работе.
+
+Проверка фактического Android-кода выявила: `ExitCallsiteWitness.SOURCE_FIRST_BATCH_READ_ONLY = true`; экспериментальный `NATIVE_EARLY_ADMISSION` Exo first-open arm *не активируется*. Рабочая подмена MAINLINE-1 идёт через FileInfo/Cipher и подписанный URL в DTO. Следовательно, `CURRENT_SOURCE_NOT_ATTESTED` в диагностике Exo — **не доказанная причина** задержки в слышимом аудио. `DTO_PATCH APPLIED` также не доказывает, что выбранный live DataSource/decoder получил альтернативный URL. Для P0 требуется сопоставить FileInfo DTO, фактический selected DataSource open/positive read, owner/track setter, а не отключать Exo gate наугад. Не менять GOLDEN/Exo/FileInfo/Cipher до доказанной минимальной причины.
+
+P1: отдельная **не в main** рабочая ветка `fix/android-a1-598-source-join-notification-20261229` и [Draft PR #177](https://github.com/manufact-test/nomusic/pull/177). Подготовлены read-only reuse одного уже verified фона для действий шторки и reuse ещё свежего same-account/same-track NONE/NONE для формы Suggest; у самого POST остаётся текущая Source/serial защита. Добавлены тестовые сценарии; синтаксис встраиваемого JS проверен, но обязательные source/JVM/DOM/GOLDEN/owner CI и HONOR50 ещё НЕ ПРОВЕДЕНЫ. P2 не воспроизведён, не правился. Подробный [WIP-аудит](https://github.com/manufact-test/nomusic/blob/fix/android-a1-598-source-join-notification-20261229/docs/android/CELIKOM-A1-598-P0-ROUTE-AND-P1-DRAFT-20261229.md).
+
+**Нельзя мерджить Draft PR или выпускать 100.60 только ради P1:** приоритет P0 и полное исходное ТЗ ниже остаются обязательными. Ни одна новая версия APK/ledger-релиз не подтверждена.
+
+---
+
 # CELIKOM — A1-598 / 29.12.2026 — ПЕРЕДАЧА: исправить Android first-play аудио + действия из шторки, выпустить ОДНУ приватную APK
 
 **НОВОЕ ПОРУЧЕНИЕ ВЛАДЕЛЬЦА:** не ждать другой диагностики и не спрашивать, что делать: самостоятельно разобраться, исправить, запустить source/GOLDEN/owner CI, собрать новую ПРИВАТНУЮ подписанную UPDATE_EXISTING APK поверх установленной 100.59 и выдать владельцу прямую ссылку .apk. ТОЛЬКО после исправлений и проверок. Никаких Stable/OTA/Floki/Store/public releases. **Полное обязательное ТЗ:** [A1-598](CELIKOM-A1-598-10060-ANDROID-AUDIO-FIRST-PLAY-AND-NOTIFICATION-TZ-20261229.md). Старые задания «ждать владельца и ничего не менять» ниже в истории НЕАКТУАЛЬНЫ для этого поручения.
