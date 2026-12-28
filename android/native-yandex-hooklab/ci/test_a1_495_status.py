@@ -477,19 +477,6 @@ label="TCA constructor candidate call")
 """,label="A1-513 coverage export")
     return text
 
-def without_a1_598_fileinfo_replay(source_text):
-    """Review exact A1-598 replay cleanup before frozen original-audio comparison.
-
-    On a genuinely restored/failed DTO, only the previous raw-response dedup
-    reservation is revoked. Never change current Source, grant, Cipher or data.
-    """
-    patches = [["            if(body!=null && CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0) {\n                // A previously patched/revoked cached Retrofit response is no\n                // longer a successful replacement. Permit a later *genuine*\n                // eligible 2xx FileInfo response to retry this same object.\n                unmarkFckRawResponseProcessed(rawResponse);\n                emitFileInfoCorrelation(trackId,\"ORIGINAL_FALLBACK\",\"REUSED_DTO_RESTORED\");\n            }","            if(body!=null && CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0)\n                emitFileInfoCorrelation(trackId,\"ORIGINAL_FALLBACK\",\"REUSED_DTO_RESTORED\");"],["            if(CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0) {\n                unmarkFckRawResponseProcessed(rawResponse);\n                emitFileInfoCorrelation(trackId,\"ORIGINAL_FALLBACK\",\"REUSED_DTO_RESTORED\");\n            }","            if(CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0)\n                emitFileInfoCorrelation(trackId,\"ORIGINAL_FALLBACK\",\"REUSED_DTO_RESTORED\");"],["                int revoked=CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body);\n                if(revoked>0)unmarkFckRawResponseProcessed(rawResponse);\n                emitFileInfoCorrelation(trackId,\"STOP_RACE_RESTORE\",\n                    revoked>0?\"PATCHED_DTO_REVOKED\":\"NOT_APPLICABLE\");","                int revoked=CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body);\n                emitFileInfoCorrelation(trackId,\"STOP_RACE_RESTORE\",\n                    revoked>0?\"PATCHED_DTO_REVOKED\":\"NOT_APPLICABLE\");"],["        } else {\n            // Constructor may expose a provisional/non-FileInfo body before\n            // the actual Retrofit body getter. A failed patch must NOT claim\n            // this raw Response was already successfully rewritten; otherwise\n            // the later valid same-response DTO is skipped forever.\n            unmarkFckRawResponseProcessed(rawResponse);\n            emitFileInfoCorrelation(trackId,\"DTO_PATCH\",\"SHAPE_OR_FIELD_MISMATCH\");\n            fckFileInfoReplacementMisses.incrementAndGet();","        } else {\n            emitFileInfoCorrelation(trackId,\"DTO_PATCH\",\"SHAPE_OR_FIELD_MISMATCH\");\n            fckFileInfoReplacementMisses.incrementAndGet();"],["    /** Re-enable only an original response whose CELIKOM patch failed or was undone. */\n    private synchronized void unmarkFckRawResponseProcessed(Object rawResponse) {\n        if(rawResponse==null)return;\n        if(fckProcessedRawResponses.remove(rawResponse)==null)return;\n        for(java.util.Iterator<Object> it=fckProcessedRawResponseOrder.iterator();it.hasNext();) {\n            if(it.next()==rawResponse) {it.remove();break;}\n        }\n    }\n\n    private synchronized boolean markFckRawResponseProcessed(Object rawResponse) {","    private synchronized boolean markFckRawResponseProcessed(Object rawResponse) {"]]
-    for changed, baseline in patches:
-        assert source_text.count(changed) == 1, "A1_598_FILEINFO_REPLAY_DIFF_DRIFT"
-        source_text = source_text.replace(changed, baseline, 1)
-    return source_text
-
-
 def without_a1_574_suggest_post_response_changes(current, baseline):
     """Allow only the additive Suggest POST response parser; keep every other owner method byte-identical."""
     def block(text, start_marker, end_marker):
@@ -764,7 +751,6 @@ class A1495(unittest.TestCase):
         return parsed;""")
         actual=source(J+"ExitCallsiteWitness.java")
         actual=without_a1_571_submission_proof_latch(actual)
-        actual=without_a1_598_fileinfo_replay(actual)
         # Strip only the exact additive first-read logging route before
         # comparing the original audio/owner callsite contract.
         audit_start=actual.index(
@@ -793,43 +779,6 @@ class A1495(unittest.TestCase):
         self.assertIn('PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD',actual)
         self.assertIn('event=A1_PUBLIC_TRACK_ID_CANDIDATE',actual)
         self.assertEqual(without_a1_509_and_a1_511_diagnostic_additions(actual),expected)
-    def test_a1_598_fileinfo_raw_response_dedup_reopens_only_after_revoke(self):
-        """Compile the actual small Java identity ledger methods and exercise their replay semantics."""
-        import tempfile
-        body=source(J+"ExitCallsiteWitness.java")
-        start=body.index("    /** Re-enable only an original response whose CELIKOM patch failed or was undone. */")
-        end=body.index("    private static String fckRawResponseUrlText(",start)
-        methods=body[start:end]
-        fixture=(
-            "import java.util.*;\n"
-            "public final class FileInfoReplay {\n"
-            "  private final IdentityHashMap<Object,Boolean> fckProcessedRawResponses=new IdentityHashMap<>();\n"
-            "  private final ArrayDeque<Object> fckProcessedRawResponseOrder=new ArrayDeque<>();\n"
-            +methods
-            +"  public static void main(String[] args) {\n"
-            +"    FileInfoReplay r=new FileInfoReplay();\n"
-            +"    Object a=new Object(), b=new Object();\n"
-            +"    if(!r.markFckRawResponseProcessed(a))throw new AssertionError(\"FIRST_MARK\");\n"
-            +"    if(r.markFckRawResponseProcessed(a))throw new AssertionError(\"DUPLICATE\");\n"
-            +"    if(!r.markFckRawResponseProcessed(b))throw new AssertionError(\"OTHER_INSTANCE\");\n"
-            +"    r.unmarkFckRawResponseProcessed(a);\n"
-            +"    if(!r.markFckRawResponseProcessed(a))throw new AssertionError(\"REPLAY_AFTER_REVOKE\");\n"
-            +"    if(r.markFckRawResponseProcessed(a))throw new AssertionError(\"REPLAY_STILL_ONCE\");\n"
-            +"    if(r.markFckRawResponseProcessed(b))throw new AssertionError(\"OTHER_STILL_BLOCKED\");\n"
-            +"    r.unmarkFckRawResponseProcessed(null);\n"
-            +"    r.unmarkFckRawResponseProcessed(new Object());\n"
-            +"    for(int i=0;i<70;i++)if(!r.markFckRawResponseProcessed(new Object()))throw new AssertionError(\"FRESH\");\n"
-            +"    if(!r.markFckRawResponseProcessed(a))throw new AssertionError(\"BOUNDED_EVICTION\");\n"
-            +"    System.out.println(\"A1_598_FILEINFO_REPLAY_IDENTITY_JAVA_PASS\");\n"
-            +"  }\n}\n"
-        )
-        with tempfile.TemporaryDirectory() as temp:
-            test=Path(temp)/"FileInfoReplay.java"
-            test.write_text(fixture,encoding="utf-8")
-            subprocess.run(["javac","--release","17",str(test)],check=True,capture_output=True,text=True)
-            completed=subprocess.run(["java","-cp",temp,"FileInfoReplay"],check=True,capture_output=True,text=True)
-            self.assertIn("A1_598_FILEINFO_REPLAY_IDENTITY_JAVA_PASS",completed.stdout)
-
     def test_a1_513_idb_witness_is_wired_to_existing_read_only_callbacks(self):
         exit_source=source(J+"ExitCallsiteWitness.java")
         stage=source(J+"StageBAudioEvidence.java")
