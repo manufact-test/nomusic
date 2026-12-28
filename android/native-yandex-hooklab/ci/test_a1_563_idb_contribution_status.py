@@ -488,6 +488,8 @@ def main():
         "android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py",
         "android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py",
         "android/native-yandex-hooklab/ci/test_a1_495_status.py",
+        # A1-588: paired strict one-slot UI regression assertion; no audio edits.
+        "android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py",
     }
     unexpected = sorted(set(changed) - allowed)
     assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"
