@@ -1,3 +1,12 @@
+## A1-583 / 28.12.2026 — ПРИВАТНАЯ СБОРКА 100.49 / 24025677 ЗАПРОШЕНА ПОСЛЕ ЗЕЛЁНЫХ CI
+
+- **Source gates SUCCESS ДО APK:** A1-563 source-only/JVM/JS/Android [52255957227](https://github.com/manufact-test/nomusic/actions/runs/52255957227), A1-562 independent status/source Golden [52256669224](https://github.com/manufact-test/nomusic/actions/runs/52256669224). Проверенный Java source остаётся на `main` без изменений после этих CI.
+- Исправления A1-583: source-first exact A1-513 proof с отложенным независимым join текущей MediaSession; 3 bounded Source generations; верифицированный server status переживает только доказанный тот же source и сетевые ошибки; stale GET/таймаут фехтуются; retry ограничен; 30 privacy-safe переходов status identity в диагностике. Строгий POST/Upload и ID-A/Golden audio НЕ менялись.
+- **Однократный запрос** owner-signed `UPDATE_EXISTING` `100.49 / 24025677` поверх 100.48. `CELIKOM_A1_ALLOW_FRESH_INSTALL=0`, без public Stable, OTA, Floki и изменений backend. Подпись владельца должна совпасть с уже установленной. Эта запись запускает только приватную сборку; **runtime HONOR 50 ещё НЕ ПОДТВЕРЖДЁН**.
+- Итоговые run/артефакт/SHA-256/signer будут вписаны сюда только после фактического SUCCESS и проверки извлечённого APK. Если build job красный, не выдавать кандидата за готовую APK.
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-583: 100.48 RUNTIME FAIL, СЛЕДУЮЩАЯ APK ПО ПОЛНОМУ ТЗ
 
 - Приватная 100.48 / 24025676, source `821c6f82883c7c4dff181d235f7c4bdf2ef8c947`, ранее успешно собрана; **не считать runtime accepted**. На HONOR 50 без VPN status/Suggest нестабилен. Диагностический TXT: `CELIKOM-A1-Diagnostics-1798444287129.txt` (4 446 строк); 84 `NO_EXACT_IDB_PROOF` и 84 `GET SKIPPED/CURRENT_IDB_NULL`, при этом некоторые GET возвращают `NONE/PENDING`.
