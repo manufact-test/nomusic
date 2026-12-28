@@ -41,6 +41,67 @@ public final class NativeIdBStatusReadLatchTest {
             "new exact song replaces old song's read-only witness");
         check("25516994".equals(latch.currentId(nextSong,8L,2L,next)),
             "next exact song remains addressable");
+        sourceFirstRaceAndSafeReassociation();
         System.out.println("A1_582_STATUS_READ_LATCH_PASS");
     }
+    /**
+     * A1-583: the source of B is exact while MediaSession still displays A.
+     * Status proof must wait for an independent publisher-to-session join.
+     */
+    private static void sourceFirstRaceAndSafeReassociation() {
+        NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
+        Object oldSong=new Object(),newSong=new Object();
+        Object holderA=new Object(),sourceA=new Object();
+        Object holderB=new Object(),sourceB=new Object();
+        Object[] a=owner(holderA,sourceA,new Object(),new Object(),new Object(),4L);
+        Object[] b=owner(holderB,sourceB,new Object(),new Object(),new Object(),5L);
+        Object itemA=new Object(),itemB=new Object();
+        latch.capture("1944608",7L,4L,a,itemA);
+        check(latch.resolve("1944608",7L,a,itemA)!=null,
+            "first song with exact independent publisher join must resolve");
+        latch.capture("54161223",7L,5L,b,itemB);
+        check(latch.resolve("1944608",7L,b,itemB)==null,
+            "B source must not bind to still-displayed A publisher");
+        check(latch.resolve("54161223",7L,b,itemB)!=null,
+            "B exact source must join B published publisher ID");
+        check("54161223".equals(latch.resolve("54161223",7L,b,itemB)),
+            "B proof survives a MediaSession revision bump of the SAME source");
+        check(latch.resolve(null,7L,b,itemB)==null,
+            "missing corroborated publisher ID cannot authorize a fresh GET");
+        check("54161223".equals(latch.continuousVerifiedSourceId(7L,b)),
+            "temporary read gap retains already VERIFIED same-source identity");
+        check(latch.resolve("54161223",7L,a,itemA)==null,
+            "prefetched A and active B must not cross-bind");
+        check(latch.resolve("54161223",8L,b,itemB)==null,
+            "new owner epoch cannot use prior proof");
+        check(latch.resolve("54161223",7L,
+            owner(holderB,new Object(),b[2],b[3],b[4],5L),itemB)==null,
+            "source conflict must reject");
+        check(latch.resolve("54161223",7L,b,new Object())==null,
+            "selected MediaItem conflict must reject");
+        check(latch.resolve("54161223",7L,
+            owner(holderB,sourceB,b[2],b[3],b[4],6L),itemB)==null,
+            "stale setter generation must reject");
+
+        Object[] c=owner(new Object(),new Object(),new Object(),new Object(),
+            new Object(),6L);
+        Object itemC=new Object();
+        latch.capture("144547120",7L,6L,c,itemC);
+        check(latch.resolve("54161223",7L,c,itemC)==null,
+            "VATA exact source cannot be assigned to Biksa snapshot");
+        check("144547120".equals(latch.resolve("144547120",7L,c,itemC)),
+            "VATA must become available on its independent exact join");
+        Object[] d=owner(new Object(),new Object(),new Object(),new Object(),
+            new Object(),7L);
+        Object itemD=new Object();
+        latch.capture("148802604",7L,7L,d,itemD);
+        check(latch.resolve("144547120",7L,d,itemD)==null,
+            "next source cannot inherit VATA displayed publisher");
+        check("148802604".equals(latch.resolve("148802604",7L,d,itemD)),
+            "third source becomes queryable when joined");
+        latch.capture("1944608",7L,8L,a,itemA);
+        check("1944608".equals(latch.resolve("1944608",7L,a,itemA)),
+            "A-B-C-A replay may return to A, with a new exact source capture");
+    }
+
 }
