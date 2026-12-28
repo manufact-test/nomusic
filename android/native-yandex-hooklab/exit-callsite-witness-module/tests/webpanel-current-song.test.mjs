@@ -70,10 +70,25 @@ assert.match(javaSource,/clientSuggestionIdentity\.equals\(expectedSuggestionIde
 assert.match(script,/applySuggestionResult\(data\.status\|\|"",data\.requestToken\|\|"",data\.requestIdentity\|\|""\)/);
 assert.doesNotMatch(javaSource,/if\(!control\.hasSession\(\)\|\|suggestionBusy\)return;/,
   "native Suggest must never silently drop a click while another song is resolving");
-assert.match(javaSource,/background\.resolveContributionIdForSubmit\(suggested/,
-  "Suggest requires the existing exact ID-B submission proof");
-assert.match(javaSource,/control\.requestTrack\(trackIdB/,
+assert.match(javaSource,/background\.resolveVerifiedContributionForSuggest\(/,
+  "Suggest reuses the already server-verified exact ID-B GET");
+assert.match(javaSource,/control\.requestTrack\(verified\.trackIdB/,
   "Suggest uses the existing authenticated server POST path");
+const suggestNativeStart=javaSource.indexOf('case "suggest": {');
+const suggestNativeEnd=javaSource.indexOf('case "support":',suggestNativeStart);
+assert.ok(suggestNativeStart>0&&suggestNativeEnd>suggestNativeStart);
+const suggestNative=javaSource.slice(suggestNativeStart,suggestNativeEnd);
+assert.doesNotMatch(suggestNative,/resolveContributionIdForSubmit|NativeIdBSubmissionWait|lastVerifiedContributionDisplay=null/,
+  "no strict ID-B wait or destructive GET reset before Suggest POST");
+assert.match(suggestNative,/requiredVerifiedSerial=d\.optLong\("verifiedSerial",0L\)/);
+assert.match(suggestNative,/currentSuggestSourceMatches\(suggested,verified\)/);
+assert.match(suggestNative,/SUGGEST_POST/);
+assert.match(script,/verifiedSerial:Number\(currentSongState\.contribution\?\.verifiedSerial\)\|\|0/,
+  "explicit submit carries latest verified GET serial");
+assert.match(script,/failSuggestionWithoutCallback\(requestToken,requestIdentity\),20_000/,
+  "lost native callback has a finite UI failure");
+assert.match(script,/if\(suggestionFailure&&!suggestionSubmitting\)/,
+  "Suggest error message visible and retry slot retained");
 assert.doesNotMatch(javaSource,/SuggestionPreflight/,
   "informational requestStatus is not promoted into a new native action gate");
 const suggestClickStart = script.indexOf('q("[data-suggest-submit]")?.addEventListener("click",()=>{');
@@ -211,6 +226,7 @@ const buildRenderer = new Function([
   "let suggestionRequestIdentity = \"\", suggestionRequestToken = \"\", suggestionSubmittedIdentity = \"\", suggestionResultStatus = \"\";",
   "let suggestionTestRequestSerial = 0;",
   "let suggestionReadIdentity=\"\", suggestionReadBaseline=0;",
+  "function clearSuggestionWatchdog() {}",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   "const suggestionReadKey=()=>suggestionIdentity()+\"|\"+(currentSongState.contribution?.accountKey||\"\");",
   "const suggestionFreshForSubmit=state=>suggestionReadIdentity===suggestionReadKey() &&Number(state.contribution?.verifiedSerial)>suggestionReadBaseline &&suggestionServerStateAllowsSubmit(state);",
