@@ -1070,9 +1070,15 @@ final class NativeCelikomWebPanel {
         boolean initialActionBridge=initialActionDispatchAllowed
             &&("upload-config".equals(action)||"suggest-presence".equals(action)
                 ||"refresh-song-force".equals(action));
+        // Current-song hydration may prevalidate a read-only Suggest GET
+        // before the dialog is shown. Never allow this exception for POST or
+        // an unverified refresh; the prime branch cannot issue another GET.
+        boolean initialSuggestPrime=initialHydrationInProgress
+            &&"suggest-presence".equals(action)&&d.optBoolean("prime",false);
         if(web==null||dialog==null
                 ||(!dialog.isShowing()
-                    &&(!initialHydrationInProgress||(!initialConfig&&!initialActionBridge)))) {
+                    &&(!initialHydrationInProgress
+                        ||(!initialConfig&&!initialActionBridge&&!initialSuggestPrime)))) {
             if("update-check".equals(action)){
                 android.util.Log.w("CELIKOM_OTA","dispatch update-check skipped reason=panel-not-ready");
                 NativeOwnerUpdateCenter.diagnostic("DISPATCH","SKIPPED","PANEL_NOT_READY");
