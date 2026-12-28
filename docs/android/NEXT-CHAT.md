@@ -1,3 +1,17 @@
+# CELIKOM — A1-592 / 28.12.2026 — реализация Suggest POST для приватной 100.57 / 24025685
+
+**Изменения в `main` реализованы; исходная 100.56 / 24025684 остаётся проверенной базой для ID-A↔ID-B статусов, первой песни и «Моя волна» ↔ альбом.** Ветка разработки `fix/a1-592-suggest-get-reuse-10057`. A1-592 правит исключительно цепочку Suggest GET→POST, тесты, owner-build gates и docs. **Автоматическая сборка и проверка на HONOR 50 ещё не подтверждены на момент записи; не объявлять runtime PASS.**
+
+Исправление: серверный NONE/NONE GET сохраняет реальный ID-B, account scope, ID-A snapshot/revision/owner и serial (до 60 с). Нажатие передаёт serial, native сверяет исходный текущий Source через существующий `currentA1513IdBForStatusRead` и немедленно вызывает существующий `NativeOwnerControlPlane.requestTrack` (HTTP POST `/api/v1/track-requests`), без нового `NativeIdBSubmissionWait`, selected MediaItem, issuer и удаления подтверждённого статуса. Повторный POST остаётся защищён существующим song-scoped request gate. Upload и старый strict resolver не тронуты; аудио/ID-A/FileInfo/Renderer/Cipher/смена песен не менялись.
+
+JS: конечное ожидание callback 20 с; при ошибке остаётся видимая кнопка и короткая ошибка, новый GET NONE/NONE обязателен для следующего нажатия; при смене песни и аккаунта старый ответ игнорируется. Новые JVM и WebPanel контракты покрывают NONE, pending/approved, переключения/смену аккаунта, устаревшие GET, ошибки и повторные нажатия. Owner-signing проверяется CI на прежний сертификат `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. **Только приватная UPDATE_EXISTING поверх 100.56**, не Stable/OTA/Floki/Store; никакого self-publish.
+
+Проверки перед build-trigger: [owner source validation 52333902569](https://github.com/manufact-test/nomusic/actions/runs/52333902569) SUCCESS, [source-only 52333902469](https://github.com/manufact-test/nomusic/actions/runs/52333902469) SUCCESS, [UI 52333813753](https://github.com/manufact-test/nomusic/actions/runs/52333813753) SUCCESS. Большой Android source-and-JVM workflow отдельно проверяется; final build/artifact, version/signature receipt и HONOR50 runtime фиксировать **только после проверки фактических результатов**.
+
+**Rollback:** не трогать уже установленную 100.56 на HONOR 50 до теста приватной 100.57; возврат исключительно предыдущим подписанным APK/сохранённым owner build, не удалять приложение и не очищать данные. Не снимать PRIVATE-only режим.
+
+---
+
 # CELIKOM — A1-592 / 28.12.2026 — срочная передача 100.56: статусы и кнопки работают; отправка «Предложить песню» зависает
 
 **Репозиторий:** `manufact-test/nomusic`, `main`, исходный base `a0bb13d1f25db55fb1357169280aa8e6a21514aa`. **Установлено HONOR 50: 100.56 / 24025684.** По подтверждению владельца: **первый трек, зелёные статусы, кнопки и «Моя волна» ↔ альбом работают** — защищённый runtime-базис, НЕ ТРОГАТЬ. **Единственный P0:** «Отправить предложение» остаётся на «Проверяем песню…», POST не стартует.
