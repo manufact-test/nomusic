@@ -7270,8 +7270,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             // A1-469: if this exact response DTO was patched earlier in the
             // same process, return the actual publisher fields, never an old
             // CELIKOM signed URL. Unseen DTOs remain completely untouched.
-            if(body!=null && CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0)
+            if(body!=null && CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0) {
+                // A previously patched/revoked cached Retrofit response is no
+                // longer a successful replacement. Permit a later *genuine*
+                // eligible 2xx FileInfo response to retry this same object.
+                unmarkFckRawResponseProcessed(rawResponse);
                 emitFileInfoCorrelation(trackId,"ORIGINAL_FALLBACK","REUSED_DTO_RESTORED");
+            }
             if(recent)emitFileInfoCorrelation(trackId,"FILEINFO_RESPONSE",
                 body==null?"BODY_NULL_ORIGINAL_FALLBACK":"NOT_ELIGIBLE");
             return;
@@ -7282,8 +7287,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (grant == null) {
             // No CELIKOM version, expired grant or manual Stop must never
             // return a FileInfo object still carrying our prior signed URL.
-            if(CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0)
+            if(CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0) {
+                unmarkFckRawResponseProcessed(rawResponse);
                 emitFileInfoCorrelation(trackId,"ORIGINAL_FALLBACK","REUSED_DTO_RESTORED");
+            }
             // A1-480: after restoring an original-only 2xx FileInfo DTO,
             // record exactly its audio URLs for STOP-scoped cache keys.
             // Never mutate publisher response, selected source or cache data.
@@ -7320,6 +7327,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             MODE_TRANSITION_RESPONSE_RESTORE.noteSuccessfulPatch(body);
             if(!owner.enabled() || owner.ownerEpoch()!=patchOwnerEpoch) {
                 int revoked=CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body);
+                if(revoked>0)unmarkFckRawResponseProcessed(rawResponse);
                 emitFileInfoCorrelation(trackId,"STOP_RACE_RESTORE",
                     revoked>0?"PATCHED_DTO_REVOKED":"NOT_APPLICABLE");
                 return;
@@ -7345,11 +7353,25 @@ public final class ExitCallsiteWitness extends XposedModule {
             if (count <= 32)
                 emit("AUDIO_FCK_REPLACEMENT", "FILEINFO_DTO", "PATCHED");
         } else {
+            // Constructor may expose a provisional/non-FileInfo body before
+            // the actual Retrofit body getter. A failed patch must NOT claim
+            // this raw Response was already successfully rewritten; otherwise
+            // the later valid same-response DTO is skipped forever.
+            unmarkFckRawResponseProcessed(rawResponse);
             emitFileInfoCorrelation(trackId,"DTO_PATCH","SHAPE_OR_FIELD_MISMATCH");
             fckFileInfoReplacementMisses.incrementAndGet();
             if (count <= 32)
                 emit("AUDIO_FCK_REPLACEMENT", "FILEINFO_DTO",
                     "DTO_SHAPE_OR_FIELD_MISMATCH");
+        }
+    }
+
+    /** Re-enable only an original response whose CELIKOM patch failed or was undone. */
+    private synchronized void unmarkFckRawResponseProcessed(Object rawResponse) {
+        if(rawResponse==null)return;
+        if(fckProcessedRawResponses.remove(rawResponse)==null)return;
+        for(java.util.Iterator<Object> it=fckProcessedRawResponseOrder.iterator();it.hasNext();) {
+            if(it.next()==rawResponse) {it.remove();break;}
         }
     }
 
