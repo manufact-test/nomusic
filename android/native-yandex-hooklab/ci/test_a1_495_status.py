@@ -477,6 +477,19 @@ label="TCA constructor candidate call")
 """,label="A1-513 coverage export")
     return text
 
+def without_a1_598_fileinfo_replay(source_text):
+    """Review exact A1-598 replay cleanup before frozen original-audio comparison.
+
+    On a genuinely restored/failed DTO, only the previous raw-response dedup
+    reservation is revoked. Never change current Source, grant, Cipher or data.
+    """
+    patches = [["            if(body!=null && CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0) {\n                // A previously patched/revoked cached Retrofit response is no\n                // longer a successful replacement. Permit a later *genuine*\n                // eligible 2xx FileInfo response to retry this same object.\n                unmarkFckRawResponseProcessed(rawResponse);\n                emitFileInfoCorrelation(trackId,\"ORIGINAL_FALLBACK\",\"REUSED_DTO_RESTORED\");\n            }","            if(body!=null && CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0)\n                emitFileInfoCorrelation(trackId,\"ORIGINAL_FALLBACK\",\"REUSED_DTO_RESTORED\");"],["            if(CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0) {\n                unmarkFckRawResponseProcessed(rawResponse);\n                emitFileInfoCorrelation(trackId,\"ORIGINAL_FALLBACK\",\"REUSED_DTO_RESTORED\");\n            }","            if(CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0)\n                emitFileInfoCorrelation(trackId,\"ORIGINAL_FALLBACK\",\"REUSED_DTO_RESTORED\");"],["                int revoked=CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body);\n                if(revoked>0)unmarkFckRawResponseProcessed(rawResponse);\n                emitFileInfoCorrelation(trackId,\"STOP_RACE_RESTORE\",\n                    revoked>0?\"PATCHED_DTO_REVOKED\":\"NOT_APPLICABLE\");","                int revoked=CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body);\n                emitFileInfoCorrelation(trackId,\"STOP_RACE_RESTORE\",\n                    revoked>0?\"PATCHED_DTO_REVOKED\":\"NOT_APPLICABLE\");"],["        } else {\n            // Constructor may expose a provisional/non-FileInfo body before\n            // the actual Retrofit body getter. A failed patch must NOT claim\n            // this raw Response was already successfully rewritten; otherwise\n            // the later valid same-response DTO is skipped forever.\n            unmarkFckRawResponseProcessed(rawResponse);\n            emitFileInfoCorrelation(trackId,\"DTO_PATCH\",\"SHAPE_OR_FIELD_MISMATCH\");\n            fckFileInfoReplacementMisses.incrementAndGet();","        } else {\n            emitFileInfoCorrelation(trackId,\"DTO_PATCH\",\"SHAPE_OR_FIELD_MISMATCH\");\n            fckFileInfoReplacementMisses.incrementAndGet();"],["    /** Re-enable only an original response whose CELIKOM patch failed or was undone. */\n    private synchronized void unmarkFckRawResponseProcessed(Object rawResponse) {\n        if(rawResponse==null)return;\n        if(fckProcessedRawResponses.remove(rawResponse)==null)return;\n        for(java.util.Iterator<Object> it=fckProcessedRawResponseOrder.iterator();it.hasNext();) {\n            if(it.next()==rawResponse) {it.remove();break;}\n        }\n    }\n\n    private synchronized boolean markFckRawResponseProcessed(Object rawResponse) {","    private synchronized boolean markFckRawResponseProcessed(Object rawResponse) {"]]
+    for changed, baseline in patches:
+        assert source_text.count(changed) == 1, "A1_598_FILEINFO_REPLAY_DIFF_DRIFT"
+        source_text = source_text.replace(changed, baseline, 1)
+    return source_text
+
+
 def without_a1_574_suggest_post_response_changes(current, baseline):
     """Allow only the additive Suggest POST response parser; keep every other owner method byte-identical."""
     def block(text, start_marker, end_marker):
@@ -751,6 +764,7 @@ class A1495(unittest.TestCase):
         return parsed;""")
         actual=source(J+"ExitCallsiteWitness.java")
         actual=without_a1_571_submission_proof_latch(actual)
+        actual=without_a1_598_fileinfo_replay(actual)
         # Strip only the exact additive first-read logging route before
         # comparing the original audio/owner callsite contract.
         audit_start=actual.index(
