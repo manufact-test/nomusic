@@ -321,6 +321,25 @@ label="TCA constructor candidate call")
                     "ACTIVE_PERIOD",relation);
             });""",label="A1-511 current Period read-only callback")
 
+    # A1-586 captures ONLY passive period/child object references at the
+    # already-existing original A1-513 callbacks. Require exact snippets
+    # before removing them for the old frozen A1-495 byte-level comparison.
+    # This never permits changes to renderer, PCM, Source, grants or POST.
+    text=replace_once(text,
+"""                        rememberA1586Reference(A1_586_PERIOD_REFS,
+                            source,period,generation);
+""",label="A1-586 status-only period candidate")
+    text=replace_once(text,
+"""                                    if(idbSignedChildCallProof!=null
+                                            &&idbChildBirthStatus!=null
+                                            &&idbChildBirthStatus.startsWith("CHILD_BIRTH_STORED")
+                                            &&setter!=null&&setter.length>4
+                                            &&setter[4] instanceof Long)
+                                        rememberA1586Reference(A1_586_CHILD_REFS,
+                                            source,derivedChildOf6,
+                                            ((Long)setter[4]).longValue());
+""",label="A1-586 status-only derived child candidate")
+
     # Strip A1-513-only read-only callback wiring from the historical A1-495 comparison.
     text=replace_once(text,
 """                        String idbPreparedStatus=STAGE_B_AUDIO.recordA1513IdBPreparedPeriod(
