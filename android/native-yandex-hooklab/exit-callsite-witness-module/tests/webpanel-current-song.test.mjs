@@ -278,7 +278,7 @@ const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) =>
   const verified=!!state.hasTrack&&state.signed===true
     &&state.statusIdentityVerified===true
     &&state.versionStatus==="pending"&&!state.versionStatusRefreshing;
-  const approved=state.versionStatus==="approved";
+  const approved=state.versionStatus==="approved"&&!state.versionStatusRefreshing;
   assert.equal(suggest.disabled,approved||!state.hasTrack||!state.signed,
     "Suggest form stays openable for the displayed song even through a missing ID-B read; POST remains fenced");
   assert.equal(upload.disabled,approved||!(!state.versionStatusRefreshing&&state.versionStatus==="none"
