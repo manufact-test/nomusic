@@ -267,10 +267,14 @@ def main():
     assert "error.isEmpty()" in presence_source
     assert "main.postDelayed(this,15_000L)" in background_source
     assert "if(idb==null)" in background_source
-    assert "main.postDelayed(contributionRetry,1_000L)" in background_source
+    assert "unresolvedRetries<4" in background_source
+    assert "long delay=1_000L<<unresolvedRetries++" in background_source
+    assert "main.postDelayed(contributionRetry,delay)" in background_source
     assert "windowPresence.observe(" in background_source
     assert "String strictCurrentId=idbIdentity.currentId(" in background_source
-    assert "final String currentId=strictCurrentId==null" in background_source
+    assert "String exactRead=strictCurrentId==null" in background_source
+    assert "final String currentId=exactRead!=null?exactRead:" in background_source
+    assert "continuousA1513StatusSourceForRetention(" in background_source
     assert "!Objects.equals(scope,latestScope)" in background_source
     assert "!id.equals(currentId)" in background_source
 
