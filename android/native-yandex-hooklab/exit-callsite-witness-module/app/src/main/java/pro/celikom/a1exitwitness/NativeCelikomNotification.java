@@ -185,16 +185,16 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         // Do not run a second metadata/HTTP identity lookup just to show
         // the SAME notification actions. Its own fallback is only for a
         // missing background controller, and remains fail-closed.
-        NativeWindowSongPresence actionCatalogue=
-            background==null?catalogue:background.presence();
+        NativeWindowSongPresence catalogue=
+            background==null?this.catalogue:background.presence();
         if(background==null)
             catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
                 session,state.song.title,state.song.artist,state.song.album,
                 state.song.durationMs);
-        NativeWindowSongPresence.View view=actionCatalogue.view();
-        String catalogueId=actionCatalogue.publisherForStatus(
+        NativeWindowSongPresence.View view=catalogue.view();
+        String catalogueId=catalogue.publisherForStatus(
             state.song.id,state.song.revision,state.ownerEpoch);
-        boolean matched=catalogueId!=null&&actionCatalogue.matchesPublisher(
+        boolean matched=catalogueId!=null&&catalogue.matchesPublisher(
             state.song.id,catalogueId,state.song.revision,state.ownerEpoch);
         boolean positiveEvidence="approved".equals(state.versionStatus)
             ||"pending".equals(state.versionStatus)
