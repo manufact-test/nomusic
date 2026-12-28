@@ -491,7 +491,8 @@ const knownNoneUi=buildRenderer();
 knownNoneUi.q("[data-suggest-panel]").hidden=false;
 knownNoneUi.renderCurrentSong(payload({contribution:{
   available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
-  revision:1,ownerEpoch:5,can_suggest:true
+  revision:1,ownerEpoch:5,can_suggest:true,
+  verifiedSerial:1,accountKey:"account-A"
 }}));
 assert.equal(knownNoneUi.q("[data-suggest-submit]").hidden,false,
   "only a confirmed NONE/NONE server response restores normal submission");
