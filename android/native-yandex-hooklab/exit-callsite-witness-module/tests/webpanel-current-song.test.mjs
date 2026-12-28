@@ -23,7 +23,7 @@ const shadeSource = readFileSync(resolve(
 const backgroundSource = readFileSync(resolve(
   here, "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
 ), "utf8");
-assert.match(shadeSource,/background==null\?catalogue:background\.presence\(\)/,
+assert.match(shadeSource,/background==null\?this\.catalogue:background\.presence\(\)/,
   "shade actions read the same verified background catalogue as the menu");
 assert.match(shadeSource,/if\(background==null\)\s+catalogue\.observe\(/,
   "shade does not issue a second metadata/HTTP check when background is ready");
