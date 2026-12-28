@@ -69,8 +69,8 @@ const literalMatch = javaSource.match(
 assert.ok(literalMatch, "Could not extract the actual embedded NATIVE_JS Java string");
 
 const script = JSON.parse(literalMatch[1]);
-assert.match(script,/if\(suggestionFreshForSubmit\(currentSongState\)\)/,
-  "already-verified form must not reset its baseline on click");
+assert.match(script,/suggestionReuseValidUntil>Date\.now\(\)[\s\S]*?suggestionFreshForSubmit\(currentSongState\)/,
+  "only an unexpired native-verified form may avoid repeat GET on open");
 assert.match(script,/function primeSuggestionRead\(\)/,
   "known same-song status must prepare the action before form opening");
 
