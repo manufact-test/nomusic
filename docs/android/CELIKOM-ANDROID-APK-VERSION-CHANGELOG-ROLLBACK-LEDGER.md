@@ -1,3 +1,9 @@
+## A1-591 — 28.12.2026 — CELIKOM 100.56 / 24025684 — PRIVATE UPDATE_EXISTING CANDIDATE, RUNTIME NOT TESTED
+
+100.55 / 24025683 on HONOR 50 failed first-song ID-B status, seek and album/My Wave transitions. New 100.56 is a PRIVATE test candidate only (same installed signer, update over 100.55, never public/OTA/Stable/Floki). A1-591 read-only status path joins selected original current Source creator ID-B to the currently displayed ID-A MediaSession revision; no selected MediaItem/issuer dependency for GET, while source generation and song/revision/owner/account fence stale statuses. Same-ID-B seeks preserve the selected song. Administrative POST/Upload proof, ID-A audio and Golden renderer unchanged. UI already retains verified server response for same selected song. Physical HONOR 50 test required before approval. Exact versionCode monotonic: 24025684 > 24025683. This entry is NOT proof that the owner APK has been built or device-tested.
+
+---
+
 ## A1-589 / 28.12.2026 — PRIVATE CELIKOM 100.55 / 24025683, HONOR50 RUNTIME PENDING
 
 - **UPDATE_EXISTING поверх 100.54:** direct APK `CELIKOM-A1-589-10055-UPDATE_EXISTING.apk`, 72 654 886 байт, SHA-256 `55f872c428ded995f0c36ce8a8b15cbe63bed6bd0328f44b297368b507b4cee4`; private Actions [#52311859968](https://github.com/manufact-test/nomusic/actions/runs/52311859968) SUCCESS/SUCCESS, commit `cf9a6339439c20ef87181be1fddc20bd5222d2b1`, artifact `18057238335`. Подлинные APK-байты сверены с BUILD-PROVENANCE и SHA256SUMS; ZIP CRC OK.
