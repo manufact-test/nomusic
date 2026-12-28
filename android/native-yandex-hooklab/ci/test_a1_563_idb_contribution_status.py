@@ -137,8 +137,24 @@ def main():
     assert "suggestionServerStateAllowsSubmit(currentSongState)" in render
     assert "submit.hidden=!showSubmitSlot;" in render
     assert 'submit.style.visibility="";' in render
-    assert 'const verifiedNoneVisible=contributionCurrent' in render
-    assert 'const showSubmitSlot=canSuggest&&verifiedNoneVisible' in render
+    # A1-590: status-only presentation survives a temporary ID-B read gap,
+    # but the visible submit NEVER grants POST access by itself.
+    assert 'const showSubmitSlot=hasTrack&&allowedSigned&&!approved' in render
+    assert 'submit.disabled=!canSuggest||!freshSuggestAllowed||suggestionSubmitting||duplicate||suggestionSubmitted;' in render
+    assert 'const serverStateAllowsSuggest=suggestionServerStateAllowsSubmit(currentSongState);' in render
+    assert 'const freshSuggestAllowed=suggestionFreshForSubmit(currentSongState);' in render
+    assert 'verifiedSerial)>suggestionReadBaseline' in current_js
+    assert 'contribution.available===true' in current_js
+    assert 'contribution.requestStatus==="none"' in current_js
+    assert 'contribution.audioStatus==="none"' in current_js
+    assert 'lastVerifiedContributionSong==state.song' in current_web
+    assert 'lastVerifiedContributionRevision==state.revision' in current_web
+    assert 'lastVerifiedContributionOwnerEpoch==state.ownerEpoch' in current_web
+    assert 'java.util.Objects.equals(verified.accountScope,live.accountScope)' in current_web
+    assert 'state.revision,state.ownerEpoch,live.accountScope,0L' in current_web
+    assert 'lastVerifiedContributionDisplay=null;' in current_web
+    assert 'background.resolveContributionIdForSubmit(suggested' in current_web
+    assert 'control.requestTrack(trackIdB,' in current_web
     assert 'if(suggestionSubmitting||showSubmitSlot||duplicate||suggestionSubmitted)' in render
     assert "submit.hidden=!canSuggest" not in render
     assert "contribution.canSuggest" not in render
