@@ -535,6 +535,21 @@ final class NativeCelikomBackgroundPresence {
         if(!queued)main.post(()->reply.accept(null,"NO_CURRENT_VERIFIED_GET"));
     }
 
+    /**
+     * Read-only form-open reuse of the exact verified NONE/NONE GET.
+     * The same 60s account/revision/owner freshness gate used by the
+     * actual Suggest POST remains authoritative; never invent NONE.
+     */
+    boolean hasFreshVerifiedNoneForSuggest(
+            NativeCurrentSong.State current,long verifiedSerial) {
+        if(current==null||current.song==null||verifiedSerial<=0L)return false;
+        String scope=sessionScope(appContext,control);
+        return isCurrentContributionSubmission(current,current.song,scope)
+            &&contributionPresence.verifiedNoneForSubmit(
+                current.revision,current.ownerEpoch,scope,verifiedSerial,
+                SystemClock.elapsedRealtime())!=null;
+    }
+
     /** Source/account fence directly before the existing authenticated HTTP POST. */
     boolean currentSuggestSourceMatches(NativeCurrentSong.Snapshot pinned,
             NativeTrackContributionPresence.VerifiedGet accepted) {
