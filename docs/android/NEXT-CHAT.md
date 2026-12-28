@@ -1,3 +1,11 @@
+## Актуально 28.12.2026 — A1-586: HONOR 50 100.51 runtime FAIL / установлен первый причинный разрыв
+
+**Читать первой:** [A1-586 — фактический разбор нового HONOR 50 100.51 TXT, первый Source epoch 1, 76-секундная задержка late proof, разрыв signed read→status latch, план без повторения прошлых фиксов](CELIKOM-A1-586-10051-HONOR50-ROOT-CAUSE-AND-EVENT-BRIDGE-PLAN-20261228.md).
+
+Владельцем приложены `CELIKOM-A1-Diagnostics-1798452729463.txt` и `Screenshot_20261228_131110.webp` (НЕ коммитить RAW). Первая «Нахуй — Зануда» показывает «Статус заявки сейчас недоступен», `IDB_PRESENCE_GET=SKIPPED`. На первом setter epoch 1 source+DataSource точные, но signed source Track ID **не подтверждён в первой read**, `TRACK_FLOW_NOT_OBSERVED`; `A1_562_IDB_CURRENT_READ_LATE_PROOF` появился примерно через **76 секунд**, однако отдельный `A1_583_SOURCE_PROOF_CAPTURED` для s1 отсутствует. При возвращении rev10 подтверждён exact ID-B 1944608 и GET PENDING. Основная проблема — **событие late signed proof не доходит до нового strict status proof / wake**, а не сеть. CI 100.51 зелёный, **runtime FAIL**. Следующий шаг **P0 bridge и воспроизведение в тестах**, никаких новых APK, Stable/OTA/Floki или аудио/POST изменений без фикса.
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-585 100.51 ПРИВАТНАЯ APK СОБРАНА, ЖДЁМ HONOR 50 RUNTIME
 
 - **PRIVATE UPDATE_EXISTING:** CELIKOM **100.51 / versionCode `24025679`**, устанавливать поверх 100.50; НЕ удалять приложение и данные. Это **диагностический кандидат**, не доказанная стабильность первой песни: полная причина отсутствия s1 exact proof на HONOR 50 остаётся открытой.
