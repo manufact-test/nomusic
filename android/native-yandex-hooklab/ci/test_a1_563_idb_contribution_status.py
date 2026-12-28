@@ -553,7 +553,12 @@ def main():
         "docs/android/CELIKOM-A1-575-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md",
         "docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md",
         "docs/android/CELIKOM-A1-578-SUGGEST-CORRELATION-AND-ADMIN-STATE-20261227.md",
-        # A1-598 read-only investigation record, not an Android runtime edit.
+        # A1-598: only one exact newly approved current song can reprepare;
+        # protected ID-A and ID-B classes remain byte-pinned by separate gates.
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeApprovedSongSourceRefreshGate.java",
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitness.java",
+        "android/native-yandex-hooklab/exit-callsite-witness-module/tests/A1598SourceRefreshHarness.java",
+        # A1-598 investigation and scoped source implementation record.
         "docs/android/CELIKOM-A1-598-P0-ROUTE-AND-P1-DRAFT-20261229.md",
         "docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md",
         # A1-570 owner-approved packaging preparation only. Protected ID-A,
