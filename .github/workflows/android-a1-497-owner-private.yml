@@ -818,7 +818,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025678 and int(version_code) > 24025678
+          assert int(version_code) == 24025678 and int(version_code) > 24025677
 
           receipt = {
               "schema": 1,
