@@ -1,3 +1,12 @@
+## A1-584 / PRIVATE 100.50 — BUILD REQUEST AFTER CI PASS
+
+- **28.12.2026:** runtime failure 100.49 confirmed on HONOR 50: exact A1-513 source ID-B proof captured (11 unique, 19 total incl. archives), **zero** source-to-publisher session joins, **53** status GET skipped, UI stuck on «Проверяем статус существующей заявки…». Known «Нахуй — Зануда» exact ID-B 1944608 never reached GET due mandatory `publisherTrackId` absent.
+- Exact source-only fix: status GET now uses A1-513 current original Source ID with current Source owner/setter checks and MediaSession revision as order-only fence, no title/media ID fallback. Source-first races A→B→A and A→B→C fail closed. No-proof status read now notifies WebView to stop optimistic infinite checking; strict POST/Upload, frozen ID-A, audio, backend remain untouched.
+- **APK source commit:** `1bf9e499a47faf619903cdfe76702558e84cb09a`. **A1-563 full source/JVM/JS/Golden/ID-A protected gate SUCCESS**: [run 52261973500](https://github.com/manufact-test/nomusic/actions/runs/52261973500). **A1-562 independent source/JVM SUCCESS**: [run 52260988162](https://github.com/manufact-test/nomusic/actions/runs/52260988162). [Private prebuild validation 52261973489 SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52261973489).
+- **Owner-only approved build request:** one signed private `100.50 / versionCode 24025678`, `UPDATE_EXISTING` over installed `100.49 / 24025677`, `CELIKOM_A1_ALLOW_FRESH_INSTALL=0`, no public Stable/OTA/Floki. This entry is the build trigger only; final build result, artifact SHA256, signing certificates and HONOR50 runtime status will be recorded after actual checks. **Runtime still NOT VERIFIED.**
+
+---
+
 ## ИТОГ A1-583 / 28.12.2026 — ПРИВАТНАЯ 100.49 / 24025677 СОБРАНА, HONOR 50 PENDING
 
 - Source APK `192d40521347fd55d9a5c38e8c907ca3fd6f8abd`; owner-only [Actions run 52256950465 — оба job SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52256950465), private artifact ID **18035200719**. Один APK `CELIKOM-A1-497-24025677-UPDATE-CENTER-OWNER-CANDIDATE.apk`; владельцу передан отдельный `CELIKOM-A1-583-10049-UPDATE_EXISTING.apk` (не ZIP). Размер **72 646 694 байта**, SHA-256 `ca098e95987b4516dfaabb812d7e7656ddb7bdbed84b325cc682ca475e0a4cf2`, подтверждён из реальных APK bytes по `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`.
