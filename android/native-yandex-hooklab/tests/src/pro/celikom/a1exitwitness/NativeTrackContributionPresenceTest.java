@@ -40,6 +40,8 @@ public final class NativeTrackContributionPresenceTest {
         unlatchedNumericCandidateNeverStartsGet();
         accountAndOwnerChangesDropOldResponses();
         inconsistentPayloadFailsClosed();
+        verifiedSameSourceSurvivesTemporaryProofGap();
+        verifiedStatusSurvivesNetworkErrorButNotSwitch();
     }
 
     private static void apiNoneAndAllIndependentStates() {
@@ -297,6 +299,42 @@ public final class NativeTrackContributionPresenceTest {
         equal(false,view.available,"inconsistent API state fails closed");
         equal("",view.suggestionLabel(),"invalid payload has no green mark");
         equal("",view.uploadLabel(),"invalid payload has no upload mark");
+    }
+
+    /** A1-583: verified status must not blink on transient missing proof. */
+    private static void verifiedSameSourceSurvivesTemporaryProofGap() {
+        Harness h=new Harness();
+        h.presence.observe("1944608",8L,3L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(state("none","pending","requested",false,false),null);
+        equal("pending",h.presence.viewFor(8L,3L,"account-A").requestStatus,
+            "verified pending baseline");
+        equal(true,h.presence.retainTemporaryProofGap(
+            "1944608",8L,3L,"account-A"),"source-verified temporary gap");
+        equal("pending",h.presence.viewFor(8L,3L,"account-A").requestStatus,
+            "known pending survives same-source proof gap");
+        equal(false,h.presence.retainTemporaryProofGap(
+            "54161223",8L,3L,"account-A"),"different ID cannot retain");
+        h.presence.observe(null,8L,3L,"account-A",true);
+        equal(false,h.presence.viewFor(8L,3L,"account-A").available,
+            "real unknown identity must still hide previous status");
+    }
+
+    private static void verifiedStatusSurvivesNetworkErrorButNotSwitch() {
+        Harness h=new Harness();
+        h.presence.observe("1944608",8L,3L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(state("none","reviewed","reviewed",false,false),null);
+        h.presence.refresh(h.now.addAndGet(16_000L));
+        h.requests.get(1).reply.done(null,"network_error");
+        equal("reviewed",h.presence.viewFor(8L,3L,"account-A").requestStatus,
+            "retry error cannot downgrade verified reviewed to none/unknown");
+        h.presence.observe("54161223",9L,3L,"account-A",true);
+        equal(false,h.presence.viewFor(9L,3L,"account-A").available,
+            "real track switch must drop old reviewed immediately");
+        h.presence.observe("1944608",10L,4L,"account-B",true);
+        equal(false,h.presence.viewFor(10L,4L,"account-B").available,
+            "account and owner switch must not inherit result");
     }
 
     private static Map<String,Object> state(
