@@ -597,6 +597,10 @@ final class NativeCelikomBackgroundPresence {
         if(trace==null)return;
         ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,stage,outcome,
             Math.max(0L,SystemClock.elapsedRealtime()-trace.startedAtElapsedMs),reason);
+        // Keep status/HTTP stages in the independent A1-585 critical archive.
+        // No song labels, API paths, credentials or response payloads.
+        ExitCallsiteWitness.recordA1585Status(stage,outcome,reason,
+            trace.ownerEpoch,-1L,trace.revision,null,false);
     }
 
     private static String contributionRequestStatus(JSONObject data,String error) {

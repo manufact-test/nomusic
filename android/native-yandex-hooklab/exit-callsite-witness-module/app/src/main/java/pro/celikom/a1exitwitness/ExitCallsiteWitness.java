@@ -141,7 +141,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final int MAX_A1_585_STATUS_EVENTS=384;
     private static long a1_585StatusRecorded,a1_585StatusDropped,a1_585StatusDeduped;
 
-    private static void recordA1585Status(String stage,String outcome,String reason,
+    static void recordA1585Status(String stage,String outcome,String reason,
             long ownerEpoch,long setterEpoch,long revision,Object source,boolean direct) {
         String sourceToken=source==null?"NONE":
             Integer.toHexString(System.identityHashCode(source));
@@ -215,6 +215,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             output.write((line+";archive_copy=YES\n").getBytes(StandardCharsets.UTF_8));
         output.write(("event=A1_512_CRITICAL_ARCHIVE;origin=IDB;error=END;events="
             +lines.length+";dropped="+dropped+"\n").getBytes(StandardCharsets.UTF_8));
+        // A1-585 has a separate bounded journal; export it alongside A1-512.
+        writeA1585StatusArchive(output);
     }
 
     private static final Object A1_512_ISSUER_CANDIDATE_LOCK = new Object();
@@ -1136,11 +1138,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (line.isEmpty()) return;
         Log.i(TAG, line);
         appendLocalDiagnosticEvent(line);
-        if("MEDIASESSION_SNAPSHOT".equals(stage)
-                ||stage.startsWith("IDB_PRESENCE_")) {
-            recordA1585Status(stage,outcome,reason,context.ownerEpoch,
-                -1L,context.revision,null,false);
-        }
     }
 
     static void emitCurrentSongStatusTrace(NativeCurrentSong.State state,
@@ -15368,7 +15365,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // the main session tail or priority log eviction.
                 A1530IdBSessionAudit.writeTo(output);
                 writeA1512CriticalArchive(output);
-                writeA1585StatusArchive(output);
                 NativeA1481ForensicJournal.export(context,output);
                 output.write(("event=MODE_SWITCH_DURABLE_SECTION;origin=OWN_PRIVATE_FILE;"
                     + "error=BEGIN;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
