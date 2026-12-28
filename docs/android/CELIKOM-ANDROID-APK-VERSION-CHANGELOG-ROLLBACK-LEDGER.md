@@ -1,3 +1,11 @@
+## A1-585 / 28.12.2026 — HONOR 50 100.50 НЕ ПРОШЛА ПОЛНЫЙ RUNTIME; НОВОЕ ТЗ, БЕЗ СБОРКИ
+
+- Вход: `CELIKOM-A1-Diagnostics-1798449894661.txt` и `Screenshot_20261228_122413.webp`. Первая песня «Нахуй — Зануда»: `Статус заявки сейчас недоступен`; при возврате сервер подтвердил `PENDING` по exact `1944608`. A1-584 устранила 100.49 дефект missing publisher ID — в 100.50 12 GET STARTED, 12 accepted/stored ответы (10 NONE + 2 PENDING); **30 SKIPPED** = 15 `SOURCE_READY_SESSION_NOT_JOINED` + 15 штатных `STATUS_FRESH_OR_IN_FLIGHT`. 7 уникальных статусов `A1_583_SOURCE_PROOF_CAPTURED` для setter s2–s8, **ни одного для s1 в сохранённой критической диагностике**. Имеется `TAIL_DROPPED_BYTES_131028_EVENTS_499`, статистика неполная.
+- Текущий предмет: **не повторять A1-583/584**, выяснить почему именно первый Source не проходит exact source→status proof, сделать полноту событийной read-only привязки и диагностику переходных интервалов (особенно first unproven source→next exact); без смешивания треков и POST. [Полное A1-585 ТЗ](./CELIKOM-A1-585-10050-FIRST-TRACK-TRANSITION-IDB-FORENSICS-AND-IMPLEMENTATION-TZ-20261228.md).
+- **В этом docs-only этапе НЕТ изменений кода, НЕТ новой APK, НЕТ runtime PASS.** Исходная 100.50 / 24025678 [owner build 52262689695 PASS](https://github.com/manufact-test/nomusic/actions/runs/52262689695), artifact `18035069717` остаётся последней. Следующий кандидат, только после реализации и полного gate PASS: PRIVATE 100.51 / 24025679 UPDATE_EXISTING; Stable/OTA/Floki неизменны.
+
+---
+
 ## A1-584 / 28.12.2026 — ПРИВАТНАЯ CELIKOM 100.50 / 24025678 СОБРАНА, HONOR 50 PENDING
 
 - **Ошибка 100.49 подтверждена** новым `CELIKOM-A1-Diagnostics-1798447535393.txt`: 11 уникальных точных Source proof, 0 подтверждённых Source→Session status join, 53 GET SKIPPED; даже «Нахуй — Зануда» (exact ID-B 1944608) показывала «Проверяем статус…». Причина: status-only latch неправильно зависел от `publisherTrackId`, которого не было при защищённом FileInfo binding. JS спиннер не получал события о завершении no-proof проверки.

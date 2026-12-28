@@ -1,3 +1,5 @@
+> **A1-585 FOLLOW-UP / HONOR 50 100.50 PARTIAL RUNTIME:** 28.12.2026 владелец прислал `CELIKOM-A1-Diagnostics-1798449894661.txt` и `Screenshot_20261228_122413.webp`. A1-584 успешно запустила exact GET/серверные статусы для rev3–8, но первая «Нахуй — Зануда» вернула недоступный статус и setter s1 не оставил source proof. При возвращении к ней rev8 exact `1944608` → GET → `PENDING` → WebView прошли. Есть diagnostic gap 499 событий. **100.50 runtime stability НЕ PASS.** Не повторять A1-583/584; новое [A1-585 ПОЛНОЕ ТЗ](./CELIKOM-A1-585-10050-FIRST-TRACK-TRANSITION-IDB-FORENSICS-AND-IMPLEMENTATION-TZ-20261228.md) определяет новый предмет работ. Никаких новых APK этим docs-only коммитом.
+
 # CELIKOM — A1-584 / PRIVATE Android 100.50 (24025678) — HONOR 50 RUNTIME WAIT
 
 **28.12.2026.** Репозиторий `manufact-test/nomusic`, `main`.

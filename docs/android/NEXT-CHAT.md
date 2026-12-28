@@ -1,3 +1,14 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-585: HONOR 50 100.50 ЧАСТИЧНО РАБОТАЕТ; НОВОЕ ТЗ ДЛЯ ПЕРВОЙ ПЕСНИ И ПЕРЕХОДОВ
+
+**Первая точка входа для следующего чата:** [A1-585 ПОЛНОЕ ТЗ — source proof s1, переходы, диагностика, тесты, 100.51 private](./CELIKOM-A1-585-10050-FIRST-TRACK-TRANSITION-IDB-FORENSICS-AND-IMPLEMENTATION-TZ-20261228.md). Читать затем [A1-584 100.50 handoff](CELIKOM-A1-584-10050-EXACT-IDB-SUGGEST-STATUS-HONOR50-HANDOFF-20261228.md), standard release procedure и ledger.
+
+- **НОВАЯ диагностика HONOR 50:** `CELIKOM-A1-Diagnostics-1798449894661.txt`, скриншот `Screenshot_20261228_122413.webp`. Первая «Нахуй — Зануда» показала «Статус заявки сейчас недоступен», возвращение к ней уже получило VERIFIED `PENDING`. В видимых данных 12 status GET STARTED / 12 server responses accepted/stored (10 NONE + 2 PENDING), 30 SKIPPED = 15 отсутствие exact proof/session + 15 нормальный fresh/in-flight, 7 уникальных captured source generations s2–s8, **для s1 ни в live, ни в критическом архиве capture не видно**. Есть пропуск 499 событий — не придумывать проценты. Именно первая песня и переходные окна — текущая задача.
+- **НЕ ПОВТОРЯТЬ 100.49:** A1-584 уже устранила обязательный `publisherTrackId` для GET, восстановила WebView completion и fence A→B→A/A→B→C. Для rev3–8 подтверждены правильные GET и UI. Нужно установить почему s1 не получает A1-513 current Source status proof, добавить точную причинную диагностику, событийный first-song readiness и tests `first unproven → next source exact`, не ослабляя безопасность.
+- **Только ТЗ/передача на этом этапе**: код и APK НЕ менялись. Следующий чат реализует A1-585 и после полного CI может собрать новую **приватную** 100.51 / 24025679 UPDATE_EXISTING поверх 100.50. Никакого Stable/OTA/Floki. Запрет на Golden audio, ID-A, protected POST/Upload, FileInfo, другие платформы, backend.
+- `manufact-test/nomusic`, `main`; стабильная предыдущая приватная APK — **100.50 / 24025678**, build [52262689695](https://github.com/manufact-test/nomusic/actions/runs/52262689695), artifact `18035069717`. **100.50 runtime стабильность НЕ подтверждена.** Новую raw-диагностику не коммитить: в текущей беседе пользователя приложены TXT и скриншот.
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-584: ПРИВАТНАЯ CELIKOM 100.50 / 24025678 СОБРАНА, ЖДЁМ HONOR 50 RUNTIME
 
 **Читать первой:** [A1-584 handoff, новая диагностика, ошибки 100.49, полный цикл 100.50](CELIKOM-A1-584-10050-EXACT-IDB-SUGGEST-STATUS-HONOR50-HANDOFF-20261228.md). Затем историческое [A1-583 ТЗ](CELIKOM-A1-583-10048-RUNTIME-FORENSICS-AND-IDB-STABILITY-TZ-20261228.md), standard release procedure и ledger.
