@@ -6,7 +6,9 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 APP=/srv/celikom/app/staging-20261122
 test -f "$APP/bootstrap.php" && test -f "$APP/config/app.php" || { echo A1595_APP_NOT_FOUND; exit 72; }
 test "$(id -u)" -eq 0 || { echo A1595_REMOTE_OWNER_REQUIRED; exit 73; }
-runuser -u www-data -- php /dev/stdin <<'PHP'
+tmp="$(mktemp /tmp/celikom-a1595-readonly.XXXXXXXX.php)"
+trap 'rm -f -- "$tmp"' EXIT
+cat > "$tmp" <<'PHP'
 <?php
 declare(strict_types=1);
 ini_set('display_errors','0');
@@ -106,3 +108,6 @@ try {
   exit(1);
 }
 PHP
+chown www-data:www-data "$tmp"
+chmod 600 "$tmp"
+runuser -u www-data -- php "$tmp"
