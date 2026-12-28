@@ -1,3 +1,12 @@
+## A1-585 / 28.12.2026 — CELIKOM 100.51 / 24025679 PRIVATE UPDATE_EXISTING **СОБРАНА, runtime PENDING**
+
+- **Owner build:** [GitHub Actions #52270697657](https://github.com/manufact-test/nomusic/actions/runs/52270697657) — оба job **SUCCESS**. Исходный commit `e9fbcd0cd80811d471544322062272eb4e2c13c0`. Artifact ID **18039994235**; `celikom-a1-497-24025679-update-center-owner-test-private`, один APK `CELIKOM-A1-497-24025679-UPDATE-CENTER-OWNER-CANDIDATE.apk`, извлечён и выдан владельцу отдельным `CELIKOM-A1-585-10051-UPDATE_EXISTING.apk` (НЕ ZIP). Доставки в публичные каналы не было.
+- **Bytes/SHA:** APK **72 650 790 байт**, SHA-256 `ce45ed00cc6a095ec3130ee2f6f256dbe088f93ec1b620e2911dff94d7e9eb22`. Фактические bytes проверены против `SHA256SUMS.txt` и `BUILD-PROVENANCE.json`, CRC архива и APK — PASS. Owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` совпадает с установленной 100.50 и проверен apksigner в workflow. Package `pro.celikom.yandex.nativeclonelab`, install mode **UPDATE_EXISTING**, `first_install_authorized=false`, `product_release=false`.
+- **Source gates:** [A1-562 #52271091088](https://github.com/manufact-test/nomusic/actions/runs/52271091088) SUCCESS, [A1-563 #52271091098](https://github.com/manufact-test/nomusic/actions/runs/52271091098) SUCCESS. Prebuild+build source checks — SUCCESS. Golden audio, ID-A и защищённые POST/Upload не менялись.
+- **Ограничение:** 100.51 содержит read-only защиту перехода от непроверенной первой Source к следующей и архив диагностики A1-585, но **не доказывает устранение причины неполучения s1 exact proof**: в 100.50 пропущено 499 событий. Нельзя объявлять runtime PASS до нового HONOR 50 теста. Проверить первую «Нахуй — Зануда», возврат, быстрые переходы, статус PENDING и сохранение правильной песни; прислать свежий TXT. 100.50 прежняя рабочая база для отката. Stable, OTA, Floki и сайт не затронуты.
+
+---
+
 ## A1-585 — PRIVATE OWNER BUILD AUTHORIZED / 28.12.2026 / 100.51 (24025679)
 
 - Owner requested **«выпускай»**: authorize **one private** `UPDATE_EXISTING` installer over 100.50, using the existing persistent owner signer. No first install, Stable, OTA, Floki, public feed, backend changes or app-store release.

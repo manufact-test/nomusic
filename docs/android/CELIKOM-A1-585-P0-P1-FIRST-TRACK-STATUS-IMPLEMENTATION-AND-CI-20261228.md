@@ -1,3 +1,5 @@
+> **Delivery addendum / 28.12.2026:** после этой P0/P1 записи владелец явно разрешил выпуск приватной диагностической версии. **100.51 / 24025679 UPDATE_EXISTING построена**, owner [run #52270697657](https://github.com/manufact-test/nomusic/actions/runs/52270697657) **SUCCESS** (оба job); один APK 72 650 790 байт, SHA-256 `ce45ed00cc6a095ec3130ee2f6f256dbe088f93ec1b620e2911dff94d7e9eb22`, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, artifact ID `18039994235`, direct owner APK `CELIKOM-A1-585-10051-UPDATE_EXISTING.apk`. A1-562 [SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52271091088), A1-563 [SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52271091098). **Original s1 proof root cause remains unresolved; no HONOR 50 runtime PASS.** All earlier “no APK” statements below describe the P0/P1 checkpoint *before* this delivery. Stable, OTA and Floki unchanged.
+
 # CELIKOM — A1-585 / 28.12.2026 — P0/P1 implementation, runtime root cause still open
 
 Repository: `manufact-test/nomusic`, branch `main`.

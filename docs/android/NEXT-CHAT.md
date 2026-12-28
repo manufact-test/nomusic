@@ -1,3 +1,15 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-585 100.51 ПРИВАТНАЯ APK СОБРАНА, ЖДЁМ HONOR 50 RUNTIME
+
+- **PRIVATE UPDATE_EXISTING:** CELIKOM **100.51 / versionCode `24025679`**, устанавливать поверх 100.50; НЕ удалять приложение и данные. Это **диагностический кандидат**, не доказанная стабильность первой песни: полная причина отсутствия s1 exact proof на HONOR 50 остаётся открытой.
+- **Сборка:** [owner Actions #52270697657](https://github.com/manufact-test/nomusic/actions/runs/52270697657) — validation и build-and-deliver **оба SUCCESS**, source commit `e9fbcd0cd80811d471544322062272eb4e2c13c0`. Private artifact ID **18039994235** `celikom-a1-497-24025679-update-center-owner-test-private`; внутри ровно один `CELIKOM-A1-497-24025679-UPDATE-CENTER-OWNER-CANDIDATE.apk`. Из него для владельца извлечён отдельный `CELIKOM-A1-585-10051-UPDATE_EXISTING.apk` (не ZIP).
+- **Проверка фактических байт:** **72 650 790 байт**, SHA-256 `ce45ed00cc6a095ec3130ee2f6f256dbe088f93ec1b620e2911dff94d7e9eb22` — самостоятельно совпал с `SHA256SUMS.txt` и `BUILD-PROVENANCE.json` в private artifact; ZIP/APK CRC без ошибок. Package `pro.celikom.yandex.nativeclonelab`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` совпадает с 100.50 и проверен штатным `apksigner` в CI.
+- **Тесты:** [A1-562 #52271091088](https://github.com/manufact-test/nomusic/actions/runs/52271091088) **SUCCESS**, [A1-563 #52271091098](https://github.com/manufact-test/nomusic/actions/runs/52271091098) **SUCCESS**. Поздние коммиты после owner build изменили только source-only тест на актуальный номер версии, а не Android runtime. Golden audio, ID-A, POST/Upload сохранены.
+- **Не публиковать:** Stable/OTA/Floki/сайт, first-install не трогались. На HONOR 50 обязателен реальный тест первой песни и A→B→A/A→B→C, pause/resume, аккаунта, сети и Suggest; после него полный TXT с `A1_585_STATUS_ARCHIVE`. **Runtime PASS НЕ объявлять**.
+
+[История реализации A1-585](CELIKOM-A1-585-P0-P1-FIRST-TRACK-STATUS-IMPLEMENTATION-AND-CI-20261228.md).
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-585 P0/P1 КОД И ДИАГНОСТИКА, ПОКА БЕЗ 100.51 APK
 
 [A1-585 реализация и CI / текущие ограничения](./CELIKOM-A1-585-P0-P1-FIRST-TRACK-STATUS-IMPLEMENTATION-AND-CI-20261228.md). Source-only read-only фикс в `main` (последний код-коммит `1def236aff41f1c97bebc6a176150878e37bb1be`): защита A(без proof)→B(точный proof) от старой MediaSession, независимый журнал первых Source/selected/A1-513 отказов, регрессии. Корневую причину отсутствия s1 proof на HONOR 50 **не установили** (499 событий потеряно), event-driven completion не подтверждён. `NativeCelikomBackgroundPresence` возвращён к защищённому SHA. Owner prebuild [52269271684](https://github.com/manufact-test/nomusic/actions/runs/52269271684) SUCCESS, **build SKIPPED**; отдельные A1-562 [52269271756](https://github.com/manufact-test/nomusic/actions/runs/52269271756) / A1-563 [52269271668](https://github.com/manufact-test/nomusic/actions/runs/52269271668) запущены без заявления PASS. **Нет новой APK; 100.50 / 24025678 по-прежнему последняя приватная.** Stable/OTA/Floki и аудио запрещено трогать.
