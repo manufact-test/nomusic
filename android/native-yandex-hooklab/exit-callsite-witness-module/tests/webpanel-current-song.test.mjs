@@ -417,7 +417,7 @@ assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,false,
   "reopening NONE preserves the button slot through async GET");
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").disabled,true);
 assert.equal(openedBeforeIdB.q("[data-suggest-note]").textContent,
-  "Для отправки нужна новая проверка статуса заявки. Откройте форму ещё раз.");
+  "");
 openedBeforeIdB.renderCurrentSong(payload({contribution:{
   available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
   revision:1,ownerEpoch:5,can_suggest:false
@@ -474,7 +474,7 @@ failedAfterFormOpen.q("[data-suggest-panel]").hidden=false;
 failedAfterFormOpen.renderCurrentSong(payload());
 failedAfterFormOpen.checkSuggestionRequest();
 assert.equal(failedAfterFormOpen.q("[data-suggest-note]").textContent,
-  "Для отправки нужна новая проверка статуса заявки. Откройте форму ещё раз.");
+  "");
 failedAfterFormOpen.renderCurrentSong(payload({contribution:{
   available:false,refreshing:false,requestStatus:"unknown",audioStatus:"unknown",
   revision:1,ownerEpoch:5

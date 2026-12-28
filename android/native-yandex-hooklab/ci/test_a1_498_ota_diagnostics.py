@@ -330,12 +330,12 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertLessEqual(len("INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
-    def test_a1_586_private_higher_code_build_is_monotonic_and_not_public(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025680'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025679',OWNER_WORKFLOW)
+    def test_a1_587_private_higher_code_build_is_monotonic_and_not_public(self):
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025681'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025680',OWNER_WORKFLOW)
         self.assertIn('A1-584',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-585',OWNER_WORKFLOW)  # historical fixes retained
-        self.assertIn('A1-586',OWNER_WORKFLOW)
+        self.assertIn('A1-587',OWNER_WORKFLOW)
         self.assertIn('higher-versionCode private UPDATE_EXISTING build',OWNER_WORKFLOW)
         self.assertNotIn('same-versionCode rebuild',OWNER_WORKFLOW)
         self.assertIn('не публикуется в Stable, OTA, Floki',OWNER_WORKFLOW)
@@ -353,7 +353,8 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('(A1_502_MAIN_BRANCH, 24025677)',BUILDER)  # previous candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025678)',BUILDER)  # previous candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025679)',BUILDER)  # previous candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025680)',BUILDER)  # A1-586 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025680)',BUILDER)  # previous A1-586 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025681)',BUILDER)  # current A1-587 candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025664',version_guard)
         self.assertIn('24025665',version_guard)
@@ -368,10 +369,11 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025678',version_guard)
         self.assertIn('24025679',version_guard)
         self.assertIn('24025680',version_guard)
+        self.assertIn('24025681',version_guard)
         self.assertIn('24025659',GATE)
         self.assertIn('24025671',GATE)
-        self.assertIn('candidate_versionCode":24025680',GATE)
-        self.assertIn('24025680-update-center-owner-test',OWNER_WORKFLOW)
+        self.assertIn('candidate_versionCode":24025681',GATE)
+        self.assertIn('24025681-update-center-owner-test',OWNER_WORKFLOW)
         self.assertIn('direct user download',OWNER_WORKFLOW)
         self.assertIn('manual UPDATE_EXISTING installation',OWNER_WORKFLOW)
         self.assertNotIn('Review deployments',OWNER_WORKFLOW)
