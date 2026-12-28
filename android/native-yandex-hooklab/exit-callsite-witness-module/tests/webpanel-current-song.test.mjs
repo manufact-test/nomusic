@@ -652,8 +652,10 @@ failedSuggestionUi.setSuggestionSubmitting(true);
 failedSuggestionUi.applySuggestionResult("track_changed",failedSuggestionUi.suggestionRequestToken,failedSuggestionUi.suggestionRequestIdentity);
 assert.equal(failedSuggestionUi.q("[data-suggest-result]").hidden,true,
   "TRACK_CHANGED must never render as a successful submission");
-assert.equal(failedSuggestionUi.q("[data-suggest-submit]").hidden,true,
-  "a rejected stale request must leave the current song eligible for a new attempt");
+assert.equal(failedSuggestionUi.q("[data-suggest-submit]").hidden,false,
+  "a rejected stale request must leave the visible submit slot for retry");
+assert.equal(failedSuggestionUi.q("[data-suggest-submit]").disabled,true,
+  "retry waits for a new confirmed NONE/NONE status");
 assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
   "Текущая песня изменилась. Откройте форму заново.");
 
