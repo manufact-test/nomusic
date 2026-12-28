@@ -108,7 +108,7 @@ final class NativeIdBStatusReadLatch {
                     previous.verified=false;
                     return false;
                 }
-                return !previous.conflicted;
+                return false; // identical repeated evidence: no new wake
             }
         }
         sourceEvidence.addFirst(new SourceEvidence(
