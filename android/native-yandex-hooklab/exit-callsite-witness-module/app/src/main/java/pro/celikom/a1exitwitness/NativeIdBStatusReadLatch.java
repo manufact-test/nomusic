@@ -168,9 +168,9 @@ final class NativeIdBStatusReadLatch {
             if(!candidate.matches(ownerEpoch,liveOwner)) {
                 if(candidate.verified&&!candidate.switchLogged
                         &&ownerEpoch==candidate.ownerEpoch
-                        &&validOwner(liveOwner,((Long)liveOwner!=null
-                            &&liveOwner.length>5&&liveOwner[5] instanceof Long
-                            ?(Long)liveOwner[5]:Long.valueOf(-1L)).longValue())) {
+                        &&liveOwner!=null&&liveOwner.length>=8
+                        &&liveOwner[5] instanceof Long
+                        &&validOwner(liveOwner,((Long)liveOwner[5]).longValue())) {
                     candidate.switchLogged=true;
                     note("PROOF_INVALIDATED_TRUE_SWITCH",candidate);
                 }
