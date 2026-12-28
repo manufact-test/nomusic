@@ -18,7 +18,7 @@
 
 **РЕШЕНИЕ:** весь экспериментальный P0 патч `ExitCallsiteWitness.java` откатан *побайтно* к актуальной версии `main` (`0de09eb32dd1db4f1822809fe675bb33ab9eac9a`), а временные изменения `test_a1_495_status.py` также откатаны *побайтно* к `main` (`3ffc1ff6550ffce776e543be40dfe12f601dd737`). В рабочей ветке не осталось изменений FileInfo/Start/Stop/GOLDEN/Exo/Cipher/Renderer. Никакой APK 100.60 не выпускалось. P0 остаётся открытым, требуется доказать именно место разрыва между `DTO_PATCH APPLIED` и действительно выбранным live DataSource/декодером перед любым аудиоизменением.
 
-Ранее прошедший source-only CI относится к состоянию ветки **до** отката аудио; после отката повторно проверить P1-only branch gates, прежде чем передавать на выпуск. Физических результатов HONOR 50 для новой версии нет.
+После полного отката аудиоправки и исправления P2 итоговый Android source-only CI 52396606672 прошёл. FileInfo/Start/Stop побайтно совпадают с main. Физических результатов HONOR 50 для новой версии нет.
 ## P1: точная причина найдена, ограниченный код подготовлен (НЕ РЕЛИЗ)
 
 В `NativeCelikomWebPanel.dispatch` скрытая WebView-панель первоначально пропускала action только для `upload-config`/`refresh-song-force`, но не для `suggest-presence`. После нажатия «Предложить» в шторке `onPageFinished -> notification-action -> maybeOpenNotificationSuggest -> checkSuggestionRequest` отправлял status-read **до** показа окна. Native bridge иногда молча отбрасывал этот read, после чего submit ждал стороннего обновления. Это воспроизводимый по коду явный race и объясняет различие с рабочим «Загрузить» из шторки.
@@ -31,7 +31,18 @@
 - Обновлены JavaScript source/DOM unit tests: скрытое открытие уведомления, асинхронный ответ native, stale serial и A→B, pending, прежние POST/Upload. Старые позитивные тесты не удалялись.
 
 CI: первая попытка PR 177 упала на `A1_580_STATUS_READ_SOURCE_DRIFT`; восстановлено без ослабления gate. Следующая попытка прошла этот gate, но обнаружила `test_a1_498_ota_diagnostics.py` с закреплённой лексемой `String catalogueId=catalogue.publisherForStatus(`; сохранён тот же source contract через локальный alias `catalogue`, логика выбора shared provider не менялась. Source-only PR CI run `52392181458` прошёл, включая original ID-A/ID-B, source & JVM regression tests; общий CI и Windows CI ещё проверяются отдельно.
-P2: отдельного доказанного моргания нет; не менялся.
+## P2: причина визуального прыжка кнопки найдена и исправлена в исходниках
+
+`checkSuggestionRequest()` при каждом открытии формы раньше безусловно выставлял `suggestionReadBaseline = verifiedSerial`, после чего `renderCurrentSong` рисовал кнопку disabled. Лишь поздний native GET/ответ включал её снова — то самое заметное изменение тени/состояния. Проблема не в CSS: визуальный скачок вызывался именно сбросом разрешения на отправку при открытии формы.
+
+В рабочей ветке JS `primeSuggestionRead()` заранее, пока форма закрыта, одноразово спрашивает native о пригодности **уже имеющегося** server GET/Source ID-B/owner/account/revision. Это read-only вариант `suggest-presence`: отсутствие доказательства НЕ запускает дополнительный GET и никогда НЕ отправляет POST. Native вызывает тот же существующий `resolveVerifiedContributionForSuggest`, проверяет exact current Source, учётную запись и срок до 60 секунд, затем отвечает `suggest-presence-reused` с serial/identity и оставшимся сроком `freshForMs`. JS запоминает разрешение только на этот срок. При открытии формы не сбрасывает кнопку **только если есть ещё действующий native-подтверждённый результат**; иначе сохраняет старую fail-closed проверку, как и требует защита от stale/unknown/pending/смены песни.
+
+`initialHydrationInProgress` разрешает исключительно заранее проверяющий read-only prime до первого показа окна (не POST, не Upload, не лишний GET). Для новой песни/аккаунта/серийного номера предыдущее право сбрасывается. Инициативных задержек/debounce/анимаций/CSS изменений нет.
+
+Новые JS-тесты: first-frame ready при закрытой форме, zero extra GET и POST, сохранение готовности при той же песне, запрет после смены account и при истёкшем подтверждении. Старый тест «повторное открытие без native-аттестации сбрасывает свежесть» **сохранён и проходит**: новый UI не обходит защиту.
+
+**GitHub Android source-only run [52396606672](https://github.com/manufact-test/nomusic/actions/runs/52396606672): SUCCESS** для итогового кода P1/P2, включая JS/Java, ID-B, GOLDEN/owner/source-only проверки. Это не физический HONOR 50 PASS. Вся P2 правка только в `NativeCelikomWebPanel.java` и JS/DOM-тесте.
+
 Protected audio/ID-A/ID-B/POST/Upload/API/Renderer/Cipher/Floki/Windows/Chrome не тронуты.
 Никаких Stable/OTA/Store/Floki, никаких изменений main, никакой подписи или APK.
 
