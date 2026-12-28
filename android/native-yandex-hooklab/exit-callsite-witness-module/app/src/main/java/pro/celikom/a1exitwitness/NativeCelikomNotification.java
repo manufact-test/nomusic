@@ -181,13 +181,20 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         NativeOwnerControlPlane owner=currentOwner();
         boolean session=state.signedIn&&owner!=null&&owner.hasSession();
         String exact=state.hasPublisherIdentity()?state.publisherTrackId:null;
-        catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
-            session,state.song.title,state.song.artist,state.song.album,
-            state.song.durationMs);
-        NativeWindowSongPresence.View view=catalogue.view();
-        String catalogueId=catalogue.publisherForStatus(
+        // Reuse the background's already verified current-song catalogue.
+        // Do not run a second metadata/HTTP identity lookup just to show
+        // the SAME notification actions. Its own fallback is only for a
+        // missing background controller, and remains fail-closed.
+        NativeWindowSongPresence actionCatalogue=
+            background==null?catalogue:background.presence();
+        if(background==null)
+            catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
+                session,state.song.title,state.song.artist,state.song.album,
+                state.song.durationMs);
+        NativeWindowSongPresence.View view=actionCatalogue.view();
+        String catalogueId=actionCatalogue.publisherForStatus(
             state.song.id,state.song.revision,state.ownerEpoch);
-        boolean matched=catalogueId!=null&&catalogue.matchesPublisher(
+        boolean matched=catalogueId!=null&&actionCatalogue.matchesPublisher(
             state.song.id,catalogueId,state.song.revision,state.ownerEpoch);
         boolean positiveEvidence="approved".equals(state.versionStatus)
             ||"pending".equals(state.versionStatus)
