@@ -425,9 +425,9 @@ public final class NativeIdBStatusReadLatchTest {
         check(latch.resolveActiveOriginalSourceStatusIdB(
             "54161223",5L,3L,b,snapshotC,12L)==null,
             "old wave Source cannot overwrite album status");
-        check(latch.resolveActiveOriginalSourceStatusIdB(
-            "6738271",6L,4L,c,snapshotC,12L)==null,
-            "owner epoch mismatch without a matching owner fails");
+        check("6738271".equals(latch.resolveActiveOriginalSourceStatusIdB(
+            "6738271",6L,4L,c,snapshotC,12L)),
+            "account epoch starts a fresh read-only lookup of the SAME live source; HTTP scope remains independent");
         check(latch.resolveActiveOriginalSourceStatusIdB(
             "0",5L,4L,c,snapshotC,12L)==null,
             "invalid ID-B is not queried");
