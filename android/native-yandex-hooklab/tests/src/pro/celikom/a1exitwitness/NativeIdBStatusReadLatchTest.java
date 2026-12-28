@@ -44,6 +44,7 @@ public final class NativeIdBStatusReadLatchTest {
         sourceFirstRaceAndSafeReassociation();
         missingSelectedMediaItemReferenceDoesNotLoseExactReadProof();
         boundedThirtyTransitionSummaryHasNoRawIdentifiers();
+        statusProofWithoutNeverPublishedFileInfoJoin();
         System.out.println("A1_582_STATUS_READ_LATCH_PASS");
     }
     /**
@@ -177,6 +178,81 @@ public final class NativeIdBStatusReadLatchTest {
             "ring bounded to 30 transitions after many switches");
         check(!report.contains("1944608")&&!report.contains("200000050"),
             "summary must never leak raw original track ID");
+    }
+
+    /**
+     * A1-584 from HONOR 50 TXT: 19 exact A1-513 source captures, zero
+     * publisherTrackId joins, 53 GET skipped. Status GET must not depend
+     * on the protected FileInfo/media-session binder, but must fence
+     * the source-first B / old-displayed-A race with snapshot transitions.
+     */
+    private static void statusProofWithoutNeverPublishedFileInfoJoin() {
+        NativeIdBStatusReadLatch latch=new NativeIdBStatusReadLatch();
+        Object snapshotA=new Object(),snapshotB=new Object(),snapshotC=new Object();
+        Object[] a=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),3L);
+        Object[] b=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),4L);
+        Object itemA=new Object(),itemB=new Object();
+        check(latch.captureForStatus("1944608",1L,3L,a,itemA,snapshotA,7L),
+            "exact first current Source A is captured with live snapshot");
+        check("1944608".equals(latch.resolveCurrentStatusId(
+            snapshotA,7L,1L,a,null)),
+            "A's exact current source allows read-only GET with no publisherTrackId");
+        check(latch.captureForStatus("54161223",1L,4L,b,itemB,snapshotA,7L),
+            "next source B can be captured before MediaSession updates");
+        check(latch.resolveCurrentStatusId(snapshotA,7L,1L,b,null)==null,
+            "B must NOT bind to still-displayed A even though B source is current");
+        check(latch.resolveCurrentStatusId(snapshotB,8L,1L,b,"1944608")==null,
+            "a contradictory separately bound publisher ID rejects B");
+        check("54161223".equals(latch.resolveCurrentStatusId(
+            snapshotB,8L,1L,b,null)),
+            "new snapshot + exact source B authorizes status-only GET");
+        check(latch.resolveCurrentStatusId(snapshotA,7L,1L,b,null)==null,
+            "stale A snapshot never receives B ID");
+        check(latch.resolveCurrentStatusId(snapshotB,8L,2L,b,null)==null,
+            "account/owner epoch switch fails closed");
+        check(latch.resolveCurrentStatusId(snapshotB,8L,1L,
+            owner(b[7],new Object(),b[2],b[3],b[4],4L),null)==null,
+            "different original source invalidates status");
+        check(latch.resolveCurrentStatusId(snapshotB,8L,1L,
+            owner(b[7],b[1],b[2],b[3],b[4],5L),null)==null,
+            "different setter epoch invalidates status");
+        Object[] backA=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),5L);
+        check(latch.captureForStatus("1944608",1L,5L,backA,new Object(),snapshotB,8L),
+            "A->B->A new source generation captured while B still displayed");
+        check(latch.resolveCurrentStatusId(snapshotB,8L,1L,backA,null)==null,
+            "A->B->A must not display A against B");
+        check("1944608".equals(latch.resolveCurrentStatusId(
+            snapshotC,9L,1L,backA,null)),
+            "A->B->A becomes available on real MediaSession revision advance");
+
+        NativeIdBStatusReadLatch synced=new NativeIdBStatusReadLatch();
+        Object[] direct=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),11L);
+        check(synced.captureForStatus("1944608",3L,11L,direct,new Object(),snapshotC,13L),
+            "metadata-first current source capture");
+        check("1944608".equals(synced.resolveCurrentStatusId(
+            snapshotC,13L,3L,direct,null)),
+            "metadata-first source works without waiting for another revision");
+        check(synced.resolveCurrentStatusId(snapshotC,12L,3L,direct,null)==null,
+            "older MediaSession revision cannot receive proof");
+        check(synced.resolveCurrentStatusId(snapshotC,13L,3L,direct,"999999")==null,
+            "conflicting exact publisher never overridden");
+
+        NativeIdBStatusReadLatch sameId=new NativeIdBStatusReadLatch();
+        Object[] old=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),20L);
+        Object[] seek=owner(new Object(),new Object(),new Object(),
+            new Object(),new Object(),21L);
+        check(sameId.captureForStatus("1944608",5L,20L,old,new Object(),snapshotA,30L),
+            "first seek source");
+        check(sameId.captureForStatus("1944608",5L,21L,seek,new Object(),snapshotA,30L),
+            "same track new exact source after seek");
+        check("1944608".equals(sameId.resolveCurrentStatusId(
+            snapshotA,30L,5L,seek,null)),
+            "same exact ID-B can survive a source refresh on the same song");
     }
 
 }
