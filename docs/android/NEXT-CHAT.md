@@ -1,3 +1,9 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-585 P0/P1 КОД И ДИАГНОСТИКА, ПОКА БЕЗ 100.51 APK
+
+[A1-585 реализация и CI / текущие ограничения](./CELIKOM-A1-585-P0-P1-FIRST-TRACK-STATUS-IMPLEMENTATION-AND-CI-20261228.md). Source-only read-only фикс в `main` (последний код-коммит `1def236aff41f1c97bebc6a176150878e37bb1be`): защита A(без proof)→B(точный proof) от старой MediaSession, независимый журнал первых Source/selected/A1-513 отказов, регрессии. Корневую причину отсутствия s1 proof на HONOR 50 **не установили** (499 событий потеряно), event-driven completion не подтверждён. `NativeCelikomBackgroundPresence` возвращён к защищённому SHA. Owner prebuild [52269271684](https://github.com/manufact-test/nomusic/actions/runs/52269271684) SUCCESS, **build SKIPPED**; отдельные A1-562 [52269271756](https://github.com/manufact-test/nomusic/actions/runs/52269271756) / A1-563 [52269271668](https://github.com/manufact-test/nomusic/actions/runs/52269271668) запущены без заявления PASS. **Нет новой APK; 100.50 / 24025678 по-прежнему последняя приватная.** Stable/OTA/Floki и аудио запрещено трогать.
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-585: HONOR 50 100.50 ЧАСТИЧНО РАБОТАЕТ; НОВОЕ ТЗ ДЛЯ ПЕРВОЙ ПЕСНИ И ПЕРЕХОДОВ
 
 **Первая точка входа для следующего чата:** [A1-585 ПОЛНОЕ ТЗ — source proof s1, переходы, диагностика, тесты, 100.51 private](./CELIKOM-A1-585-10050-FIRST-TRACK-TRANSITION-IDB-FORENSICS-AND-IMPLEMENTATION-TZ-20261228.md). Читать затем [A1-584 100.50 handoff](CELIKOM-A1-584-10050-EXACT-IDB-SUGGEST-STATUS-HONOR50-HANDOFF-20261228.md), standard release procedure и ledger.
