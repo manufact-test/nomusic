@@ -35,14 +35,14 @@ try {
       FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id
       LEFT JOIN audio_assets a ON a.id=r.audio_asset_id
       WHERE t.service='yandex'
-        AND (t.service_track_id=? OR t.title LIKE ? OR t.title LIKE ?)
+        AND t.service_track_id IN ('53151325','53151327','42601865')
       ORDER BY t.service_track_id,r.id LIMIT 40");
-  $query->execute(['53151325','%Метамир%','%Metamir%']);
+  $query->execute();
   $rows=$query->fetchAll(PDO::FETCH_ASSOC);
   $result=[];
   foreach($rows as $row){
     $id=(string)$row['service_track_id'];
-    $label=$id==='53151325'?'android_upload':'known_good_search_match';
+    $label=$id==='42601865'?'known_good_metamir':($id==='53151327'?'fresh_android_boogie':'previous_android_bony');
     $active=($row['status']??null)==='approved' && (int)($row['is_active']??0)===1 && $row['disabled_at']===null;
     $key=(string)($row['storage_key']??'');
     $assetExists=false;$sizeOk=false;$shaOk=false;
@@ -93,7 +93,7 @@ try {
   }
   $pdo->rollBack();
   echo 'A1596_LIVE_RESOLVE_COMPARE '.json_encode([
-    'production_database_matched'=>true,'comparison'=>'BOНИ И КЛАЙД vs Метамир',
+    'production_database_matched'=>true,'comparison'=>'Metamir vs Bony vs Boogie',
     'search_count'=>count($result),'rows'=>$result,
     'scope'=>'database_catalog_storage_resolve_and_internal_head; no account entitlement or external client transport',
     'no_database_mutation'=>true
