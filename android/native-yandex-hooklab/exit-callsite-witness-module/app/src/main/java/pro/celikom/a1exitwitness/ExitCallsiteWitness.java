@@ -12850,12 +12850,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // the very first selected-child callback. Never promote
                 // signed audio proof itself into read-only status proof.
                 if(accepted&&((Long)epoch).longValue()==1L) {
-                    String outcome=completeA1586LateExactStatusProof(
+                    String firstStatusOutcome=completeA1586LateExactStatusProof(
                         signed,source,owner[7],justReadDataSource,1L);
                     NativeCurrentSong.State statusAtRead=CURRENT_CUSTOMER_SONG.state();
                     recordA1585Status("A1587_FIRST_EXACT_READ_TO_STATUS",
-                        "EXACT_PROOF_CAPTURED".equals(outcome)?"ACCEPTED":"REJECTED",
-                        outcome,statusAtRead==null?-1L:statusAtRead.ownerEpoch,
+                        "EXACT_PROOF_CAPTURED".equals(firstStatusOutcome)?"ACCEPTED":"REJECTED",
+                        firstStatusOutcome,statusAtRead==null?-1L:statusAtRead.ownerEpoch,
                         1L,statusAtRead==null?-1L:statusAtRead.revision,source,true);
                 }
             }
