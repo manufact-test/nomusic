@@ -18,7 +18,6 @@ def without_a1_598_approved_source_refresh(text):
     A1-495 golden comparison; the complete new handler is checked separately.
     Original FileInfo, Cipher, Start/Stop and decoder calls must remain exact.
     """
-    begin="    // A1-598: only the exact already-selected song whose audio has JUST\\n"
     # This marker is a literal Java source line, not a regular expression.
     begin="    // A1-598: only the exact already-selected song whose audio has JUST\n"
     end="    private final Object ownerRestoreLock=new Object();"
@@ -601,7 +600,7 @@ class A1495(unittest.TestCase):
         self.assertEqual(source(J+"NativeModeAudioCacheKeyScope.java"),
                          old(J+"NativeModeAudioCacheKeyScope.java"))
         witness=source(J+"ModeTransitionSourceReadWitness.java")
-        begin=witness.index("    /**\\n     * Strictly passive confirmation:")
+        begin=witness.index("    /**\n     * Strictly passive confirmation:")
         end=witness.index("    /** Called only for a positive actual byte read;",begin)
         addition=witness[begin:end]
         for marker in ("hasSelectedCelikomPositiveRead(", "source.readObserved",
