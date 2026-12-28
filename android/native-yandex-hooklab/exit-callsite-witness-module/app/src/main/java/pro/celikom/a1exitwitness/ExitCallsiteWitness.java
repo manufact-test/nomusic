@@ -12629,7 +12629,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 &&((Long)statusOwner[5]).longValue()==identity.setterEpoch) {
             if(CURRENT_IDB_STATUS_READ.observeSourceGeneration(
                     statusOwnerEpoch,identity.setterEpoch,statusOwner,
-                    statusState.song,statusRevision))
+                    statusState.song,statusRevision,identity.creatorKey))
                 recordA1585Status("SOURCE_GENERATION_SEEN","OBSERVED",
                     "EXACT_RENDERER_READ",statusOwnerEpoch,identity.setterEpoch,
                     statusRevision,source,true);
@@ -12927,7 +12927,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     &&observed.ownerEpoch==control.ownerEpoch()
                     &&CURRENT_IDB_STATUS_READ.observeSourceGeneration(
                         observed.ownerEpoch,((Long)epoch).longValue(),
-                        owner,observed.song,observed.revision)) {
+                        owner,observed.song,observed.revision,creatorId)) {
                 recordA1585Status("A1586_FIRST_POSITIVE_SOURCE",
                     "OBSERVED","LIVE_OWNER_SAME_DATASOURCE",
                     observed.ownerEpoch,((Long)epoch).longValue(),

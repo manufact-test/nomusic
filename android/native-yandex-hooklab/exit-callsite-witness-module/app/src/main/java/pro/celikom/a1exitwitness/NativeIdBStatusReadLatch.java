@@ -93,12 +93,14 @@ final class NativeIdBStatusReadLatch {
         final long ownerEpoch,setterEpoch,revision,minimumRevision;
         final WeakReference<Object> source;
         final Object snapshot;
+        final String creatorId;
         SeenSource(long epoch,long setter,long rev,long minimum,
-                Object liveSource,Object sessionSnapshot) {
+                Object liveSource,Object sessionSnapshot,String creatorId) {
             ownerEpoch=epoch;setterEpoch=setter;revision=rev;
             minimumRevision=minimum;
             source=new WeakReference<>(liveSource);
             snapshot=sessionSnapshot;
+            this.creatorId=creatorId;
         }
         boolean same(long epoch,long setter,Object liveSource) {
             return epoch==ownerEpoch&&setter==setterEpoch
@@ -111,13 +113,24 @@ final class NativeIdBStatusReadLatch {
     /** Read-only observation from the EXISTING guarded renderer callback. */
     synchronized boolean observeSourceGeneration(long ownerEpoch,long setterEpoch,
             Object[] owner,Object sessionSnapshot,long sessionRevision) {
+        return observeSourceGeneration(ownerEpoch,setterEpoch,owner,
+            sessionSnapshot,sessionRevision,null);
+    }
+
+    synchronized boolean observeSourceGeneration(long ownerEpoch,long setterEpoch,
+            Object[] owner,Object sessionSnapshot,long sessionRevision,
+            String creatorId) {
         if(ownerEpoch<0L||setterEpoch<0L||!validOwner(owner,setterEpoch))
             return false;
         SeenSource previous=observedSources.peekFirst();
         if(previous!=null&&previous.same(ownerEpoch,setterEpoch,owner[1]))
             return false;
         long minimum=Math.max(0L,sessionRevision);
-        if(previous!=null&&previous.ownerEpoch==ownerEpoch) {
+        String exactCreator=creatorId!=null
+            &&creatorId.matches("[1-9][0-9]{0,23}")?creatorId:null;
+        boolean sameCreator=previous!=null&&exactCreator!=null
+            &&exactCreator.equals(previous.creatorId);
+        if(previous!=null&&previous.ownerEpoch==ownerEpoch&&!sameCreator) {
             // If A was unproved, B must not silently become the first
             // captured Source and consume A's still-displayed revision.
             boolean advanced=previous.revision>=0L
@@ -127,7 +140,7 @@ final class NativeIdBStatusReadLatch {
                 minimum=Math.max(minimum,previous.minimumRevision)+1L;
         }
         observedSources.addFirst(new SeenSource(ownerEpoch,setterEpoch,
-            sessionRevision,minimum,owner[1],sessionSnapshot));
+            sessionRevision,minimum,owner[1],sessionSnapshot,exactCreator));
         while(observedSources.size()>MAX_SOURCE_GENERATIONS)
             observedSources.removeLast();
         return true;
