@@ -553,6 +553,8 @@ def main():
         "docs/android/CELIKOM-A1-575-SUGGEST-RECEIPT-ACCOUNT-SCOPE-AND-POST-STAGE-20261227.md",
         "docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md",
         "docs/android/CELIKOM-A1-578-SUGGEST-CORRELATION-AND-ADMIN-STATE-20261227.md",
+        # A1-598 read-only investigation record, not an Android runtime edit.
+        "docs/android/CELIKOM-A1-598-P0-ROUTE-AND-P1-DRAFT-20261229.md",
         "docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md",
         # A1-570 owner-approved packaging preparation only. Protected ID-A,
         # audio, exact ID-B source and signing remain checked separately.
