@@ -48,6 +48,66 @@ public final class NativeTrackContributionPresenceTest {
         malformedResponseCannotRetainOldVerifiedStatus();
         suggestReusesOnlySameSourceServerNone();
         suggestRejectsWrongStatusStaleGetSwitchAndErrors();
+        uploadReusesOnlyExactAudioNoneFromServer();
+        uploadRejectsExistingAudioAndStaleOrFailedGet();
+    }
+
+    private static void uploadReusesOnlyExactAudioNoneFromServer() {
+        Harness h=new Harness();
+        h.presence.observe("56016655",1L,7L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(state("none","none","none",true,true),null);
+        NativeTrackContributionPresence.VerifiedGet get=
+            h.presence.verifiedUploadForSubmit(1L,7L,"account-A",h.now.get());
+        equal("56016655",get==null?null:get.trackIdB,
+            "upload reuses a real server GET, not a Publisher ID-A");
+
+        h.presence.refresh(h.now.addAndGet(1L));
+        equal(null,h.presence.verifiedUploadForSubmit(1L,7L,"account-A",h.now.get()),
+            "in-flight refresh must not authorize upload");
+        h.requests.get(1).reply.done(state("none","pending","requested",false,true),null);
+        get=h.presence.verifiedUploadForSubmit(1L,7L,"account-A",h.now.get());
+        equal("56016655",get==null?null:get.trackIdB,
+            "pending song suggestion does not block first audio upload");
+
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(2).reply.done(state("none","reviewed","reviewed",false,true),null);
+        get=h.presence.verifiedUploadForSubmit(1L,7L,"account-A",h.now.get());
+        equal("56016655",get==null?null:get.trackIdB,
+            "reviewed song suggestion does not block first audio upload");
+        equal(null,h.presence.verifiedUploadForSubmit(1L,7L,"account-B",h.now.get()),
+            "account scope must match exact server GET");
+        equal(null,h.presence.verifiedUploadForSubmit(2L,7L,"account-A",h.now.get()),
+            "song revision must match exact server GET");
+    }
+
+    private static void uploadRejectsExistingAudioAndStaleOrFailedGet() {
+        Harness h=new Harness();
+        h.presence.observe("56016655",1L,7L,"account-A",true);
+        equal(null,h.presence.verifiedUploadForSubmit(1L,7L,"account-A",h.now.get()),
+            "no successful GET means no upload");
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(state("pending","pending","pending",false,false),null);
+        equal(null,h.presence.verifiedUploadForSubmit(1L,7L,"account-A",h.now.get()),
+            "pending audio must reject duplicate upload");
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(1).reply.done(state("approved","reviewed","approved",false,false),null);
+        equal(null,h.presence.verifiedUploadForSubmit(1L,7L,"account-A",h.now.get()),
+            "approved audio must reject duplicate upload");
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(2).reply.done(state("none","none","none",false,false),null);
+        h.now.addAndGet(60_001L);
+        equal(null,h.presence.verifiedUploadForSubmit(1L,7L,"account-A",h.now.get()),
+            "expired GET must never authorize upload");
+        h.presence.refresh(h.now.get());
+        h.requests.get(3).reply.done(null,"network_error");
+        equal(null,h.presence.verifiedUploadForSubmit(1L,7L,"account-A",h.now.get()),
+            "failed GET must not reuse displayed NONE as upload permission");
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(4).reply.done(state("none","none","none",false,false),null);
+        h.presence.observe("77777777",2L,7L,"account-A",true);
+        equal(null,h.presence.verifiedUploadForSubmit(2L,7L,"account-A",h.now.get()),
+            "switching songs drops prior audio-NONE proof");
     }
 
     private static void verifiedRefreshReceiptIsScopedAndMonotonic() {
