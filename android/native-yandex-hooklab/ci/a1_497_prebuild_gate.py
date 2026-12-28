@@ -11,6 +11,11 @@ ALLOWED={
     J+"NativeCelikomWebPanel.java",
     J+"NativeOwnerControlPlane.java",
     J+"ExitCallsiteWitness.java",
+    # A1-598: only the exact newly approved current song. Strictly scoped
+    # one-shot guard and passive signed-source read proof; no broader allowlist.
+    J+"NativeApprovedSongSourceRefreshGate.java",
+    J+"ModeTransitionSourceReadWitness.java",
+    "android/native-yandex-hooklab/exit-callsite-witness-module/tests/A1598SourceRefreshHarness.java",
     J+"NativeRendererStreamEvidence.java",
     J+"NativeSourceBatchTrace.java",
     J+"StageBAudioEvidence.java",
