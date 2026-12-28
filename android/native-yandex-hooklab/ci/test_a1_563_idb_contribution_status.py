@@ -74,7 +74,11 @@ def main():
     assert 'applySuggestionResult(data.status||"",data.requestToken||"",data.requestIdentity||"")' in current_js
     assert "data.requestToken!==suggestionRequestToken" in current_js
     assert "clientSuggestionIdentity.equals(expectedSuggestionIdentity)" in current_web
-    assert 'send("suggest-presence")' in current_js
+    assert 'send("suggest-presence",{requestIdentity:suggestionIdentity(),' in current_js
+    assert "verifiedSerial:suggestionServerStateAllowsSubmit(currentSongState)?serial:0" in current_js
+    assert 'if(event==="suggest-presence-reused"){' in current_js
+    assert "data.requestIdentity===suggestionIdentity()" in current_js
+    assert "Number(currentSongState.contribution?.verifiedSerial)===serial" in current_js
     suggestion_check = between(
         current_js, "function checkSuggestionRequest(){", "let pendingModeIntent"
     )
@@ -102,7 +106,17 @@ def main():
     # The old WebPanel request-status GET used publisherTrackId/ID-A. It is
     # replaced by a refresh of the shared exact-ID-B source.
     assert 'tracks/version-status?service=yandex&track_id="+publisherId' not in current_web
-    assert 'case "suggest-presence":\n                traceSuggestion("SUGGEST_PRESENCE_FORM","OPENED","REQUEST_STATUS_READ");\n                background.refreshContributionStatusForRead();' in current_web
+    suggestion_read = between(current_web, 'case "suggest-presence": {', 'case "suggest": {')
+    assert 'traceSuggestion("SUGGEST_PRESENCE_FORM","OPENED","REQUEST_STATUS_READ");' in suggestion_read
+    assert 'background.resolveVerifiedContributionForSuggest(' in suggestion_read
+    assert 'requestedSerial<=0L||!requestedIdentity.equals(expectedReadIdentity)' in suggestion_read
+    assert 'background.refreshContributionStatusForRead();' in suggestion_read
+    assert 'songState.same(pinnedRead,false)' in suggestion_read
+    assert 'matchesPublisherForAction(pinnedRead,publisherReadId)' in suggestion_read
+    assert 'send("suggest-presence-reused",json(' in suggestion_read
+    assert 'control.requestTrack(' not in suggestion_read
+    assert "initialActionBridge=initialActionDispatchAllowed" in current_web
+    assert '"upload-config".equals(action)||"suggest-presence".equals(action)' in current_web
     assert "IDB_PRESENCE_WEBVIEW_PAYLOAD" in current_web
     assert 'if(!p.hidden){checkSuggestionRequest();renderCurrentSong(currentSongState);}' in current_js
     assert 'case "upload-config":\n                background.refreshContributionStatusForRead();' in current_web
