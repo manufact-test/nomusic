@@ -1,3 +1,14 @@
+# A1-593 — 28.12.2026 — приватная CELIKOM 100.58 / 24025686: верхняя Upload использует тот же verified ID-B GET
+
+**100.57 / 24025685 — HONOR 50 RUNTIME PASS:** владелец подтвердил две реальные успешные заявки Suggest (POST + receipt), статусы/зелёные карточки, переключения и реальную админку. Диагностика CELIKOM-A1-Diagnostics-1798476454146.txt: два SUGGEST_POST COMPLETED TRACK_REQUEST_SUBMITTED, дубликатов нет; файл не коммитить. Моргание CTA — отдельная косметика.
+
+**Причина A1-593:** верхняя кнопка «Загрузить версию» в 100.57 всё ещё запускала `background.refreshContributionStatus()` (уничтожала verified GET) и отдельный `resolveContributionIdForSubmit` с 45s `NativeIdBSubmissionWait`; нижняя Suggest уже использовала exact GET. Верхнюю нельзя считать проверенной на HONOR 50, пользователь её ещё не испытывал.
+
+**Исправлено в main:** Upload использует `resolveVerifiedContributionForUpload` по успешному exact current Source ID-B GET текущего ID-A song/revision/owner/account; `NativeTrackContributionPresence.verifiedUploadForSubmit` требует серверный audioStatus=none (requestStatus=none/pending/reviewed не блокирует первый upload). Active original Source сверяется до отправки и непосредственно в stillCurrent. Перед Upload нет invalidating status refresh; открытие формы использует non-destructive `refreshContributionStatusForRead`. Нижний Suggest, ID-A, audio, FileInfo, Cipher, Android права/формат/длительность и REST upload endpoint не менялись. Дедупликация: клиент uploadBusy, сервер request_id + digest + pending-track uniqueness. На реальном телефоне Upload ещё нужно проверить!
+
+**Приватная сборка:** 100.58 / 24025686 UPDATE_EXISTING поверх установленной 100.57, без удаления и очистки данных; стабильный signer обязателен. Только owner-private signed APK; никакого OTA/Stable/Floki/Store. Source validation: https://github.com/manufact-test/nomusic/actions/runs/52344748177 SUCCESS; A1-562 и A1-563 в процессе на момент этого handoff. Компиляция signed APK и реальный HONOR50 Upload runtime ещё НЕ подтверждены, пока не проверены артефакт/провенанс и владелец.
+
+---
 # A1-592 — 28.12.2026 — ПРИВАТНАЯ CELIKOM 100.57 / 24025685 ГОТОВА, ПО ТЕЛЕФОНУ ЕЩЁ НЕ ПРОВЕРЕНА
 
 **Сборка выполнена успешно:** [private owner signed 100.57 build / 52334343206](https://github.com/manufact-test/nomusic/actions/runs/52334343206) — `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS` (все 38 полезных build steps успешны). Код/билд commit `d7d7cf881fbffb6cd546a3fd7903270b2796d2e5`. Приватный Actions artifact `celikom-a1-497-24025685-update-center-owner-test-private (artifact ID 18066762158)`; единственный оригинальный файл `CELIKOM-A1-497-24025685-UPDATE-CENTER-OWNER-CANDIDATE.apk`. Архив скачан из приватного Actions, **оригинальный APK извлечён отдельно и напрямую предоставлен владельцу в текущем чате (не ZIP)**; локально SHA проверен против `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`.
