@@ -957,3 +957,4 @@ jobs:
 # Exactly one signed owner artifact; no customer publication, no Android audio changes.
 
 # 24025626 CI rebuild trigger only; previously signed 24025623 and 24025622 immutable artifacts unaffected.
+# A1-587 owner-authorized single private 100.53 UPDATE_EXISTING build trigger; no public artifact.
