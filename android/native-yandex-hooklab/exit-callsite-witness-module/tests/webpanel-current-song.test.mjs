@@ -588,9 +588,11 @@ switchedPresenceUi.renderCurrentSong(payload({
 assert.equal(switchedPresenceUi.state.id,"media-session-B");
 assert.equal(switchedPresenceUi.q("[data-suggest-result]").hidden,true,
   "late song A status cannot mark song B");
-assert.equal(switchedPresenceUi.q("[data-suggest-submit]").hidden,true);
-assert.equal(switchedPresenceUi.q("[data-suggest-note]").hidden,false);
-assert.equal(switchedPresenceUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(switchedPresenceUi.q("[data-suggest-submit]").hidden,false,
+  "new song has its own persistent Suggest control, never A's result");
+assert.equal(switchedPresenceUi.q("[data-suggest-note]").hidden,true);
+assert.equal(switchedPresenceUi.q("[data-suggest-submit]").disabled,true,
+  "new song without verified ID-B status must not POST");
 switchedPresenceUi.renderCurrentSong(payload({
   id:"media-session-B",title:"Песня B",artist:"Артист B",trackId:"222222222",
   revision:2,stateSequence:3,contribution:{
