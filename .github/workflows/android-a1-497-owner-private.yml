@@ -963,3 +963,4 @@ jobs:
 # A1-589 private 100.55: build only via one separately approved [build-only-a1-497] commit; not public.
 
 # A1-589 owner-approved one-time private 100.55 UPDATE_EXISTING trigger; no public release.
+# A1-589 release build triggered after A1-562 run 52310859180 SUCCESS and A1-563 run 52310858961 SUCCESS.
