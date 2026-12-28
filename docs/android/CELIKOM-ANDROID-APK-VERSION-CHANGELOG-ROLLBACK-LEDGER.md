@@ -1,3 +1,12 @@
+## ИТОГ A1-583 / 28.12.2026 — ПРИВАТНАЯ 100.49 / 24025677 СОБРАНА, HONOR 50 PENDING
+
+- Source APK `192d40521347fd55d9a5c38e8c907ca3fd6f8abd`; owner-only [Actions run 52256950465 — оба job SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52256950465), private artifact ID **18035200719**. Один APK `CELIKOM-A1-497-24025677-UPDATE-CENTER-OWNER-CANDIDATE.apk`; владельцу передан отдельный `CELIKOM-A1-583-10049-UPDATE_EXISTING.apk` (не ZIP). Размер **72 646 694 байта**, SHA-256 `ca098e95987b4516dfaabb812d7e7656ddb7bdbed84b325cc682ca475e0a4cf2`, подтверждён из реальных APK bytes по `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`.
+- Package `pro.celikom.yandex.nativeclonelab`, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` — подтверждён независимо в APK v2/v3 и совпадает с 100.48. Только `UPDATE_EXISTING` поверх 100.48 / 24025676; `first_install_authorized=false`, `product_release=false`.
+- A1-583 source-first exact ID-B status GET, delayed proof Session join, bounded 3 Source generations and 30-event ring, same-source verified state retention, no false NONE on VPN/offline, stale GET fencing, bounded retry. **A1-563 source/JVM/JS [52255957227 PASS](https://github.com/manufact-test/nomusic/actions/runs/52255957227)**; **A1-562 source/JVM/GOLDEN [52256669224 PASS](https://github.com/manufact-test/nomusic/actions/runs/52256669224)**. ID-A, защищённый POST/Upload и audio не тронуты.
+- **HONOR 50 runtime и звук НЕ проверены**. Пройти no-VPN/VPN, первую песню, A→B→A, быстрые переходы, статусы Suggest и прислать TXT. [Итоговый handoff](CELIKOM-A1-583-10049-SOURCE-FIRST-IDB-HONOR50-HANDOFF-20261228.md). Public Stable **100.31 / 24025659**, OTA, backend, Floki, Chrome, Windows, сайт — без изменений.
+
+---
+
 ## A1-583 / 28.12.2026 — ПРИВАТНАЯ СБОРКА 100.49 / 24025677 ЗАПРОШЕНА ПОСЛЕ ЗЕЛЁНЫХ CI
 
 - **Source gates SUCCESS ДО APK:** A1-563 source-only/JVM/JS/Android [52255957227](https://github.com/manufact-test/nomusic/actions/runs/52255957227), A1-562 independent status/source Golden [52256669224](https://github.com/manufact-test/nomusic/actions/runs/52256669224). Проверенный Java source остаётся на `main` без изменений после этих CI.

@@ -1,3 +1,14 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-583: ПРИВАТНАЯ CELIKOM 100.49 / 24025677 СОБРАНА, ЖДЁМ HONOR 50 RUNTIME
+
+**Читать первой:** [A1-583 итоговый handoff](CELIKOM-A1-583-10049-SOURCE-FIRST-IDB-HONOR50-HANDOFF-20261228.md), затем [A1-583 полное ТЗ](CELIKOM-A1-583-10048-RUNTIME-FORENSICS-AND-IDB-STABILITY-TZ-20261228.md), release procedure и ledger.
+
+- `manufact-test/nomusic`, `main`, source APK `192d40521347fd55d9a5c38e8c907ca3fd6f8abd`; [owner-only 52256950465 — оба job SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52256950465), artifact **18035200719**. Приватная **100.49 / 24025677**, UPDATE_EXISTING поверх установленной 100.48; APK **72 646 694 байта**, SHA-256 `ca098e95987b4516dfaabb812d7e7656ddb7bdbed84b325cc682ca475e0a4cf2`, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` совпадает с 100.48. Один прямой APK уже передан владельцу в текущем чате (не ZIP).
+- **Источник ошибки 100.48:** 84 source→Session неверных/отсутствующих exact ID-B и 84 пропущенных GET, stale revision, потеря verified status. A1-583 реализовал source-first delayed join, verified same-source status retention, bounded retries и 30-переходный ring. ID-A, Golden audio, строгие POST/Upload защищены.
+- [A1-563 source/JVM/JS SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52255957227); [A1-562 source/GOLDEN/JVM SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52256669224). Owner validation+APK packaging PASS. **HONOR 50 реальный runtime ещё НЕ TESTED**; не заявлять устранение проблемы без новой диагностики.
+- **Следующее действие:** владелец устанавливает только поверх 100.48 и тестирует первую песню, A→B→A/быстрые переключения, pending/reviewed/none, без VPN и с VPN. Получить новый полный TXT, разобрать Source→Session переходы и GET vs SKIPPED. До этого НЕ выпускать новую APK/Stable/OTA. Backend, Windows, Chrome, Floki, сайт, аудиоядро не трогать.
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-583: 100.48 HONOR 50 RUNTIME FAIL — ПОЛНОЕ ТЗ НА СТАБИЛИЗАЦИЮ ID-B / SUGGEST
 
 **ОБЯЗАТЕЛЬНО ПЕРВОЙ ПРОЧИТАТЬ:** [A1-583 подробный анализ и техническое задание](CELIKOM-A1-583-10048-RUNTIME-FORENSICS-AND-IDB-STABILITY-TZ-20261228.md). Это **основной план действий**, не просто handoff. Далее [A1-582 предыдущая сборка](CELIKOM-A1-582-10048-SUGGEST-IDB-READ-HONOR50-HANDOFF-20261228.md), `TRACK-CONTRIBUTION-STATE.md`, release procedure.
