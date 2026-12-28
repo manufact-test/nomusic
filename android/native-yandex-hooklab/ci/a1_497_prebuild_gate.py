@@ -118,12 +118,12 @@ def main():
     # test_a1_495_status.py pins the reviewed ExitCallsiteWitness, background, and identity blobs.
     # Pin complete Java blobs; any later unreviewed change still fails closed.
     idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"
-    # A1-582 approves only the read-only Suggest status consumer and store:
+    # A1-583 approves only the audited source-first status GET, same-source\n    # continuity, and bounded verification retries; POST and audio remain pinned.
     # explicit resolution/GET/response/WebView trace plus empty-success normalization.
     # The ID-B proof resolver and one-shot submission wait remain pinned to A1-571.
     approved_status_blobs={
-        "NativeCelikomBackgroundPresence.java":"ec0e68414b71a39859d727468f8f75287dcf3437",
-        "NativeTrackContributionPresence.java":"c47adf66ff9dac73819691a032abbee0cc2d5c89",
+        "NativeCelikomBackgroundPresence.java":"2b38af348552f86c789ce55ba54b9aa68121216a",
+        "NativeTrackContributionPresence.java":"ca0499a6b2e1738135008315df44738f70c2b99a",
     }
     for name,blob in approved_status_blobs.items():
         path=J+name

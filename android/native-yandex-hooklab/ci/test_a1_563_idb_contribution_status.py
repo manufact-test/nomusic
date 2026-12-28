@@ -391,6 +391,8 @@ def main():
         "android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py",
         ".github/workflows/android-a1-511-current-period-track-id-jvm.yml",
         "docs/android/NEXT-CHAT.md",
+        "docs/android/CELIKOM-A1-582-10048-SUGGEST-IDB-READ-HONOR50-HANDOFF-20261228.md",
+        "docs/android/CELIKOM-A1-583-10048-RUNTIME-FORENSICS-AND-IDB-STABILITY-TZ-20261228.md",
         "docs/android/CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md",
         # A1-564 additive offline-only forensic probe. Fixed allowlist, not audio source.
         ".github/workflows/android-a1-564-decoder-gap-probe.yml",
