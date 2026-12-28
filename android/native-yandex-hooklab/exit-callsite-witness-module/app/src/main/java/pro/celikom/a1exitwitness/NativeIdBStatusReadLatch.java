@@ -52,6 +52,9 @@ final class NativeIdBStatusReadLatch {
         final long ownerEpoch,setterEpoch;
         final WeakReference<Object> holder,source,wrapper,track,album,item;
         boolean conflicted,verified,joinLogged,rejectLogged,retainLogged,switchLogged;
+        WeakReference<Object> snapshotAtCapture,confirmedSnapshot;
+        long revisionAtCapture=-1L;
+        boolean awaitNewSessionRevision;
 
         SourceEvidence(String id,long ownerEpoch,long setterEpoch,
                 Object[] owner,Object selectedItem) {
@@ -152,6 +155,92 @@ final class NativeIdBStatusReadLatch {
         while(sourceEvidence.size()>MAX_SOURCE_GENERATIONS)
             sourceEvidence.removeLast();
         return true;
+    }
+
+    /**
+     * A1-584: the current original renderer Source was A1-513 verified at
+     * capture(), but protected FileInfo->MediaSession publisher binding can
+     * remain null forever even while the exact current source is playing.
+     * Record the displayed snapshot as an ORDERING FENCE, never as an ID.
+     * If next-source B arrives while last-source A still owns that snapshot,
+     * B is held until the session actually advances. No titles or media IDs.
+     */
+    synchronized boolean captureForStatus(String id,long ownerEpoch,long setterEpoch,
+            Object[] owner,Object selectedMediaItem,
+            Object sessionSnapshot,long sessionRevision) {
+        if(sessionSnapshot==null||sessionRevision<0L
+                ||owner==null||owner.length<8)return false;
+        SourceEvidence previous=sourceEvidence.peekFirst();
+        boolean waitForSession=previous!=null&&previous.ownerEpoch==ownerEpoch
+            &&previous.source.get()!=owner[1]
+            &&previous.snapshotAtCapture!=null
+            &&previous.snapshotAtCapture.get()==sessionSnapshot
+            &&!previous.id.equals(id);
+        if(!capture(id,ownerEpoch,setterEpoch,owner,selectedMediaItem))
+            return false;
+        SourceEvidence current=sourceEvidence.peekFirst();
+        current.snapshotAtCapture=new WeakReference<>(sessionSnapshot);
+        current.revisionAtCapture=sessionRevision;
+        current.awaitNewSessionRevision=waitForSession;
+        if(waitForSession)note("NEXT_SOURCE_AWAIT_SESSION_ADVANCE",current);
+        return true;
+    }
+
+    /**
+     * Read-only GET identity: A1-513 exact live original Source + saved
+     * selected MediaItem, checked against the session's revision transitions.
+     * The MediaSession snapshot and numeric ID NEVER become track IDs.
+     * If a separately bound publisher ID exists, contradiction rejects.
+     * This method grants NO action/POST/Upload rights.
+     */
+    synchronized String resolveCurrentStatusId(Object sessionSnapshot,
+            long sessionRevision,long ownerEpoch,Object[] liveOwner,
+            String boundPublisherId) {
+        if(sessionSnapshot==null||sessionRevision<0L||ownerEpoch<0L
+                ||liveOwner==null)return null;
+        for(SourceEvidence candidate:sourceEvidence) {
+            if(candidate.conflicted||!candidate.matches(ownerEpoch,liveOwner)
+                    ||candidate.snapshotAtCapture==null
+                    ||candidate.revisionAtCapture<0L)continue;
+            Object atCapture=candidate.snapshotAtCapture.get();
+            if(atCapture==null||sessionRevision<candidate.revisionAtCapture)
+                return null;
+            boolean sameSnapshot=sessionSnapshot==atCapture;
+            if(candidate.awaitNewSessionRevision
+                    &&(sameSnapshot||sessionRevision<=candidate.revisionAtCapture)) {
+                if(!candidate.rejectLogged) {
+                    candidate.rejectLogged=true;
+                    note("NEXT_SOURCE_OLD_SESSION_REJECTED",candidate);
+                }
+                return null;
+            }
+            if(!candidate.awaitNewSessionRevision&&
+                    ((sessionRevision==candidate.revisionAtCapture&&!sameSnapshot)
+                      ||(sessionRevision>candidate.revisionAtCapture&&sameSnapshot)))
+                return null;
+            Object confirmed=candidate.confirmedSnapshot==null
+                ?null:candidate.confirmedSnapshot.get();
+            if(candidate.verified&&(confirmed==null||confirmed!=sessionSnapshot))
+                return null;
+            if(boundPublisherId!=null&&!candidate.id.equals(boundPublisherId)) {
+                if(!candidate.rejectLogged) {
+                    candidate.rejectLogged=true;
+                    note("JOIN_REJECTED_PUBLISHER_MISMATCH",candidate);
+                }
+                return null;
+            }
+            // Source/current-holder/track/wrapper/album/setter were rechecked
+            // by matches() and will be checked again against StageBAudioEvidence.
+            candidate.verified=true;
+            if(candidate.confirmedSnapshot==null)
+                candidate.confirmedSnapshot=new WeakReference<>(sessionSnapshot);
+            if(!candidate.joinLogged) {
+                candidate.joinLogged=true;
+                note("SESSION_JOIN_CONFIRMED_SOURCE_REVISION",candidate);
+            }
+            return candidate.id;
+        }
+        return null;
     }
 
     /**
