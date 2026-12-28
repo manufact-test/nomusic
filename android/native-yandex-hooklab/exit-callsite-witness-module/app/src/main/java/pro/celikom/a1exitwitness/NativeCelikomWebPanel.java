@@ -1319,7 +1319,7 @@ final class NativeCelikomWebPanel {
                 }
                 return;
             case "upload-config":
-                background.refreshContributionStatus();
+                background.refreshContributionStatusForRead();
                 control.customerGet("config",(config,error)->send("upload-config",
                     json("allowed",config!=null && config.optBoolean("upload_enabled"))));
                 return;
@@ -1472,26 +1472,35 @@ final class NativeCelikomWebPanel {
                     return;
                 }
                 uploadBusy=true;
-                background.refreshContributionStatus();
+                // The exact current Source and server ID-B GET were already verified.
+                // Do not invalidate them before starting this explicit Upload.
                 send("upload-progress",json("stage","idb_wait","percent",0));
                 final Uri chosen=chosenUri;
                 final NativeCustomerUpload.Metadata metadata=chosenMetadata;
-                background.resolveContributionIdForSubmit(pinnedUpload,(trackIdB,reason)->{
+                background.resolveVerifiedContributionForUpload(pinnedUpload,(verified,reason)->{
+                    final String trackIdB=verified==null?null:verified.trackIdB;
                     if(trackIdB==null) {
                         uploadBusy=false;
-                        boolean stale="STALE_IDENTITY".equals(reason);
-                        send("upload",json("status",stale?"track_changed":"idb_unavailable",
+                        traceSuggestion("UPLOAD_IDB_REUSE","REJECTED",
+                            reason==null?"NO_CURRENT_VERIFIED_GET":reason);
+                        boolean stale="TRACK_OR_ACCOUNT_CHANGED".equals(reason);
+                        boolean exists="SERVER_AUDIO_EXISTS".equals(reason);
+                        send("upload",json("status",stale?"track_changed":exists?"track_pending":"idb_unavailable",
                             "message",stale
                                 ?"Песня или аккаунт изменились во время проверки. Выберите файл заново."
+                                :exists?"Для этой песни уже есть версия на проверке или доступная версия."
                                 :"Не удалось подтвердить ID песни. Повторите отправку."));
+                        if(!exists&&!stale)background.refreshContributionStatusForRead();
                         return;
                     }
+                    traceSuggestion("UPLOAD_IDB_REUSE","GET_VERIFIED","AUDIO_NONE");
                     if(uploadOwnerEpoch!=control.ownerEpoch()
                             ||chosenUri!=chosen||chosenMetadata!=metadata
                             ||chosenSong!=pinnedUpload
                             ||!songState.same(pinnedUpload,true)
                             ||!matchesPublisherForAction(pinnedUpload,uploadPublisherId)
-                            ||!canUploadWindow(pinnedUpload)) {
+                            ||!canUploadWindow(pinnedUpload)
+                            ||!background.currentSuggestSourceMatches(pinnedUpload,verified)) {
                         uploadBusy=false;
                         send("upload",json("status","track_changed",
                             "message","Песня изменилась во время подготовки отправки."));
@@ -1511,6 +1520,7 @@ final class NativeCelikomWebPanel {
                     control.customerUpload(activity,chosen,contributionMetadata,
                     ()->songState.same(pinnedUpload,true)
                         &&matchesPublisherForAction(pinnedUpload,uploadPublisherId)
+                        &&background.currentSuggestSourceMatches(pinnedUpload,verified)
                         &&canUploadWindow(pinnedUpload)
                         &&!control.hasFreshFileInfoGrant(
                             uploadPublisherId,pinnedUpload.revision)
