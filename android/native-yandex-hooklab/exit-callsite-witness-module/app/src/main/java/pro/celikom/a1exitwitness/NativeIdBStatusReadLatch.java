@@ -174,10 +174,17 @@ final class NativeIdBStatusReadLatch {
         if(sessionSnapshot==null||sessionRevision<0L
                 ||owner==null||owner.length<8)return false;
         SourceEvidence previous=sourceEvidence.peekFirst();
+        // A previously source-first B may have captured the stale A
+        // snapshot, then been confirmed by the newer B snapshot. For the
+        // NEXT A transition the confirmed B snapshot is authoritative.
+        // Comparing only the capture-time A snapshot caused a real
+        // A->B->A cross-song status association in the JVM regression.
+        Object previousVisibleSession=previous==null?null:
+            previous.confirmedSnapshot!=null
+                ?previous.confirmedSnapshot:previous.snapshotAtCapture;
         boolean waitForSession=previous!=null&&previous.ownerEpoch==ownerEpoch
             &&previous.source.get()!=owner[1]
-            &&previous.snapshotAtCapture!=null
-            &&previous.snapshotAtCapture==sessionSnapshot
+            &&previousVisibleSession==sessionSnapshot
             &&!previous.id.equals(id);
         if(!capture(id,ownerEpoch,setterEpoch,owner,selectedMediaItem))
             return false;
