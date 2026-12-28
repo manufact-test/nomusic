@@ -8781,6 +8781,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final NativeApprovedSongSourceRefreshGate approvedSourceRefreshGate=
         new NativeApprovedSongSourceRefreshGate();
     private NativeCelikomBackgroundPresence approvedRefreshBackground;
+    private android.content.Context approvedRefreshContext;
     private final Runnable approvedRefreshListener=this::onApprovedSourceStatusChanged;
     private ApprovedSourceRefreshAttempt approvedRefreshAttempt;
 
@@ -8825,7 +8826,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(exact==null||!NativeFileInfoReplacementPolicy.allowsTrackId(exact))
             return;
         String scope=NativeCelikomBackgroundPresence.sessionScope(
-            background.applicationContextForStatus(),control);
+            approvedRefreshContext,control);
         if(scope==null||scope.isEmpty())return;
         NativeRendererStreamEvidence.FreshPublisherSourceTicket selected=
             NATIVE_RENDERER_EVIDENCE.armFreshPublisherSourceReload(exact);
@@ -8851,7 +8852,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 selected.previousGeneration,status))return;
 
         android.media.session.MediaSession session=selectedPublisherMediaSession();
-        if(session==null||!isApprovedSourceSessionPlaying(session))return;
+        if(session==null||!isApprovedSourceSessionPlaying(session,false))return;
         ApprovedSourceRefreshAttempt attempt=new ApprovedSourceRefreshAttempt(
             state.song,control,selected,session,exact,scope,state.ownerEpoch);
         synchronized(ownerRestoreLock) {
@@ -8865,14 +8866,16 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private boolean isApprovedSourceSessionPlaying(
-            android.media.session.MediaSession session) {
+            android.media.session.MediaSession session,boolean allowBuffering) {
         try {
             if(session==null||!session.isActive())return false;
             android.media.session.MediaController controller=session.getController();
             android.media.session.PlaybackState playing=
                 controller==null?null:controller.getPlaybackState();
-            return playing!=null&&playing.getState()
-                ==android.media.session.PlaybackState.STATE_PLAYING;
+            return playing!=null&&(playing.getState()
+                ==android.media.session.PlaybackState.STATE_PLAYING
+                ||allowBuffering&&playing.getState()
+                    ==android.media.session.PlaybackState.STATE_BUFFERING);
         }catch(Throwable ignored){return false;}
     }
 
@@ -8882,18 +8885,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||attempt.ownerEpoch!=attempt.control.ownerEpoch()
                 ||!attempt.control.hasSession()||ownerManualRestartRequested
                 ||selectedPublisherMediaSession()!=attempt.session
-                ||!isApprovedSourceSessionPlaying(attempt.session)
-                ||!sameCustomerSongSnapshot(attempt.song,CURRENT_CUSTOMER_SONG.snapshot())
-                ||!attempt.exactIdB.equals(
-                    NATIVE_RENDERER_EVIDENCE.currentExactPublisherTrackIdForSource()))
+                ||!isApprovedSourceSessionPlaying(attempt.session,!originalSourceRequired)
+                ||!sameCustomerSongSnapshot(attempt.song,CURRENT_CUSTOMER_SONG.snapshot()))
             return false;
+        String currentIdB=NATIVE_RENDERER_EVIDENCE
+            .currentExactPublisherTrackIdForSource();
+        if(currentIdB!=null&&!attempt.exactIdB.equals(currentIdB))return false;
+        // A reprepare temporarily has no currently installed Source. Only
+        // tolerate that temporary gap AFTER dispatch, never to authorize it.
+        if(originalSourceRequired&&currentIdB==null)return false;
         NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
         if(state==null||state.ownerEpoch!=attempt.ownerEpoch
                 ||!state.signedIn)return false;
         NativeCelikomBackgroundPresence background=approvedRefreshBackground;
         if(background==null||!attempt.accountScope.equals(
                 NativeCelikomBackgroundPresence.sessionScope(
-                    background.applicationContextForStatus(),attempt.control)))
+                    approvedRefreshContext,attempt.control)))
             return false;
         synchronized(ownerRestoreLock) {
             if(approvedRefreshAttempt!=attempt
@@ -11683,6 +11690,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             activity.getApplicationContext(),ownerControl(activity),
                             CURRENT_CUSTOMER_SONG);
                     approvedRefreshBackground=approvedBackground;
+                    approvedRefreshContext=activity.getApplicationContext();
                     approvedBackground.addListener(approvedRefreshListener);
                     syncCustomerSongState();
                     if(customerNotification!=null) {
