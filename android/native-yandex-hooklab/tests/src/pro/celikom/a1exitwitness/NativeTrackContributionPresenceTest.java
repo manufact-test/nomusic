@@ -46,6 +46,8 @@ public final class NativeTrackContributionPresenceTest {
         sourceVerifiedRevisionBumpReassociatesWithoutOldGet();
         missingHttpCallbackTimesOutFailClosed();
         malformedResponseCannotRetainOldVerifiedStatus();
+        suggestReusesOnlySameSourceServerNone();
+        suggestRejectsWrongStatusStaleGetSwitchAndErrors();
     }
 
     private static void verifiedRefreshReceiptIsScopedAndMonotonic() {
@@ -428,6 +430,64 @@ public final class NativeTrackContributionPresenceTest {
             "a malformed server body is not a transport-only failure");
         equal("unknown",h.presence.viewFor(8L,3L,"account-A").requestStatus,
             "invalid response fails closed, never inferred pending/none");
+    }
+
+    private static void suggestReusesOnlySameSourceServerNone() {
+        Harness h=new Harness();
+        h.presence.observe("1944608",10L,2L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(state("none","none","none",false,false),null);
+        long serial=h.presence.viewFor(10L,2L,"account-A").verifiedSerial;
+        NativeTrackContributionPresence.VerifiedGet get=h.presence.verifiedNoneForSubmit(
+            10L,2L,"account-A",serial,h.now.get());
+        equal("1944608",get.trackIdB,"POST ID-B comes from accepted exact GET, not ID-A");
+        equal("none",get.requestStatus,"verified request NONE");
+        equal("none",get.audioStatus,"verified audio NONE");
+        equal(null,h.presence.verifiedNoneForSubmit(
+            10L,2L,"account-A",serial+1,h.now.get()),"wrong serial rejected");
+        h.presence.refresh(h.now.addAndGet(1L));
+        equal(null,h.presence.verifiedNoneForSubmit(
+            10L,2L,"account-A",serial,h.now.get()),"in-flight GET does not grant POST");
+        h.requests.get(1).reply.done(state("none","none","none",false,false),null);
+        long next=h.presence.viewFor(10L,2L,"account-A").verifiedSerial;
+        equal("1944608",h.presence.verifiedNoneForSubmit(
+            10L,2L,"account-A",next,h.now.get()).trackIdB,"new exact GET reopens POST");
+        equal(null,h.presence.verifiedNoneForSubmit(
+            10L,2L,"account-A",next,h.now.addAndGet(60_001L)),"stale GET cannot POST");
+    }
+
+    private static void suggestRejectsWrongStatusStaleGetSwitchAndErrors() {
+        Harness h=new Harness();
+        h.presence.observe("1944608",1L,4L,"account-A",true);
+        h.presence.refresh(h.now.get());
+        h.requests.get(0).reply.done(state("none","pending","requested",false,false),null);
+        long pending=h.presence.viewFor(1L,4L,"account-A").verifiedSerial;
+        equal(null,h.presence.verifiedNoneForSubmit(1L,4L,"account-A",pending,h.now.get()),
+            "pending request cannot POST");
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(1).reply.done(state("approved","none","approved",false,false),null);
+        equal(null,h.presence.verifiedNoneForSubmit(1L,4L,"account-A",
+            h.presence.viewFor(1L,4L,"account-A").verifiedSerial,h.now.get()),
+            "approved audio cannot POST");
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(2).reply.done(state("none","none","none",false,false),null);
+        long verified=h.presence.viewFor(1L,4L,"account-A").verifiedSerial;
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(3).reply.done(null,"network_error");
+        equal(null,h.presence.verifiedNoneForSubmit(1L,4L,"account-A",verified,h.now.get()),
+            "network failure retains UI only, never POST");
+        h.presence.refresh(h.now.addAndGet(1L));
+        h.requests.get(4).reply.done(state("none","none","none",false,false),null);
+        verified=h.presence.viewFor(1L,4L,"account-A").verifiedSerial;
+        h.presence.reassociateVerifiedSameSource("1944608",2L,4L,"account-A");
+        equal(null,h.presence.verifiedNoneForSubmit(2L,4L,"account-A",verified,h.now.get()),
+            "A-B-A/seek revision display retention cannot POST");
+        h.presence.observe("54161223",3L,4L,"account-A",true);
+        equal(null,h.presence.verifiedNoneForSubmit(3L,4L,"account-A",verified,h.now.get()),
+            "different original Source cannot reuse GET");
+        h.presence.observe("1944608",4L,5L,"account-B",true);
+        equal(null,h.presence.verifiedNoneForSubmit(4L,5L,"account-B",verified,h.now.get()),
+            "another account cannot reuse GET");
     }
 
     private static Map<String,Object> state(
