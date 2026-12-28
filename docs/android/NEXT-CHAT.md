@@ -1,3 +1,15 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-586 100.52 PRIVATE APK ГОТОВА, HONOR 50 RUNTIME PENDING
+
+**CELIKOM 100.52 / 24025680 PRIVATE UPDATE_EXISTING** (поверх установленной 100.51 / 24025679, без удаления данных). [Owner Actions #52279657577](https://github.com/manufact-test/nomusic/actions/runs/52279657577) — **validate-private-target-generators SUCCESS** и **build-and-deliver SUCCESS**; source commit `0b134a09ae2894bbc70e81b022212ec202a0a9a1`, build-trigger commit `d627c0bad581d7eb95c33f579af7fc1b46ae199f`. GitHub private artifact ID `18044116881` (`celikom-a1-497-24025680-update-center-owner-test-private`), в архиве ровно один `CELIKOM-A1-497-24025680-UPDATE-CENTER-OWNER-CANDIDATE.apk`; напрямую для владельца извлечён `CELIKOM-A1-586-10052-UPDATE_EXISTING.apk` (не ZIP). APK **72 650 790 байт**, SHA-256 `6c6273de79be461371d3b2040fed4476c4d078b23e0842b4bf640aa69ec899cb`, совпадает с настоящими байтами, `SHA256SUMS.txt` и `BUILD-PROVENANCE.json` (ZIP CRC OK). Постоянный owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` совпадает с 100.51; `owner_signer_verified=true`, установленный package `pro.celikom.yandex.nativeclonelab`, `install_mode=UPDATE_EXISTING`, `first_install_authorized=false`, `product_release=false`. Отдельные [A1-562 #52278682478](https://github.com/manufact-test/nomusic/actions/runs/52278682478), [A1-563 #52278682563](https://github.com/manufact-test/nomusic/actions/runs/52278682563) и [prebuild #52278682495](https://github.com/manufact-test/nomusic/actions/runs/52278682495) — **SUCCESS**.
+
+**Что исправлено:** сохранение только слабых ссылок на original Period и derived child MediaItem из существующих read-only callbacks, проверка их exact current Timeline/Source по прежнему замороженному renderer, повторное A1-513 proof только после настоящего A1-562 позднего exact signed positive DataSource read, затем существующий `notifyExactStatusSourceCaptured()` пробуждает строго статусный GET. При недостаточном proof — отказ. **Это не доказывает моментальный статус на первой песне:** в предыдущем HONOR 50 100.51 original TrackFlow появлялся лишь спустя около 76 секунд; тест на устройстве ещё не проведён. **Нет runtime PASS.** Защищённые audio, ID-A, POST/Upload и frozen renderer не менялись.
+
+**Следующее:** установить 100.52 только поверх 100.51, не удалять приложение; проверить первую «Нахуй — Зануда» (в том числе без переключения и после late proof), A→B→A, быстрые переходы, другой аккаунт, затем прислать свежий TXT с `A1586_LATE_SIGNED_TO_STATUS` и `A1_585_STATUS_ARCHIVE`. Старые исходные TXT/скриншот не коммитить. **Stable, OTA, Floki и сайт не тронуты.**
+
+[Исходный A1-586 разбор](CELIKOM-A1-586-10051-HONOR50-ROOT-CAUSE-AND-EVENT-BRIDGE-PLAN-20261228.md).
+
+---
+
 ## Актуально 28.12.2026 — A1-586: HONOR 50 100.51 runtime FAIL / установлен первый причинный разрыв
 
 **Читать первой:** [A1-586 — фактический разбор нового HONOR 50 100.51 TXT, первый Source epoch 1, 76-секундная задержка late proof, разрыв signed read→status latch, план без повторения прошлых фиксов](CELIKOM-A1-586-10051-HONOR50-ROOT-CAUSE-AND-EVENT-BRIDGE-PLAN-20261228.md).
