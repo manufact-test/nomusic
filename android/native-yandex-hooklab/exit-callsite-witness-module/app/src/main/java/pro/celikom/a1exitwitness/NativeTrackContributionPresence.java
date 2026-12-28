@@ -90,6 +90,19 @@ final class NativeTrackContributionPresence {
         }
     }
 
+    /** A real, successful exact-ID-B server response; UI retention never grants POST. */
+    static final class VerifiedGet {
+        final String trackIdB,accountScope,requestStatus,audioStatus;
+        final long revision,ownerEpoch,verifiedSerial,verifiedAtElapsedMs;
+        VerifiedGet(String id,String scope,String request,String audio,
+                long revision,long epoch,long serial,long at) {
+            trackIdB=id;accountScope=scope;requestStatus=request;audioStatus=audio;
+            this.revision=revision;ownerEpoch=epoch;verifiedSerial=serial;
+            verifiedAtElapsedMs=at;
+        }
+    }
+
+    private static final long SUGGEST_GET_MAX_AGE_MS=60_000L;
     private static final long FRESH_MS = 15_000L;
     private static final long REQUEST_TIMEOUT_MS = 20_000L;
 
@@ -114,6 +127,7 @@ final class NativeTrackContributionPresence {
     private long generation;
     private long requestSequence;
     private long verifiedResponseSerial;
+    private VerifiedGet lastVerifiedGet;
     private long lastAttemptAt;
     private boolean refreshing;
     private View view = View.unknown(-1L, -1L, null);
@@ -160,6 +174,7 @@ final class NativeTrackContributionPresence {
 
             generation++;
             requestSequence++;
+            lastVerifiedGet=null;
             trackId = acceptedId;
             accountScope = acceptedScope;
             revision = acceptedRevision;
@@ -208,6 +223,7 @@ final class NativeTrackContributionPresence {
             revision=nextRevision;
             generation++;
             requestSequence++;
+            lastVerifiedGet=null; // Status may be shown, but not reused for new POST.
             refreshing=false;
             lastAttemptAt=0L;
             view=new View(true,false,view.requestStatus,view.audioStatus,
@@ -228,6 +244,7 @@ final class NativeTrackContributionPresence {
                 return false;
             requestSequence++;
             refreshing=false;
+            lastVerifiedGet=null;
             lastAttemptAt=nowElapsedMs;
             view=view.withRefreshing(false);
         }
@@ -295,6 +312,7 @@ final class NativeTrackContributionPresence {
         synchronized (this) {
             requestSequence++;
             refreshing = false;
+            lastVerifiedGet=null;
             lastAttemptAt = 0L;
             view = View.unknown(revision, ownerEpoch, accountScope);
         }
@@ -314,10 +332,29 @@ final class NativeTrackContributionPresence {
         return view;
     }
 
+    synchronized VerifiedGet verifiedNoneForSubmit(long expectedRevision,
+            long expectedEpoch,String expectedScope,long expectedSerial,long now) {
+        VerifiedGet get=lastVerifiedGet;
+        if(get==null||expectedSerial<=0L||refreshing||!view.available
+                ||get.verifiedSerial!=expectedSerial
+                ||view.verifiedSerial!=expectedSerial
+                ||!Objects.equals(trackId,get.trackIdB)
+                ||get.revision!=revision||get.ownerEpoch!=ownerEpoch
+                ||revision!=expectedRevision||ownerEpoch!=expectedEpoch
+                ||!Objects.equals(get.accountScope,accountScope)
+                ||!Objects.equals(accountScope,expectedScope)
+                ||!"none".equals(get.requestStatus)
+                ||!"none".equals(get.audioStatus)
+                ||now<get.verifiedAtElapsedMs
+                ||now-get.verifiedAtElapsedMs>SUGGEST_GET_MAX_AGE_MS)return null;
+        return get;
+    }
+
     void clear() {
         synchronized (this) {
             generation++;
             requestSequence++;
+            lastVerifiedGet=null;
             trackId = null;
             accountScope = null;
             revision = -1L;
@@ -351,6 +388,7 @@ final class NativeTrackContributionPresence {
             refreshing = false;
             Parsed parsed = error == null || error.isEmpty() ? parse(data) : null;
             if (parsed == null) {
+                lastVerifiedGet=null; // Display may survive a network error, POST may not.
                 // A retriable network/VPN error is not server NONE. Retain the
                 // last VERIFIED value for this same exact identity; a genuine
                 // switch/logout already invalidates it via generation fences.
@@ -362,6 +400,8 @@ final class NativeTrackContributionPresence {
                 lastAttemptAt = clock.getAsLong();
                 view = new View(true, false, parsed.requestStatus, parsed.audioStatus,
                         revision, ownerEpoch, accountScope,++verifiedResponseSerial);
+                lastVerifiedGet=new VerifiedGet(id,scope,parsed.requestStatus,
+                        parsed.audioStatus,revision,ownerEpoch,view.verifiedSerial,lastAttemptAt);
             }
         }
         notifyChanged();
