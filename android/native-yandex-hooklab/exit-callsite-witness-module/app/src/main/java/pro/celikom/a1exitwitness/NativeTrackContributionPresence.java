@@ -161,6 +161,24 @@ final class NativeTrackContributionPresence {
         return true;
     }
 
+    /**
+     * Called only after the source-first coordinator proves that the same
+     * formerly VERIFIED original source tuple is still current. A temporary
+     * absence of the MediaSession publisher join must not erase a verified
+     * request/audio status. The existing identity fence remains unchanged.
+     */
+    boolean retainTemporaryProofGap(
+            String verifiedSourceId,long nextRevision,long nextOwnerEpoch,
+            String nextAccountScope) {
+        synchronized (this) {
+            return isExactId(verifiedSourceId)
+                    && Objects.equals(trackId,verifiedSourceId)
+                    && Objects.equals(accountScope,nextAccountScope)
+                    && nextRevision==revision
+                    && nextOwnerEpoch==ownerEpoch;
+        }
+    }
+
     boolean refresh(long nowElapsedMs) {
         final String id;
         final String scope;
@@ -170,7 +188,7 @@ final class NativeTrackContributionPresence {
         final long expectedRequestSequence;
 
         synchronized (this) {
-            if (trackId == null || accountScope == null) return false;
+            if (trackId == null || accountScope == null || refreshing) return false;
             id = trackId;
             scope = accountScope;
             expectedRevision = revision;
@@ -275,8 +293,13 @@ final class NativeTrackContributionPresence {
             refreshing = false;
             Parsed parsed = error == null || error.isEmpty() ? parse(data) : null;
             if (parsed == null) {
-                // Invalid payloads fail closed: do not leave a green mark behind.
-                view = View.unknown(revision, ownerEpoch, accountScope);
+                // A retriable network/VPN error is not server NONE. Retain the
+                // last VERIFIED value for this same exact identity; a genuine
+                // switch/logout already invalidates it via generation fences.
+                // Invalid server payloads still fail closed.
+                if (error != null && !error.isEmpty() && view.available)
+                    view = view.withRefreshing(false);
+                else view = View.unknown(revision, ownerEpoch, accountScope);
             } else {
                 lastAttemptAt = clock.getAsLong();
                 view = new View(true, false, parsed.requestStatus, parsed.audioStatus,
