@@ -1,3 +1,12 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-583: 100.48 RUNTIME FAIL, СЛЕДУЮЩАЯ APK ПО ПОЛНОМУ ТЗ
+
+- Приватная 100.48 / 24025676, source `821c6f82883c7c4dff181d235f7c4bdf2ef8c947`, ранее успешно собрана; **не считать runtime accepted**. На HONOR 50 без VPN status/Suggest нестабилен. Диагностический TXT: `CELIKOM-A1-Diagnostics-1798444287129.txt` (4 446 строк); 84 `NO_EXACT_IDB_PROOF` и 84 `GET SKIPPED/CURRENT_IDB_NULL`, при этом некоторые GET возвращают `NONE/PENDING`.
+- Доказанный renderer→MediaSession лаг на примере «Бикса»/«Силикон», «ВАТА»/«Бикса» и «Не мани меня небо»/«ВАТА»; A1-582 source-bound proof привязывается к устаревшей snapshot revision; `observe(null)` дополнительно может сбрасывать ранее подтверждённый статус. Лог потерял 719 промежуточных событий по bounded capture.
+- **Полное ТЗ реализации и приёмки:** [A1-583](CELIKOM-A1-583-10048-RUNTIME-FORENSICS-AND-IDB-STABILITY-TZ-20261228.md). В этой передаче НЕ выпускалась новая APK и НЕ менялись Java/audio/ID-A. Следующее действие: реализовать source-first proof binding и корректный status lifecycle, обязательные source-only/GOLDEN/JVM/UI тесты, затем приватная owner-signed UPDATE_EXISTING APK, только после проверки версий и подписи.
+- Публичная Stable 100.31 / 24025659, OTA, backend/API, Chrome, Windows, Floki и весь Golden audio остаются без изменений.
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-582: ПРИВАТНАЯ 100.48 / 24025676 СОБРАНА (HONOR 50 runtime PENDING)
 
 - **Source commit APK:** `821c6f82883c7c4dff181d235f7c4bdf2ef8c947`; [owner-only Actions 52247195456 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/52247195456), оба job SUCCESS, artifact **18031271503**, приватный ZIP **52 762 866 байт**.

@@ -1,3 +1,15 @@
+## АКТУАЛЬНО — 28.12.2026 / A1-583: 100.48 HONOR 50 RUNTIME FAIL — ПОЛНОЕ ТЗ НА СТАБИЛИЗАЦИЮ ID-B / SUGGEST
+
+**ОБЯЗАТЕЛЬНО ПЕРВОЙ ПРОЧИТАТЬ:** [A1-583 подробный анализ и техническое задание](CELIKOM-A1-583-10048-RUNTIME-FORENSICS-AND-IDB-STABILITY-TZ-20261228.md). Это **основной план действий**, не просто handoff. Далее [A1-582 предыдущая сборка](CELIKOM-A1-582-10048-SUGGEST-IDB-READ-HONOR50-HANDOFF-20261228.md), `TRACK-CONTRIBUTION-STATE.md`, release procedure.
+
+- Приватная owner-signed 100.48 (`24025676`, source `821c6f82883c7c4dff181d235f7c4bdf2ef8c947`) собирается и устанавливается, **но на HONOR 50 не принимается**: статус Suggest/зелёная кнопка нестабильны без VPN. Входной TXT: `CELIKOM-A1-Diagnostics-1798444287129.txt` (28.12.2026), 4 446 строк. Сырой TXT в GitHub не коммитили.
+- **84 пары `NO_EXACT_IDB_PROOF` → `GET=SKIPPED/CURRENT_IDB_NULL`**, лишь 8 `GET STARTED`; при этом отдельные `NONE/PENDING` сервером подтверждены. `A1_513` ID-B **следующей песни** предшествует публикации MediaSession: «Бикса» при snapshot «Силикон» (рев.3), «ВАТА» при snapshot «Бикса» (рев.4), «Не мани меня небо» при snapshot «ВАТА» (рев.5). A1-582 latch ошибочно принимает текущую старую snapshot/revision. `NativeTrackContributionPresence.observe(null)` способен убрать verified status при временной недоступности proof. Лог имеет gap 719 событий.
+- ТЗ: воспроизвести рассинхронизацию тестом, создать **source-first read-only ID-B proof coordinator с отсроченной доказанной привязкой к MediaSession** (не по title, mediaId, TTL), развести transient unknown и true song/account switch, сохранить корректный verified GET статус без мерцания, event-driven bounded retries, невмешательство в POST/Upload и audio, улучшенная малошумная диагностика. Test A→B→A, first song, rapid switches, account, VPN.
+- **НЕ ТРОГАТЬ** ID-A, `NativeCurrentSong`, `NativeWindowSongPresence`, аудио/Golden/ExoPlayer/DataSource/PCM, original playback/preload, защиту A1-512/A1-513/A1-562/A1-571, POST proof, backend/admin, публичный Stable/OTA, Windows/Chrome/Floki. При неизвестном ID-B — fail-closed, никогда подставлять MediaSession ID.
+- Следующий чат **самостоятельно по ТЗ** вносит узкие правки в `main`, проходит Golden/source-only/JVM/JS/status CI, собирает **одну приватную owner-signed UPDATE_EXISTING APK** с монотонной версией (предварительно 100.49 / 24025677; проверить, свободна ли), сверяет SHA256 и сертификат и передаёт **прямой APK**, не архив. Обновляет docs и ждёт runtime TXT. Никаких обещаний «уже работает» без HONOR 50.
+
+---
+
 ## АКТУАЛЬНО — 28.12.2026 / A1-582: приватная CELIKOM 100.48 / 24025676 СОБРАНА, ждём HONOR 50 диагностику
 
 **Читать первой:** [A1-582 handoff](CELIKOM-A1-582-10048-SUGGEST-IDB-READ-HONOR50-HANDOFF-20261228.md), затем A1-581 и документацию `TRACK-CONTRIBUTION-STATE.md`.

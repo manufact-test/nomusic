@@ -1,3 +1,5 @@
+> **ДОПОЛНЕНИЕ / 28.12.2026 / A1-583:** Владелец проверил 100.48 на HONOR 50: Suggest/ID-B нестабильны даже без VPN, **runtime FAIL**. Подтверждена гонка Source exact ID-B перед обновлением MediaSession revision и массовый `GET SKIPPED`; новый отчёт и обязательное ТЗ: [A1-583](CELIKOM-A1-583-10048-RUNTIME-FORENSICS-AND-IDB-STABILITY-TZ-20261228.md). Этот A1-582 документ хранить как историю сборки, не как доказательство стабильности. Новая APK не выпускалась.
+
 # CELIKOM — A1-582 / 100.48 / 24025676 — Suggest exact ID-B status-only read
 
 **28.12.2026. Приватная owner-signed APK собрана. HONOR 50 runtime пока не подтверждён.**
