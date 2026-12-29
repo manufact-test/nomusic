@@ -105,6 +105,86 @@ final class NativeCelikomWebPanel {
     // One live WebView/Dialog per CELIKOM application UI, including notification taps.
     private static final Object PANEL_LOCK=new Object();
     private static NativeCelikomWebPanel activePanel;
+    private static final Object APPROVED_AUDIO_READ_LOCK=new Object();
+    private static NativeCurrentSong.Snapshot approvedAudioReadSong;
+    private static String approvedAudioReadPublisherId="";
+    private static long approvedAudioReadOwnerEpoch=-1L;
+    private static Runnable approvedAudioReadUiListener;
+
+    static void setApprovedAudioReadProofListener(Runnable listener) {
+        synchronized(APPROVED_AUDIO_READ_LOCK) {
+            approvedAudioReadUiListener=listener;
+        }
+    }
+
+    static void clearApprovedAudioReadProofListener(Runnable listener) {
+        synchronized(APPROVED_AUDIO_READ_LOCK) {
+            if(approvedAudioReadUiListener==listener)
+                approvedAudioReadUiListener=null;
+        }
+    }
+
+    static void markApprovedAudioReadProof(
+            NativeCurrentSong.Snapshot song,String publisherTrackId,long ownerEpoch) {
+        if(song==null||publisherTrackId==null
+                ||!publisherTrackId.matches("[1-9][0-9]{0,23}")||ownerEpoch<0L)return;
+        Runnable listener;
+        synchronized(APPROVED_AUDIO_READ_LOCK) {
+            approvedAudioReadSong=song;
+            approvedAudioReadPublisherId=publisherTrackId;
+            approvedAudioReadOwnerEpoch=ownerEpoch;
+            listener=approvedAudioReadUiListener;
+        }
+        if(listener!=null) {
+            try {listener.run();}catch(Throwable ignored) {}
+        }
+    }
+
+    static void clearApprovedAudioReadProof(
+            NativeCurrentSong.Snapshot song,String publisherTrackId,long ownerEpoch) {
+        Runnable listener=null;
+        synchronized(APPROVED_AUDIO_READ_LOCK) {
+            if(approvedAudioReadSong==song&&approvedAudioReadOwnerEpoch==ownerEpoch
+                    &&(publisherTrackId==null
+                        ||publisherTrackId.equals(approvedAudioReadPublisherId))) {
+                approvedAudioReadSong=null;
+                approvedAudioReadPublisherId="";
+                approvedAudioReadOwnerEpoch=-1L;
+                listener=approvedAudioReadUiListener;
+            }
+        }
+        if(listener!=null) {
+            try {listener.run();}catch(Throwable ignored) {}
+        }
+    }
+
+    private static boolean hasApprovedAudioReadProof(NativeCurrentSong.State state) {
+        if(state==null||state.song==null||!state.signedIn||state.sessionSuspended
+                ||!"approved".equals(state.versionStatus)||!state.hasPublisherIdentity())
+            return false;
+        synchronized(APPROVED_AUDIO_READ_LOCK) {
+            return state.song==approvedAudioReadSong
+                &&state.ownerEpoch==approvedAudioReadOwnerEpoch
+                &&state.publisherTrackId.equals(approvedAudioReadPublisherId);
+        }
+    }
+
+    private static void invalidateApprovedAudioReadProof(NativeCurrentSong.State state) {
+        synchronized(APPROVED_AUDIO_READ_LOCK) {
+            if(approvedAudioReadSong!=null
+                    &&(state==null||state.song!=approvedAudioReadSong
+                        ||state.ownerEpoch!=approvedAudioReadOwnerEpoch
+                        ||state.publisherTrackId==null
+                        ||!state.publisherTrackId.equals(approvedAudioReadPublisherId)
+                        ||!state.signedIn||state.sessionSuspended
+                        ||(!state.versionStatusRefreshing
+                            &&!"approved".equals(state.versionStatus)))) {
+                approvedAudioReadSong=null;
+                approvedAudioReadPublisherId="";
+                approvedAudioReadOwnerEpoch=-1L;
+            }
+        }
+    }
     private final Handler ui=new Handler(Looper.getMainLooper());
     private Dialog dialog;
     private WebView web;
@@ -198,6 +278,7 @@ final class NativeCelikomWebPanel {
     private long manualModeActionGeneration;
     private long adminRequestSerial;
     private final Runnable statusListener;
+    private final Runnable approvedAudioReadProofListener;
     private final NativeCurrentSong.Observer songObserver=state->{
         long queuedAt=android.os.SystemClock.elapsedRealtime();
         ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
@@ -215,6 +296,8 @@ final class NativeCelikomWebPanel {
         this.activity=activity;
         this.control=control;
         this.songState=songState;
+        this.approvedAudioReadProofListener=songState::refresh;
+        setApprovedAudioReadProofListener(this.approvedAudioReadProofListener);
         this.commands=commands;
         this.initialAction=initialAction;
         this.updateCenter=new NativeOwnerUpdateCenter(activity,(state,message,code,percent)->
@@ -318,7 +401,7 @@ final class NativeCelikomWebPanel {
             }catch(Throwable failed) {
                 if(activePanel==panel)activePanel=null;
                 panel.background.removeListener(panel.statusListener);
-                ModeTransitionSourceReadWitness.setUiStatusListener(null);
+                clearApprovedAudioReadProofListener(panel.approvedAudioReadProofListener);
                 return false; // Preserve original app if WebView provider is unavailable.
             }
         }
@@ -418,7 +501,7 @@ final class NativeCelikomWebPanel {
             }
             songState.removeObserver(songObserver);
             background.removeListener(statusListener);
-            ModeTransitionSourceReadWitness.setUiStatusListener(null);
+            clearApprovedAudioReadProofListener(approvedAudioReadProofListener);
             chosenUri=null;
             chosenMetadata=null;
             chosenSong=null;
@@ -631,6 +714,7 @@ final class NativeCelikomWebPanel {
         // immutable NativeCurrentSong snapshot, never the callback's stale copy.
         state=songState.state();
         if(state.ownerEpoch!=ownerEpoch)return;
+        invalidateApprovedAudioReadProof(state);
         NativeCurrentSong.Snapshot song=state.song;
         String exactPublisherTrackId=publisherTrackIdForState(state);
         String publisherTrackId=exactPublisherTrackId;
@@ -746,10 +830,10 @@ final class NativeCelikomWebPanel {
         if(!refreshing&&"approved".equals(displayedStatus)) {
             boolean celikomReadConfirmed=state.signedIn&&!state.sessionSuspended
                 &&"approved".equals(state.versionStatus)&&state.hasPublisherIdentity()
+                &&"working".equals(state.connectionStatus)
                 &&control.hasSession()&&control.enabled()
                 &&state.ownerEpoch==control.ownerEpoch()
-                &&ModeTransitionSourceReadWitness.hasCurrentSelectedCelikomPositiveRead(
-                    state.ownerEpoch);
+                &&hasApprovedAudioReadProof(state);
             if(celikomReadConfirmed) {
                 if("playing".equals(state.playbackStatus))
                     versionLabel="CELIKOM-аудио поступает в плеер";

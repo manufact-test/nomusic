@@ -6064,42 +6064,12 @@ public final class NativeRendererStreamEvidenceTest {
             "CREATOR_PREFETCH_NON_NUMERIC_ID_REJECTED");
     }
 
-    private static void testCurrentSelectedCelikomReadUiSignal() {
-        ModeTransitionSourceReadWitness w=new ModeTransitionSourceReadWitness();
-        final int[] notifications={0};
-        ModeTransitionSourceReadWitness.setUiStatusListener(()->notifications[0]++);
-        String grant="https://api.celikom.com/api/v1/audio/2010?ticket=never-export-this";
-        Object nativeSource=new Object(),dataSource=new Object();
-        w.successfulDtoPatch(grant,1L);
-        w.successfulPublisherSourceSetter(nativeSource,1L);
-        w.exactSelectedSource(dataSource,nativeSource,41L);
-        check(notifications[0]==1,"SELECTED_SOURCE_NOTIFIES_UI");
-        check(!ModeTransitionSourceReadWitness.hasCurrentSelectedCelikomPositiveRead(1L),
-              "NO_POSITIVE_READ_BEFORE_BYTES");
-        w.opened(dataSource,grant,false,1L,true);
-        w.firstPositiveRead(dataSource,32,false,1L,true);
-        check(ModeTransitionSourceReadWitness.hasCurrentSelectedCelikomPositiveRead(1L),
-              "CURRENT_SELECTED_CELIKOM_POSITIVE_READ");
-        check(notifications[0]==2,"POSITIVE_READ_NOTIFIES_UI");
-        w.exactSelectedSource(dataSource,nativeSource,42L);
-        check(!ModeTransitionSourceReadWitness.hasCurrentSelectedCelikomPositiveRead(1L),
-              "NEW_GENERATION_INVALIDATES_PREVIOUS_READ");
-        check(notifications[0]==3,"NEW_GENERATION_NOTIFIES_UI");
-        w.opened(dataSource,grant,false,1L,true);
-        w.firstPositiveRead(dataSource,32,false,1L,true);
-        check(ModeTransitionSourceReadWitness.hasCurrentSelectedCelikomPositiveRead(1L),
-              "NEW_GENERATION_REQUIRES_AND_ACCEPTS_FRESH_READ");
-        check(notifications[0]==4,"FRESH_READ_NOTIFIES_UI");
-        ModeTransitionSourceReadWitness.setUiStatusListener(null);
-    }
-
     public static void main(String[] args) throws java.io.IOException {
         testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
         testBETA106NestedChildIdentityDoesNotPoisonExactBirth();
         testBETA107NestedCoroutineScopeRetainsOuterChildIdentity();
         testBETA108ExactChildCallProofSurvivesClosedCoroutine();
         testBETA107DuplicateActiveCoroutineChildIdentityRejected();
-        testCurrentSelectedCelikomReadUiSignal();
         testAttachmentAndRealReadAlias();
         testDetachesAndReattachmentAcrossNext();
         testUnscopedAndPoisonedStack();
