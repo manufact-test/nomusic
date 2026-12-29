@@ -598,7 +598,7 @@ assert.equal(uploadDuplicateUi.q("[data-upload-result-note]").textContent,
 
 assert.ok(script.includes("Эта песня уже находится у\\u00a0администраторов на\\u00a0рассмотрении."));
 assert.ok(script.includes("Версия этой песни уже у\\u00a0администраторов на\\u00a0проверке. Повторно предлагать её не нужно."));
-assert.ok(script.includes("Версия этой песни уже находится на\\\\u00a0проверке. Предложение не отправлено."));
+assert.ok(script.includes("Версия этой песни уже находится на\\u00a0проверке. Предложение не отправлено."));
 
 // Opening the form without a fresh native-validated receipt still requests
 // the same exact-ID-B GET and cannot POST based on a retained UI label.
