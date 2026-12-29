@@ -151,7 +151,7 @@ const suggestResolver=backgroundSource.slice(suggestResolverStart,suggestResolve
 assert.match(suggestResolver,/verifiedNoneForSubmit\(/);
 assert.doesNotMatch(suggestResolver,/currentA1513IdBForStatusRead/,
   "do not re-resolve the same Source before the final POST guard");
-const requestTrackStart=ownerSource.indexOf("void requestTrack(String input,String artist,String title,\\n            java.util.function.BooleanSupplier stillCurrent");
+const requestTrackStart=ownerSource.indexOf("void requestTrack(String input,String artist,String title,\n            java.util.function.BooleanSupplier stillCurrent");
 const requestTrackEnd=ownerSource.indexOf("private static boolean safeLabel(",requestTrackStart);
 assert.ok(requestTrackStart>=0&&requestTrackEnd>requestTrackStart);
 const requestTrack=ownerSource.slice(requestTrackStart,requestTrackEnd);
