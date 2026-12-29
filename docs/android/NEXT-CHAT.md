@@ -8,7 +8,7 @@
 2. Для «Предубеждение и гордость — Марсель» диагностика показала exact-ID-B `requestStatus=NONE` / `audioStatus=NONE`, но локальная квитанция «Предложение отправлено» сохранялась. Теперь fresh actual verified NONE/NONE очищает persisted receipt; display-only `verifiedSerial=0` не может его очистить. In-memory результат очищается только после serial, более нового, чем GET, использованный для принятого POST.
 
 **Ветка:** `fix/android-a1-601-normal-suggest-reconcile-20261229`  
-**Head:** `99e8fb553c5f1aeddfa3f65ae671819ca2ec87df` (плюс документационный коммит A1-601).  
+**Head:** актуальный tip ветки в PR #180; сверять по PR, не использовать старые SHA из истории.  
 **Изменены:** `NativeCelikomWebPanel.java`, `webpanel-current-song.test.mjs`, этот handoff и A1-601 report.  
 **Проверки:** extracted real JS renderer V8 harness: ordinary A→B→A PASS; newer verified NONE clears stale receipt PASS. JS/test syntax PASS. Полный Android Java compile / source-only CI пока не заявляется как PASS.
 
