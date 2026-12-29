@@ -202,8 +202,25 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             ||exact!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
                 exact,state.song.revision)
                 ||owner.hasVerifiedCurrentTrackReplacement(exact));
-        boolean actions=showActions(state,view,matched,positiveEvidence,
-            session&&owner.ownerEpoch()==state.ownerEpoch);
+        boolean currentOwner=session&&owner.ownerEpoch()==state.ownerEpoch;
+        boolean actions=showActions(state,view,matched,positiveEvidence,currentOwner);
+        String accountScope=NativeCelikomBackgroundPresence.sessionScope(targetContext,owner);
+        boolean selected=state.signedIn&&state.song!=null
+            &&state.revision==state.song.revision&&currentOwner;
+        String displayedStatus=NativeWindowSongPresence.selectedVersionStatus(
+            view.status,state.versionStatus,
+            selected&&state.hasPublisherIdentity()&&!state.versionStatusRefreshing,
+            selected&&songState.hasSignedGrantApproval(state.song,state.ownerEpoch));
+        boolean approved="approved".equals(displayedStatus);
+        boolean playbackConfirmed=NativeCelikomWebPanel.approvedAudioPlaybackConfirmed(
+            state,accountScope,approved,matched,currentOwner&&owner.enabled());
+        if(approved) {
+            actions=matched&&currentOwner&&state.song.canSuggest()&&!playbackConfirmed;
+        }
+        String audioLabel=approved
+            ?(playbackConfirmed?"CELIKOM-аудио поступает в плеер"
+                :"Версия песни CELIKOM одобрена · ожидаем подключения")
+            :state.connectionLabel();
         ensureChannel();
 
         String content=state.song==null?"Текущая песня не определена":state.song.display();
@@ -221,7 +238,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setContentTitle(header)
             .setContentText(content)
             .setContentInfo(contributionLabel.isEmpty()?null:contributionLabel)
-            .setSubText(state.connectionLabel())
+            .setSubText(audioLabel)
             .setContentIntent(activityIntent("open",state.song,REQUEST_OPEN))
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -233,8 +250,9 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PRIVATE);
 
-        // Only a verified NONE may display actions. Approved, pending, checking,
-        // unknown and stale identity must not show buttons in the shade.
+        // Verified NONE uses its existing gate. APPROVED remains actionable
+        // only until this same song's CELIKOM bytes and PLAYING are confirmed.
+        // PENDING, checking, unknown and stale identity remain unchanged.
         // The panel still rechecks the exact song and server gates on tap.
         if(actions) {
             PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);
