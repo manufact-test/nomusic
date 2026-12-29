@@ -331,9 +331,9 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertLessEqual(len("INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
-    def test_a1_601_private_higher_code_build_is_monotonic_and_not_public(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025691'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025690',OWNER_WORKFLOW)
+    def test_a1_602_private_higher_code_build_is_monotonic_and_not_public(self):
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025692'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025691',OWNER_WORKFLOW)
         self.assertIn('A1-584',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-585',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-588',OWNER_WORKFLOW)
@@ -365,7 +365,8 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('(A1_502_MAIN_BRANCH, 24025687)',BUILDER)  # prior A1-594 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025688)',BUILDER)  # previous A1-598 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025690)',BUILDER)  # installed A1-600 base
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025691)',BUILDER)  # current A1-601 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025691)',BUILDER)  # previous A1-601 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025692)',BUILDER)  # current A1-602 candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025664',version_guard)
         self.assertIn('24025665',version_guard)
@@ -391,10 +392,11 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025689',version_guard)
         self.assertIn('24025690',version_guard)
         self.assertIn('24025691',version_guard)
+        self.assertIn('24025692',version_guard)
         self.assertIn('24025659',GATE)
         self.assertIn('24025671',GATE)
-        self.assertIn('candidate_versionCode":24025691',GATE)
-        self.assertIn('10063-24025691-update-existing-private-encrypted',OWNER_WORKFLOW)
+        self.assertIn('candidate_versionCode":24025692',GATE)
+        self.assertIn('10064-24025692-update-existing-private-encrypted',OWNER_WORKFLOW)
         self.assertIn('PLAINTEXT_APK_MUST_NOT_BE_UPLOADED',OWNER_WORKFLOW)
         self.assertIn('openssl cms -encrypt -binary -aes-256-cbc',OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'",OWNER_WORKFLOW)
