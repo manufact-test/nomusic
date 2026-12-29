@@ -607,6 +607,9 @@ def main():
         "android/native-yandex-hooklab/ci/test_a1_495_status.py",
         # A1-588: paired strict one-slot UI regression assertion; no audio edits.
         "android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py",
+        # A1-602: approved-audio proof-only regression + source-only CI branch trigger.
+        "android/native-yandex-hooklab/ci/test_a1_602_approved_playback_gate.py",
+        ".github/workflows/android-a1-506-restore-1002-check.yml",
     }
     unexpected = sorted(set(changed) - allowed)
     assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"
