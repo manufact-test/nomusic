@@ -1,4 +1,8 @@
 plugins { id("com.android.application") }
+
+// OFF by default. Only an isolated owner-approved experiment may set this to 1.
+// Do NOT enable in main, GOLD, customer APK or Android OTA workflows.
+val celikomR8Trial = System.getenv("CELIKOM_A1_R8_OBFUSCATION_TRIAL") == "1"
 android {
     namespace = "pro.celikom.a1exitwitness"
     compileSdk = 35
@@ -40,7 +44,17 @@ android {
         include("pro/celikom/yandex/nativehooklab/NativeReplacementLifecycle.java")
     }
     buildFeatures { buildConfig = true }
-    buildTypes { getByName("debug") { isMinifyEnabled = false } }
+    buildTypes {
+        getByName("debug") {
+            isMinifyEnabled = celikomR8Trial
+            if (celikomR8Trial) {
+                proguardFiles(
+                    getDefaultProguardFile("proguard-android-optimize.txt"),
+                    "celikom-r8-trial.pro"
+                )
+            }
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
