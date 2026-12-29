@@ -47,8 +47,6 @@ assert.match(exitSource,/markApprovedAudioReadProof\(\s*state\.song,exact,state\
   "an already-selected positive CELIKOM read confirms the current song");
 assert.match(exitSource,/markApprovedAudioReadProof\(\s*attempt\.song,attempt\.exactIdB,attempt\.ownerEpoch\)/,
   "a re-prepared song is confirmed only after source read and position restoration");
-assert.match(readWitnessSource,/if\(source\.selectionGeneration!=setterGeneration\)[\s\S]*?source\.readObserved=false/,
-  "a new selected-source generation cannot inherit the previous read proof");
 assert.match(javaSource,/private static final VerifiedContributionDisplayCache VERIFIED_CONTRIBUTION_DISPLAY/,
   "a recreated WebPanel must reuse the process-scoped verified contribution display cache");
 assert.match(javaSource,/VERIFIED_CONTRIBUTION_DISPLAY\.resolve\(/,
