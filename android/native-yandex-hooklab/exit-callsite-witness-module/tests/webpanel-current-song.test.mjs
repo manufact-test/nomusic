@@ -86,8 +86,8 @@ assert.match(script,/function primeSuggestionRead\(\)/,
   "known same-song status must prepare the action before form opening");
 
 new Script(script, { filename: "native-celikom-panel.js" });
-assert.match(javaSource,/else if\(contribution\.available&&!presentationHeld\s*&&contribution\.verifiedSerial>0L\s*&&"none"\.equals\(contribution\.requestStatus\)\s*&&"none"\.equals\(contribution\.audioStatus\)\)/,
-  "only a fresh exact server NONE/NONE result may clear a persisted Suggest receipt");
+assert.match(javaSource,/else if\(!suggestionReceiptStatus\.isEmpty\(\)\s*&&contribution\.available&&!presentationHeld\s*&&contribution\.verifiedSerial>suggestionReceiptVerifiedSerial\s*&&"none"\.equals\(contribution\.requestStatus\)\s*&&"none"\.equals\(contribution\.audioStatus\)\)/,
+  "only a verified NONE/NONE GET newer than the accepted POST receipt may clear it");
 const htmlMatch = javaSource.match(
   /private static final String ORIGINAL_HTML = ("(?:\\.|[^"\\])*");/s
 );
@@ -436,6 +436,7 @@ const payload = (overrides = {}) => {
     versionStatusRefreshing: false,
     versionLabel: "Версии нет",
     suggestionReceiptStatus: "",
+    suggestionReceiptVerifiedSerial: 0,
     connectionStatus: "working",
     playbackStatus: "playing",
     connectionLabel: "Работает",
@@ -684,6 +685,7 @@ assert.equal(deletedReceiptUi.q("[data-suggest-result]").hidden,false,
 deletedReceiptUi.renderCurrentSong(payload({
   stateSequence:2,
   suggestionReceiptStatus:"track_request_submitted",
+  suggestionReceiptVerifiedSerial:1,
   contribution:{available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
     revision:1,ownerEpoch:5,verifiedSerial:2,accountKey:"account-A"}
 }));
@@ -987,7 +989,7 @@ assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
 firstSongPendingUi.renderCurrentSong(payload({
   id:"first-song-after-screen-lock",title:"Нахуй",artist:"Зануда",
   trackId:"1944608",revision:9,stateSequence:10,
-  suggestionReceiptStatus:"track_pending"
+  suggestionReceiptStatus:"track_pending",suggestionReceiptVerifiedSerial:1
 }));
 assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
   "Предложение уже на\u00a0проверке");

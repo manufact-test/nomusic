@@ -5,10 +5,10 @@
 **Задача №1 — внутренняя кнопка «Отправить предложение» в обычной форме — НЕ исправлена.** Предложенный auto-read при смене song/account identity удалён из production JS и тестов: существующий source CI обнаружил второй `suggest-presence` вместо одного. Не возвращать эту схему, не добавлять polling/retry/timers и не запускать GET на каждый payload/переключение. Это отдельное read-only расследование; точная причина пока не доказана.
 
 **Что осталось в PR #180:**  
-- Native persisted receipt очищается только по фактическому exact-ID-B status view с `available=true`, `presentationHeld=false`, `verifiedSerial>0`, `requestStatus=NONE`, `audioStatus=NONE`.
-- Display-only cache с serial 0 не очищает квитанцию.
+- Native persisted receipt очищается только по фактическому exact-ID-B status view с `available=true`, `presentationHeld=false`, `requestStatus=NONE`, `audioStatus=NONE` и `verifiedSerial` строго больше serial, сохранённого при принятом POST. Baseline хранится рядом с квитанцией и переносится при миграции account/session scope.
+- Display-only cache с serial 0 и старый NONE GET, serial которого равен baseline POST, не очищают квитанцию.
 - In-memory submitted result очищается только при verified serial новее serial, использованного для принятого POST.
-- Добавлены только регрессии для display-only NONE и нового verified NONE/NONE после удаления заявки.
+- Регрессии: display-only NONE; тот же serial до POST сохраняет PENDING receipt после WebView recreation; более новый verified NONE/NONE после удаления заявки очищает его.
 
 **Текущий результат CI:** предыдущий вариант с auto-read провалил `test_embedded_webpanel_native_js_keeps_current_song_and_ctas_atomic`: вместо одного `suggest-presence` появилось два. После удаления auto-read требуется новый source-only CI; PASS пока не заявлять.
 

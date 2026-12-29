@@ -23,9 +23,9 @@
 
 ### Оставленное исправление
 
-- Native `publishSongState()` очищает persisted receipt только при реальном доступном status view, не удерживаемом display-only presentation cache, с `verifiedSerial>0`, `requestStatus=NONE`, `audioStatus=NONE`.
-- Display-only cache с `verifiedSerial=0` не может удалить квитанцию.
-- В открытой форме in-memory submitted result очищается только после более нового verified serial, чем serial, использованный для принятого POST.
+- Native `publishSongState()` очищает persisted receipt только при реальном доступном status view, не удерживаемом display-only presentation cache, когда `verifiedSerial` строго больше serial, сохранённого вместе с принятым POST, и сервер вернул `requestStatus=NONE`, `audioStatus=NONE`. Сам serial GET, разрешившего POST, сохраняется рядом с квитанцией и переносится при миграции session scope.
+- Display-only cache с `verifiedSerial=0` не может удалить квитанцию. Повторный WebView с тем же serial, который был до POST, также не может удалить её; только более новый verified GET может подтвердить удаление заявки.
+- В открытой форме in-memory submitted result очищается только после более нового verified serial, чем serial, использованный для принятого POST. Для WebView recreation этот baseline теперь хранится вместе с persisted receipt.
 - `PENDING`, `REVIEWED`, `APPROVED`, UNKNOWN, stale или display-only state не трактуются как подтверждённый NONE.
 
 ## Отдельное расследование задачи №1 — без автоматических повторных GET

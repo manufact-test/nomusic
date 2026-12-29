@@ -94,6 +94,18 @@ public final class NativeSuggestionReceiptScopeTest {
                 prefs,accountA,oldScopeThree,new String[]{oldScopeTwo},
                 publisherTwo,songTwo,false)),
                 "second song receipt must survive another token refresh");
+        expect(NativeSuggestionReceiptScope.remember(
+                prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},
+                publisherTwo,songTwo,"track_pending",7L),
+                "accepted proposal receipt and its POST baseline serial must persist together");
+        expect(NativeSuggestionReceiptScope.verifiedSerial(
+                prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},
+                publisherTwo,songTwo,false)==7L,
+                "same or older NONE read must not clear a persisted receipt");
+        expect(NativeSuggestionReceiptScope.verifiedSerial(
+                prefs,accountA,oldScopeThree,new String[]{oldScopeTwo},
+                publisherTwo,songTwo,false)==7L,
+                "receipt baseline serial must survive session ciphertext rotation");
         expect("".equals(NativeSuggestionReceiptScope.read(
                 prefs,accountB,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},
                 publisherOne,songOne,false)),
@@ -139,6 +151,10 @@ public final class NativeSuggestionReceiptScopeTest {
                 prefs,accountA,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},
                 publisherOne,songOne,false)),
                 "clear must remove stable and provisional copies for this song");
+        expect(NativeSuggestionReceiptScope.verifiedSerial(
+                prefs,accountA,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},
+                publisherOne,songOne,false)==0L,
+                "clearing a receipt also clears its POST baseline serial");
         System.out.println("NATIVE_SUGGESTION_RECEIPT_SCOPE_PASS");
     }
 }
