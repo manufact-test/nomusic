@@ -1,4 +1,4 @@
-# A1-600 PRIVATE UPDATE_EXISTING 100.62 — retain fresh exact-ID-B NONE/NONE across temporary same-song Source gaps; collapse duplicate Suggest guards to one final ID-B check before POST; no ID-A/ID-B identity resolver or audio changes; no Stable/OTA.
+# A1-601 PRIVATE UPDATE_EXISTING 100.63 — clear stale Suggest receipt only after exact-ID-B NONE/NONE newer than the accepted POST; preserve A1-600 Source-gap behavior; first intermittent disabled-button issue remains unmodified; no ID-A/ID-B identity resolver or audio changes; no Stable/OTA.
 # Previous A1-589 100.55 device candidate FAILED; this is NOT a public release or a runtime PASS.
 # A1-588 100.54 / 24025682 is the prior HONOR 50 runtime-failed candidate.
 # Runtime HONOR 50 remains unverified. No Stable/OTA/Floki/first-install.
@@ -12,14 +12,14 @@
 # A1-574: parse actual POST response; distinguish new/duplicate/pending/reviewed/approved; isolate requests per song and ignore stale callbacks.
 # A1-562 same-read Source/DataSource/selected-MediaItem proof remains the only ID-B source.
 # A1-578 source, Java compilation, pure-Java and protected-scope tests MUST pass before owner installation. Never publish a production APK here.
-# Workflow invokes the exact source-scope gate, shared native regressions, one persistent-signer package build and encrypted Actions transport only; plaintext APK is delivered separately as a private ChatGPT download.
+# Workflow invokes the exact source-scope gate, shared native regressions, one persistent-signer package build and encrypted CMS Actions transport only. No plaintext APK is uploaded; the owner decrypts with the matching private recipient key.
 # ID-A action gates, ID-B issuer checks, GOLDEN audio and existing FileInfo behavior remain protected.
 # CELIKOM 100.50 / 24025678 is a higher-versionCode private UPDATE_EXISTING build over installed 100.49; public Stable remains 100.31 / 24025659.
 # Owner explicitly authorized this A1-576 private UPDATE_EXISTING build on 2026-12-27; no Stable/OTA/Floki/publication.
 # A1-584 owner authorization confirmed for 100.50: one private UPDATE_EXISTING APK only; no Stable, OTA, Floki, first-install or public release.
-name: CELIKOM A1-600 100.62 private Suggest source-gap recovery (UPDATE_EXISTING)
+name: CELIKOM A1-601 100.63 private Suggest receipt reconciliation (UPDATE_EXISTING)
 env:
-  CELIKOM_A1_SOURCE_VERSION_CODE: '24025690'
+  CELIKOM_A1_SOURCE_VERSION_CODE: '24025691'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
 on:
   push:
@@ -295,9 +295,9 @@ jobs:
       # AUDIO ONLY: resolve publisher TrackID from the exact current source setter; never MediaSession.id for audio grants/reselect/playback.
       # STATUS ONLY: reuse existing MediaSession current-song ID after metadata NOT_INDEXED; no new detector and no audio-path use.
       # A1-556 binds FileInfo issuer evidence only after exact equality with the signed Track String field on the selected source Track object.
-      # Candidate 24025690 / 100.62 is one private owner-signed UPDATE_EXISTING over installed 100.61; public Stable/OTA untouched. Protected ID-A/ID-B/Start/Stop golden unchanged.
+      # Candidate 24025691 / 100.63 is one private owner-signed UPDATE_EXISTING over installed 100.62; public Stable/OTA untouched. A1-601 clears stale Suggest receipt only after a newer exact NONE/NONE GET than the POST baseline. The intermittent disabled inner Suggest button remains open and is not changed by this release.
       # Source/JVM and protected-scope checks must pass before this owner-signed build; no manual APK delivery or public release from this job.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025690'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025691'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'
       CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'
@@ -772,13 +772,13 @@ jobs:
             } > "$bundle/README-A1-405-RU.tmp"
           else
             {
-              echo "CELIKOM A1-600 / 100.62 / 24025690 — ПРИВАТНАЯ UPDATE_EXISTING APK: исправление блокировки «Предложить песню» после временной потери Source; свежий серверный NONE/NONE сохраняется для той же песни, перед POST остаётся одна финальная проверка ID-B. Аудиоядро не менялось."
-              echo "Приватная CELIKOM 100.62 с versionCode 24025690: устанавливать ТОЛЬКО поверх установленной CELIKOM 100.61, без удаления и очистки данных; подпись должна совпадать."
+              echo "CELIKOM A1-601 / 100.63 / 24025691 — ПРИВАТНАЯ UPDATE_EXISTING APK: исправлена очистка устаревшей зелёной квитанции Suggest только после exact-ID-B NONE/NONE GET, serial которого новее serial принятого POST. Существующая заявка PENDING сохраняется при повторном открытии панели. Редкая неактивность кнопки отправки песни остаётся отдельной незакрытой задачей и этим релизом не исправляется. Аудиоядро не менялось."
+              echo "Приватная CELIKOM 100.63 с versionCode 24025691: устанавливать ТОЛЬКО поверх установленной CELIKOM 100.62, без удаления и очистки данных; подпись должна совпадать."
               echo "Не удаляй CELIKOM и не очищай данные. Режим установки — UPDATE_EXISTING с прежней подписью."
               echo "Пакет предназначен только для ручной HONOR 50 проверки шторки/UI. Публичная 100.31 / 24025659 без изменений. APK не публикуется в Stable, OTA, Floki или публичный каталог; публичный Actions artifact содержит только зашифрованный транспорт."
               echo "GitHub Actions artifact is an encrypted CMS transport bundle (.apk.cms), not an installable APK. The unencrypted APK is not uploaded to this public repository."
               echo "Проверь на HONOR 50 две проблемные песни: «Зачем мне — ТРАВМА, safetypleace» ID-B 141248783 и «Вечно молодой — ГРАНЖ» ID-B 14705437. Для каждой не менее 20 раз открыть/закрыть «Предложить песню» из шторки, чередовать вход через логотип; при свежем NONE/NONE кнопка должна оставаться активной после временного Source gap. Одно нажатие — не более одного POST. Проверить A→B→A, смену аккаунта/owner, PENDING/REVIEWED без повторной отправки и верхнюю «Загрузить версию». Затем отдельно проверить A1-598 audio refresh на «БУГИ-ВУГИ» 53151327 и «БОНИ И КЛАЙД» 53151325; этот переход ещё не подтверждён пользователем."
-              echo "A1-598 audio refresh remains exactly as shipped in 100.60 and is not modified or claimed tested by A1-600."
+              echo "A1-598 audio refresh remains exactly as shipped in 100.60 and is not modified or claimed tested by A1-601."
             } > "$bundle/README-A1-405-RU.tmp"
           fi
           mv "$bundle/README-A1-405-RU.tmp" "$bundle/README-A1-405-RU.txt"
@@ -824,7 +824,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025690 and int(version_code) > 24025689
+          assert int(version_code) == 24025691 and int(version_code) > 24025690
 
           receipt = {
               "schema": 1,
@@ -846,7 +846,7 @@ jobs:
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
                "song_status_state": "A1_487_OWNER_GOLDEN_UNCHANGED_A1_491_FLOKI_CATALOGUE_IDENTITY_OWNER_UNVERIFIED",
-               "song_status_open_item": "100.62 PRIVATE UPDATE_EXISTING over installed 100.61: A1-600 keeps a fresh successful exact-ID-B NONE/NONE GET through a temporary Source join gap only while song object, revision, owner and account remain unchanged. The Suggest action reuses that GET and performs one final live ID-B check immediately before POST. No ID-A/ID-B identity resolver, audio core, or A1-598 source-refresh logic changed; HONOR 50 runtime acceptance pending.",
+               "song_status_open_item": "100.63 PRIVATE UPDATE_EXISTING over installed 100.62: A1-601 persists the exact ID-B verified serial used by the accepted Suggest POST and clears its local receipt only after a newer exact NONE/NONE GET confirms admin deletion. The prior A1-600 same-song Source-gap reuse behavior remains intact. The intermittent disabled inner Suggest button is still an open, unmodified issue. No ID-A/ID-B identity resolver, audio core, or A1-598 source-refresh logic changed; HONOR 50 runtime acceptance pending.",
               "combined_changes": [
                    "GOLDEN FileInfo patcher, Cipher and signed vendor XAPK preserved byte-for-byte; original Yandex single player/queue preserved",
                    "A1-480 exact signed factory string-result mode namespace for known CELIKOM/original FileInfo URLs; no vendor cache deletion",
@@ -868,7 +868,7 @@ jobs:
                     "A1-585 observed unproved-first Source generation prevents next exact source using stale MediaSession; bounded source/proof diagnostic archive",
                     "A1-588 coalesced exact status-only event replay after busy identity worker and a true single-slot Suggest action; no new ID fallback or retry timers; fresh successful GET still gates Suggest POST",
                     "A1-591 read-only status joins current original Source creator ID-B to ID-A revision; no MediaItem/issuer for GET, protected POST/Upload and audio untouched",
-                   "A1-600 retains a fresh successful exact-ID-B server GET across a temporary Source join gap only for the same immutable song/revision/owner/account; Suggest reuses that GET and performs one final live ID-B check immediately before POST; duplicate pre-POST source checks removed; ID-A/ID-B identity resolver and audio core unchanged"
+                   "A1-601 stores the verified ID-B serial used by an accepted Suggest POST with its persisted receipt; only a newer exact NONE/NONE GET clears that receipt after admin deletion; the previous A1-600 same-song Source-gap reuse remains; the intermittent disabled inner Suggest button is intentionally not changed; ID-A/ID-B identity resolver and audio core unchanged"
                ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -913,7 +913,7 @@ jobs:
           mode = sys.argv[2]
           expected = ("CELIKOM-A1-497-24025641-FIRST-INSTALL.apk"
                       if mode == "FRESH_INSTALL_AUTHORIZED"
-                      else "CELIKOM-A1-497-24025690-UPDATE-CENTER-OWNER-CANDIDATE.apk")
+                      else "CELIKOM-A1-497-24025691-UPDATE-CENTER-OWNER-CANDIDATE.apk")
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
           assert apks == [expected], apks
           for name in ("README-A1-405-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
@@ -968,7 +968,7 @@ jobs:
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           apk="$CELIKOM_A1_FINAL_APK_PATH"
           delivery="$RUNNER_TEMP/celikom-a1-private-delivery"
-          cert="$RUNNER_TEMP/celikom-a1-600-delivery-cert.pem"
+          cert="$RUNNER_TEMP/celikom-a1-601-delivery-cert.pem"
           rm -rf "$delivery"
           mkdir -p "$delivery"
           printf '%s\n' "$CELIKOM_A1_PRIVATE_DELIVERY_CERT" > "$cert"
@@ -984,10 +984,10 @@ jobs:
           cp "$bundle"/A1-497-* "$delivery/" 2>/dev/null || true
           cat > "$delivery/PRIVATE-DELIVERY-MANIFEST.txt" <<EOF
           CELIKOM_PRIVATE_APK_TRANSPORT=ENCRYPTED
-          CELIKOM_RELEASE=A1-600 / 100.62 / 24025690
+          CELIKOM_RELEASE=A1-601 / 100.63 / 24025691
           PACKAGE=pro.celikom.yandex.nativeclonelab
           INSTALL_MODE=UPDATE_EXISTING
-          BASE_VERSION=100.61 / 24025689
+          BASE_VERSION=100.62 / 24025690
           PLAINTEXT_APK=$(basename "$apk")
           PLAINTEXT_APK_SIZE_BYTES=$apk_size
           PLAINTEXT_APK_SHA256=$apk_sha
@@ -1015,7 +1015,7 @@ jobs:
       - name: Upload encrypted private APK transport
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-600-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10062-24025690-update-existing-private-encrypted' }}
+          name: celikom-a1-601-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10063-24025691-update-existing-private-encrypted' }}
           path: ${{ runner.temp }}/celikom-a1-private-delivery/*
           if-no-files-found: error
           retention-days: 90

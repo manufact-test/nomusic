@@ -192,7 +192,10 @@ def main():
     assert '[data-suggest-action-slot] [hidden]{display:none!important}' in css
     assert '[data-suggest-panel] [data-suggest-note][hidden]{display:block!important' not in css
     assert 'suggestionReceiptStatusFor(\n            publisherTrackId,song,exactPublisherTrackId!=null)' in current_web
-    assert "rememberSuggestionReceipt(suggested,suggestionPublisherId,status)" in current_web
+    assert "rememberSuggestionReceipt(suggested,suggestionPublisherId,status," in current_web
+    assert "verified.verifiedSerial);" in current_web
+    assert "static long verifiedSerial(" in read(RECEIPT_SCOPE)
+    assert "VERIFIED_SERIAL_SUFFIX" in read(RECEIPT_SCOPE)
     receipt_scope = read(RECEIPT_SCOPE)
     assert "songFingerprint" in receipt_scope and "receipt_v2_" in receipt_scope
     assert "allowLegacyIdOnly" in receipt_scope
@@ -467,7 +470,7 @@ def main():
     assert request_track.count("stillCurrent.getAsBoolean()")==1
     assert request_track.index("String token=access(generation)") < request_track.index("stillCurrent.getAsBoolean()") < request_track.index("submitTrackMultipart(")
 
-    # Release guard stays strict for approved product sources and permits only private A1-600 100.62 UPDATE_EXISTING above 100.61; protected ID-A/ID-B identity and audio core remain unchanged.
+    # Release guard stays strict for approved product sources and permits only private A1-601 100.63 UPDATE_EXISTING over 100.62; protected ID-A/ID-B identity and audio core remain unchanged.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -475,9 +478,9 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025690"' in prebuild
+    assert '!="24025691"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025690'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025691'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
@@ -585,6 +588,7 @@ def main():
         # A1-600: preserve fresh verified Suggest GET across a same-song Source join gap.
         "docs/android/CELIKOM-A1-600-10062-SUGGEST-VERIFIED-GET-SOURCE-GAP-FIX-20261229.md",
         "docs/android/CELIKOM-A1-600-START-NEXT-CHAT-20261229.md",
+        "docs/android/CELIKOM-A1-601-10062-NORMAL-SUGGEST-AND-STALE-RECEIPT-20261229.md",
         "docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md",
         # A1-570 owner-approved packaging preparation only. Protected ID-A,
         # audio, exact ID-B source and signing remain checked separately.

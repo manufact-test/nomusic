@@ -1,6 +1,29 @@
+## A1-601 — 29.12.2026: private 100.63 / 24025691 over installed 100.62
+
+**Состав PR #180:** только задача №2 — очистка устаревшей локальной квитанции «Предложение отправлено» после свежего exact-ID-B `NONE/NONE`, причём GET должен быть новее serial, сохранённого при принятом POST. Кандидат — приватная UPDATE_EXISTING 100.63 / `24025691` поверх установленной 100.62 / `24025690`.
+
+**Задача №1 — внутренняя кнопка «Отправить предложение» в обычной форме — НЕ исправлена.** Предложенный auto-read при смене song/account identity удалён из production JS и тестов: существующий source CI обнаружил второй `suggest-presence` вместо одного. Не возвращать эту схему, не добавлять polling/retry/timers и не запускать GET на каждый payload/переключение. Это отдельное read-only расследование; точная причина пока не доказана.
+
+**Что осталось в PR #180:**  
+- Native persisted receipt очищается только по фактическому exact-ID-B status view с `available=true`, `presentationHeld=false`, `requestStatus=NONE`, `audioStatus=NONE` и `verifiedSerial` строго больше serial, сохранённого при принятом POST. Baseline хранится рядом с квитанцией и переносится при миграции account/session scope.
+- Display-only cache с serial 0 и старый NONE GET, serial которого равен baseline POST, не очищают квитанцию.
+- In-memory submitted result очищается только при verified serial новее serial, использованного для принятого POST.
+- Регрессии: display-only NONE; тот же serial до POST сохраняет PENDING receipt после WebView recreation; более новый verified NONE/NONE после удаления заявки очищает его.
+
+**Текущий результат CI:** после удаления auto-read и добавления persisted POST baseline serial выполняется повторный source-only CI. До PASS сборку не запускать.
+
+**Расследование задачи №1:** исходный runtime handoff ссылается на `CELIKOM-A1-Diagnostics-1798551108615.txt` (5 466 строк; 18 Suggest form opens, 61 ID-B GET, 42 Web UI dispatch). Сырой TXT не коммитить. В текущей сессии доступно только handoff-описание, не сами байты TXT, поэтому не утверждать, что точная цепочка уже повторно проверена. Сопоставлять song/revision/owner/account identity, stateSequence, media digest, verifiedSerial, `suggestionReadIdentity`, `suggestionReadBaseline`, `suggestionReuseValidUntil`, native `suggest-presence` / `suggest-presence-reused` и exact Source proof. Не смешивать с нижним `WINDOW_STATUS_PAYLOAD` — он относится к аудиоверсии, не к заявке Suggest.
+
+**Запрещено:** публичный Stable/OTA/Floki/Store/publication; APK допускается только приватная UPDATE_EXISTING 100.63 после PASS всех source/prebuild gates; любые изменения ID-A/ID-B resolver/proof, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, аудиоядра, API/server/admin, Windows или Chrome extension. Не менять нижний статус аудиоверсии.
+
+**Следующий шаг:** после PASS source-only CI — приватная сборка 100.63 / `24025691` поверх 100.62. Первая задача остаётся открытой; никаких автоматических GET/polling в релизе нет.
+
+**Read next:** `CELIKOM-A1-601-10062-NORMAL-SUGGEST-AND-STALE-RECEIPT-20261229.md`, затем PR #180 diff.
+
+---
 ## A1-600 — 29.12.2026: 100.62 HONOR 50 runtime follow-up — intermittent disabled inner Suggest button (investigation only)
 
-**Текущий статус:** A1-600 PR #179 merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all four source-only/prebuild workflows PASS. Private build 100.62 / versionCode `24025690` был подготовлен. Владелец уже проверяет CELIKOM 100.62 на HONOR 50; его текущий диагностический TXT содержит `WINDOW_BUILD_VERSION=V24025690`. Не повторять сборку и не создавать 100.63.
+**Текущий статус:** A1-600 PR #179 merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all four source-only/prebuild workflows PASS. Private build 100.62 / versionCode `24025690` был подготовлен. Владелец уже проверяет CELIKOM 100.62 на HONOR 50; его текущий диагностический TXT содержит `WINDOW_BUILD_VERSION=V24025690`. Для A1-601 следующий отдельный кандидат — приватная 100.63; A1-600 сборку 100.62 не повторять.
 
 **Новое наблюдение владельца:** в целом интерфейс стал стабильным, ничего не исчезает/появляется. Но примерно два раза после ухода с песни и возврата к той же песне внутренняя кнопка **«Отправить предложение»** в форме «Предложить песню» была визуально тусклой/disabled. При следующих заходах кнопка снова была активна. На скриншоте `Screenshot_20261229_163048.webp` показано активное состояние; в нём отображается «О тебе — ТРАВМА, Ранетки». Пользователь уже однозначно подтвердил, что в неудачном случае кнопка была именно тусклой/неактивной — не переспрашивать.
 

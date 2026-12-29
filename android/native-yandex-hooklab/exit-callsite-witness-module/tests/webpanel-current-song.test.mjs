@@ -86,6 +86,8 @@ assert.match(script,/function primeSuggestionRead\(\)/,
   "known same-song status must prepare the action before form opening");
 
 new Script(script, { filename: "native-celikom-panel.js" });
+assert.match(javaSource,/else if\(!suggestionReceiptStatus\.isEmpty\(\)\s*&&contribution\.available&&!presentationHeld\s*&&contribution\.verifiedSerial>suggestionReceiptVerifiedSerial\s*&&"none"\.equals\(contribution\.requestStatus\)\s*&&"none"\.equals\(contribution\.audioStatus\)\)/,
+  "only a verified NONE/NONE GET newer than the accepted POST receipt may clear it");
 const htmlMatch = javaSource.match(
   /private static final String ORIGINAL_HTML = ("(?:\\.|[^"\\])*");/s
 );
@@ -434,6 +436,7 @@ const payload = (overrides = {}) => {
     versionStatusRefreshing: false,
     versionLabel: "Версии нет",
     suggestionReceiptStatus: "",
+    suggestionReceiptVerifiedSerial: 0,
     connectionStatus: "working",
     playbackStatus: "playing",
     connectionLabel: "Работает",
@@ -654,6 +657,44 @@ assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Пр�
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "pending discovery produces zero Suggest POSTs");
+
+// A local receipt remains visible for display-only cached status, but a newer
+// verified server NONE/NONE after admin deletion removes the stale result.
+const displayOnlyReceiptUi=buildRenderer();
+displayOnlyReceiptUi.q("[data-suggest-panel]").hidden=false;
+displayOnlyReceiptUi.renderCurrentSong(payload({
+  suggestionReceiptStatus:"track_request_submitted",
+  contribution:{available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+    revision:1,ownerEpoch:5,verifiedSerial:0,accountKey:"account-A"}
+}));
+assert.equal(displayOnlyReceiptUi.q("[data-suggest-result]").hidden,false,
+  "a display-only cached NONE cannot erase a local receipt before a fresh GET");
+
+const deletedReceiptUi=buildRenderer();
+deletedReceiptUi.q("[data-suggest-panel]").hidden=false;
+deletedReceiptUi.renderCurrentSong(payload());
+deletedReceiptUi.checkSuggestionRequest();
+deletedReceiptUi.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:1,freshForMs:45000
+});
+deletedReceiptUi.setSuggestionSubmitting(true);
+deletedReceiptUi.applySuggestionResult("track_request_submitted",
+  deletedReceiptUi.suggestionRequestToken,deletedReceiptUi.suggestionRequestIdentity);
+assert.equal(deletedReceiptUi.q("[data-suggest-result]").hidden,false,
+  "a confirmed POST creates the local submitted result");
+deletedReceiptUi.renderCurrentSong(payload({
+  stateSequence:2,
+  suggestionReceiptStatus:"track_request_submitted",
+  suggestionReceiptVerifiedSerial:1,
+  contribution:{available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+    revision:1,ownerEpoch:5,verifiedSerial:2,accountKey:"account-A"}
+}));
+assert.equal(deletedReceiptUi.q("[data-suggest-result]").hidden,true,
+  "a newer verified NONE/NONE clears the in-memory submitted result after admin deletion");
+assert.equal(deletedReceiptUi.q("[data-suggest-submit]").hidden,false,
+  "the submit slot returns after the server confirms the request no longer exists");
+assert.equal(deletedReceiptUi.q("[data-suggest-submit]").disabled,false,
+  "the button is ready only because the newer exact GET proves NONE/NONE");
 
 // Menu and shade reuse the SAME exact server GET. A fresh NONE/NONE response
 // survives a temporary Source join gap only for the same song/revision/owner/account;
@@ -948,7 +989,7 @@ assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
 firstSongPendingUi.renderCurrentSong(payload({
   id:"first-song-after-screen-lock",title:"Нахуй",artist:"Зануда",
   trackId:"1944608",revision:9,stateSequence:10,
-  suggestionReceiptStatus:"track_pending"
+  suggestionReceiptStatus:"track_pending",suggestionReceiptVerifiedSerial:1
 }));
 assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
   "Предложение уже на\u00a0проверке");
@@ -973,7 +1014,9 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
  // and revision changes; exact current ID-B pending status also blocks resubmission.
  const persistedReceiptUi=buildRenderer();
  persistedReceiptUi.q("[data-suggest-panel]").hidden=false;
- persistedReceiptUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted"}));
+ persistedReceiptUi.renderCurrentSong(payload({
+  suggestionReceiptStatus:"track_request_submitted",suggestionReceiptVerifiedSerial:1
+}));
  assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,false,
    "persisted server-confirmed receipt restores the Suggest result card");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
@@ -982,7 +1025,7 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
  assert.equal(persistedReceiptUi.q("[data-suggest-submit]").hidden,true);
  persistedReceiptUi.renderCurrentSong(payload({
    id:"new-media-session-for-same-track",revision:9,stateSequence:10,
-   suggestionReceiptStatus:"track_request_submitted"
+   suggestionReceiptStatus:"track_request_submitted",suggestionReceiptVerifiedSerial:1
  }));
  assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,false,
    "receipt survives a new WebView and revision for the same ID-A");
@@ -995,7 +1038,7 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
  assert.equal(persistedReceiptUi.q("[data-suggest-submit]").hidden,false);
  persistedReceiptUi.renderCurrentSong(payload({
    id:"new-media-session-for-same-track",trackId:"111111111",revision:12,stateSequence:13,
-   suggestionReceiptStatus:"track_pending"
+   suggestionReceiptStatus:"track_pending",suggestionReceiptVerifiedSerial:1
  }));
  assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
@@ -1019,7 +1062,9 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
 
  // Native receipt storage is separate from ID-B status and persists even before
  // asynchronous auth/me hydration; tests exercise actual write/read/migration logic.
- assert.ok(javaSource.includes("rememberSuggestionReceipt(suggested,suggestionPublisherId,status)"));
+ assert.ok(javaSource.includes("rememberSuggestionReceipt(suggested,suggestionPublisherId,status,"));
+assert.ok(javaSource.includes("verified.verifiedSerial);"),
+  "accepted receipt stores the exact verified GET serial used by its POST");
  assert.ok(javaSource.includes("suggestionReceiptStatusFor(\n            publisherTrackId,song,exactPublisherTrackId!=null)"));
  assert.ok(javaSource.includes("NativeSuggestionReceiptScope.remember("),
    "receipt must be committed synchronously under stable or provisional session scope");
@@ -1036,6 +1081,9 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
  assert.ok(javaSource.includes('getSharedPreferences(SUGGESTION_RECEIPTS_PREFS,0)'));
  assert.ok(receiptScopeSource.includes("static boolean remember("));
  assert.ok(receiptScopeSource.includes("static String read("));
+ assert.ok(receiptScopeSource.includes("static long verifiedSerial("));
+ assert.ok(receiptScopeSource.includes("VERIFIED_SERIAL_SUFFIX"));
+ assert.ok(javaSource.includes('"suggestionReceiptVerifiedSerial",suggestionReceiptVerifiedSerial'));
  assert.match(receiptScopeSource,/preferenceKeyForScope\(\s*currentSessionScope,publisherId,songFingerprint\)/);
 assert.ok(receiptScopeSource.includes("songFingerprint"));
 assert.ok(receiptScopeSource.includes("receipt_v2_"));
