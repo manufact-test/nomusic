@@ -14,6 +14,8 @@
 
 ## A1-602 — 30.12.2026: PRIVATE 100.64 / 24025692 — OWNER BUILD AUTHORIZED
 
+- **ONE PRIVATE OWNER BUILD TRIGGER:** owner approved one signed UPDATE_EXISTING 100.64; source, package, signer and no-first-install gates are pinned. The [build-only-a1-497] marker is permitted only on this commit; keep Stable/OTA/Floki unchanged; verify real APK before declaring success.
+
 - Owner approved one private `UPDATE_EXISTING` APK test build on 30.12.2026. Package `pro.celikom.yandex.nativeclonelab`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. No first install, Stable/OTA/Floki/public release. Previous delivered build 100.63 / 24025691 remains the install baseline.
 - A1-602 source-only PR #182 head `20330a3643e8a646069ead32705a8456ca224d65`: A1-506 #52618589422 PASS, A1-562 #52619589294 PASS, A1-563 #52619581969 PASS (including Android compilation), CI #52619589291 PASS. Playback is confirmed only after the same selected song yields positive CELIKOM bytes plus PLAYING; the main window and shade use one proof.
 - Final signed APK SHA/size, private Actions artifact and HONOR 50 behavior must be recorded only after a successful build and independent verification. Never publish plaintext APK in the public repo or Actions artifacts.
