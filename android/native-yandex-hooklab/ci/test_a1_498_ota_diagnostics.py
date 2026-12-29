@@ -390,7 +390,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025689',version_guard)
         self.assertIn('24025659',GATE)
         self.assertIn('24025671',GATE)
-        self.assertIn('candidate_versionCode": 24025689',GATE)
+        self.assertIn('candidate_versionCode":24025689',GATE)
         self.assertIn('10061-24025689-update-existing-private-encrypted',OWNER_WORKFLOW)
         self.assertIn('direct user download',OWNER_WORKFLOW)
         self.assertIn('manual UPDATE_EXISTING installation',OWNER_WORKFLOW)
