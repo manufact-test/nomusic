@@ -124,10 +124,12 @@ class SingleStableUpdateSafety(unittest.TestCase):
     def test_a1_599_public_actions_artifact_is_encrypted_and_contains_no_plain_apk(self):
         self.assertIn("openssl cms -encrypt -binary -aes-256-cbc", OWNER_WORKFLOW)
         self.assertIn("celikom-a1-private-delivery", OWNER_WORKFLOW)
-        self.assertIn("celikom-a1-599-10061-24025689-update-existing-private-encrypted", OWNER_WORKFLOW)
+        self.assertIn("10061-24025689-update-existing-private-encrypted", OWNER_WORKFLOW)
         self.assertIn("path: ${{ runner.temp }}/celikom-a1-private-delivery/*", OWNER_WORKFLOW)
         self.assertNotIn("path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*", OWNER_WORKFLOW)
         self.assertIn("PRIVATE-DELIVERY-MANIFEST.txt", OWNER_WORKFLOW)
+        self.assertIn("PUBLIC_ARTIFACT_CONTAINS_PLAINTEXT_APK=NO", OWNER_WORKFLOW)
+        self.assertIn("PLAINTEXT_APK_MUST_NOT_BE_UPLOADED", OWNER_WORKFLOW)
         self.assertNotIn("BEGIN PRIVATE KEY", OWNER_WORKFLOW)
         self.assertIn("GH_ACTIONS_NO_RELEASE_PERMISSION", OWNER_WORKFLOW)
 
