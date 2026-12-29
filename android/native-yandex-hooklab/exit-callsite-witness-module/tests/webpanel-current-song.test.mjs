@@ -969,7 +969,7 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
  }));
  assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
-   "Эта песня уже находится у администраторов на\u00a0рассмотрении.");
+   "Эта песня уже находится у\u00a0администраторов на\u00a0рассмотрении.");
 
  // A song change during the ID-B wait safely cancels the pinned request and
  // shows why it was cancelled instead of silently dropping the callback.
