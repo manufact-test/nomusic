@@ -596,8 +596,8 @@ assert.equal(uploadDuplicateUi.q("[data-upload-result-title]").textContent,"Ве
 assert.equal(uploadDuplicateUi.q("[data-upload-result-note]").textContent,
   "Версия этой песни уже у\u00a0администраторов на\u00a0проверке. Повторная загрузка не нужна.");
 
-assert.ok(script.includes("Эта песня уже находится у\u00a0администраторов на\u00a0рассмотрении."));
-assert.ok(script.includes("Версия этой песни уже у\u00a0администраторов на\u00a0проверке. Повторно предлагать её не нужно."));
+assert.ok(script.includes("Эта песня уже находится у\\u00a0администраторов на\\u00a0рассмотрении."));
+assert.ok(script.includes("Версия этой песни уже у\\u00a0администраторов на\\u00a0проверке. Повторно предлагать её не нужно."));
 
 // Opening the form without a fresh native-validated receipt still requests
 // the same exact-ID-B GET and cannot POST based on a retained UI label.
@@ -1733,7 +1733,7 @@ assert.ok(script.includes("uploadingIdentity=suggestionIdentity()"));
 assert.ok(script.includes("acceptedUploadIdentity=uploadingIdentity"));
 assert.ok(script.includes("approved=effectiveStatus===\"approved\""));
 assert.ok(script.includes("currentSongState.versionStatus===\"pending\""));
-assert.ok(script.includes("у\u00a0администраторов")||script.includes("у администраторов"),"NBSP keeps short preposition with the following word");
+assert.ok(script.includes("у\\u00a0администраторов")||script.includes("у администраторов"),"NBSP keeps short preposition with the following word");
 console.log("A1_485_GOLDEN_STATUS_WINDOWS_CONTRIBUTION_AND_ACCEPTED_UPLOAD_CARD_PASS");
 
 
