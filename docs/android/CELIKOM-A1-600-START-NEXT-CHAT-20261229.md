@@ -23,7 +23,12 @@
 
 Целевая приватная версия — CELIKOM 100.62 / 24025690 поверх 100.61 / 24025689. Тот же package и owner signer. `UPDATE_EXISTING` only. Публичный релиз запрещён.
 
-**PR #179:** https://github.com/manufact-test/nomusic/pull/179. It is open and mergeable; source-only CI is pending. Do not declare the work complete before source-only CI, private build and APK provenance/signature/SHA verification. После зелёного source-only CI создать/проверить PR, затем merge с существующим private build trigger `[build-only-a1-497]`. Извлечь одну APK из зашифрованного артефакта, проверить versionCode, package, signer, SHA-256 и provenance, передать прямую APK-ссылку в чат. Не публиковать Stable/OTA/Floki/Store.
+**PR #179:** https://github.com/manufact-test/nomusic/pull/179. Merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`. All source-only/prebuild checks PASS:
+- [A1-562 source-only + JVM](https://github.com/manufact-test/nomusic/actions/runs/52509998789) — PASS
+- [A1-506 UI/current-song regressions](https://github.com/manufact-test/nomusic/actions/runs/52509998732) — PASS
+- [A1-600 private prebuild validation](https://github.com/manufact-test/nomusic/actions/runs/52509998702) — validation PASS; build intentionally skipped
+- [A1-563 protected ID-A/ID-B and Android Java compile](https://github.com/manufact-test/nomusic/actions/runs/52509998688) — PASS
+A separate main commit containing `[build-only-a1-497]` is now triggering the private build. Do not declare the work complete before APK provenance/signature/SHA verification. PR #179 уже объединён без build marker. Source-only CI прошёл; приватная сборка запускается отдельным main-коммитом с `[build-only-a1-497]`. Извлечь одну APK из зашифрованного артефакта, проверить versionCode, package, signer, SHA-256 и provenance, передать прямую APK-ссылку в чат. Не публиковать Stable/OTA/Floki/Store.
 
 ## Что нельзя трогать
 

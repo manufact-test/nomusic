@@ -1,6 +1,6 @@
 ## A1-600 — 29.12.2026: Suggest button blocked after temporary Source join gap — implementation in branch, CI pending
 
-**Текущий branch:** `feature/android-a1-600-suggest-proof-gap-20261229`; target `main`. Candidate private version **100.62 / 24025690** over installed 100.61 / 24025689. **PR #179 открыт:** https://github.com/manufact-test/nomusic/pull/179. Mergeable; source-only CI and APK build are pending. Do not claim APK exists.
+**Текущий branch:** `feature/android-a1-600-suggest-proof-gap-20261229`; target `main`. Candidate private version **100.62 / 24025690** over installed 100.61 / 24025689. **PR #179 merged** as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`. All four source-only/prebuild workflows PASS; the separate private APK build trigger is being committed now. No APK exists yet.
 
 **Forensic:** «Зачем мне — ТРАВМА, safetypleace» ID-B `141248783` (revision 16) and «Вечно молодой — ГРАНЖ» ID-B `14705437` (revision 19) both had a successful exact-ID-B server GET `NONE/NONE`. A later background warm could not rejoin a temporary Source/MediaSession owner tuple and called `contributionPresence.observe(null,...)`, deleting the successful GET. Reopened WebPanel then received `UNKNOWN` and correctly kept Suggest disabled. Repeated current Source checks added further opportunities for the same transient gap to reject the action.
 
@@ -8,7 +8,14 @@
 
 **Untouched:** ID-A/ID-B identity algorithms, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, Source creator resolution, audio core, FileInfo/Cipher/Exo/DataSource/renderer/MediaPeriod/cache, Start/Stop, playback, API/server/admin, Windows, Chrome extension, public release channels. A1-598 audio refresh remains untested.
 
-**Read next:** `CELIKOM-A1-600-10062-SUGGEST-VERIFIED-GET-SOURCE-GAP-FIX-20261229.md` and `CELIKOM-A1-600-START-NEXT-CHAT-20261229.md`. Regression contracts updated in `webpanel-current-song.test.mjs` and `test_a1_563_idb_contribution_status.py`; exact source-only workflow result must be checked before merge. After source CI passes, merge PR #179 without the `[build-only-a1-497]` marker so only validation runs. Once source/prebuild checks are green, create a separate main commit with `[build-only-a1-497]` to trigger one private UPDATE_EXISTING build, then verify the signed encrypted artifact and extract a single APK. No Stable/OTA/Floki/Store/first-install.
+**Read next:** `CELIKOM-A1-600-10062-SUGGEST-VERIFIED-GET-SOURCE-GAP-FIX-20261229.md` and `CELIKOM-A1-600-START-NEXT-CHAT-20261229.md`. Regression contracts passed. Source/prebuild results:
+
+- [A1-562 source-only + JVM](https://github.com/manufact-test/nomusic/actions/runs/52509998789) — PASS
+- [A1-506 UI/current-song regressions](https://github.com/manufact-test/nomusic/actions/runs/52509998732) — PASS
+- [A1-600 private prebuild validation](https://github.com/manufact-test/nomusic/actions/runs/52509998702) — validation PASS; build intentionally skipped
+- [A1-563 protected ID-A/ID-B and Android Java compile](https://github.com/manufact-test/nomusic/actions/runs/52509998688) — PASS
+
+PR #179 is merged. A separate main commit with `[build-only-a1-497]` is now triggering one private UPDATE_EXISTING build. No Stable/OTA/Floki/Store/first-install.
 
 **HONOR 50 acceptance after APK:** test both songs above, at least 20 shade open/close cycles each, alternate with logo entry, verify fresh NONE/NONE enables Suggest after temporary Source gap, one POST per tap, A→B→A and account/owner fences, PENDING/REVIEWED no duplicate POST, and top Upload still works. A1-598 audio check stays separate.
 

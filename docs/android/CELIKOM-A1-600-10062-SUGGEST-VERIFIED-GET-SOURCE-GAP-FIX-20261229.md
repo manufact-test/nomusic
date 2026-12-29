@@ -1,6 +1,6 @@
 # CELIKOM A1-600 — 100.62 / 24025690: Suggest status survives temporary Source join gaps
 
-**Состояние документа:** implementation committed to the A1-600 feature branch; PR #179 is open; source-only CI and private APK build are pending. This document does not claim device runtime acceptance.
+**Состояние документа:** PR #179 merged into `main` as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all source-only/prebuild CI passed. The private APK build is being triggered separately now. This document does not claim device runtime acceptance.
 
 ## 1. Симптом и подтверждённая причина
 
@@ -38,7 +38,12 @@
 - `test_a1_563_idb_contribution_status.py`: проверяет сохранение verified GET при null Source join, отсутствие повторного ID-B resolve в pre-submit handoff и единственный финальный Source gate.
 - Обновлены blob approvals для изменённого background status consumer и private version gates.
 
-**CI status:** pending until the A1-600 PR source-only workflows complete. Private build is permitted only after those checks pass.
+**CI status:** PASS. Results:
+- [A1-562 source-only + JVM](https://github.com/manufact-test/nomusic/actions/runs/52509998789) — PASS
+- [A1-506 UI/current-song regressions](https://github.com/manufact-test/nomusic/actions/runs/52509998732) — PASS
+- [A1-600 private prebuild validation](https://github.com/manufact-test/nomusic/actions/runs/52509998702) — validation PASS; build intentionally skipped
+- [A1-563 protected ID-A/ID-B and Android Java compile](https://github.com/manufact-test/nomusic/actions/runs/52509998688) — PASS
+The private build was intentionally skipped in the validation commit and is now triggered by a separate main commit containing `[build-only-a1-497]`.
 
 ## 5. Private candidate
 

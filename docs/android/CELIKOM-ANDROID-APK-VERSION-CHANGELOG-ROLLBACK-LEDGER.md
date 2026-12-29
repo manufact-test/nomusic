@@ -1,9 +1,14 @@
 ## A1-600 — 29.12.2026: PRIVATE 100.62 / 24025690 — SOURCE FIX IN BRANCH, BUILD PENDING
 
-- **State:** implementation is on `feature/android-a1-600-suggest-proof-gap-20261229`; PR #179 is open and mergeable; source-only CI is pending. Candidate version CELIKOM 100.62 / `24025690`, `UPDATE_EXISTING` over 100.61 / `24025689`.
+- **State:** implementation is on `feature/android-a1-600-suggest-proof-gap-20261229`; PR #179 merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all four source-only/prebuild workflows PASS. A separate private build trigger commit is being created. Candidate version CELIKOM 100.62 / `24025690`, `UPDATE_EXISTING` over 100.61 / `24025689`.
 - **Root cause:** two exact-ID-B GETs returned `NONE/NONE` for «Зачем мне — ТРАВМА, safetypleace» ID-B `141248783` and «Вечно молодой — ГРАНЖ» ID-B `14705437`. A later temporary Source/MediaSession join gap caused `observe(null,...)` to erase the successful GET, leaving the reopened Suggest form with `UNKNOWN`. Repeated Source checks in the resolver, WebPanel and requestTrack compounded the transient failure.
 - **Fix:** retain the fresh verified GET only for the same song object/revision/owner/account; real identity or ID-B changes still invalidate it. Remove duplicate pre-submit Source checks and leave one exact live ID-B guard after auth token acquisition immediately before POST. ID-A/ID-B resolver and audio core unchanged.
-- **Tests:** source contracts added/updated; source-only CI pending. No APK has been built or delivered at this state. Do not record a SHA, artifact or runtime PASS until verified.
+- **Tests:** all source-only/prebuild checks PASS:
+- [A1-562 source-only + JVM](https://github.com/manufact-test/nomusic/actions/runs/52509998789) — PASS
+- [A1-506 UI/current-song regressions](https://github.com/manufact-test/nomusic/actions/runs/52509998732) — PASS
+- [A1-600 private prebuild validation](https://github.com/manufact-test/nomusic/actions/runs/52509998702) — validation PASS; build intentionally skipped
+- [A1-563 protected ID-A/ID-B and Android Java compile](https://github.com/manufact-test/nomusic/actions/runs/52509998688) — PASS
+  No APK has been built or delivered yet; do not record a SHA, artifact or runtime PASS until verified.
 - **Delivery boundary:** private owner-signed UPDATE_EXISTING only; package `pro.celikom.yandex.nativeclonelab`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. No first-install, Stable, OTA, Floki, Store or public release.
 - **Device acceptance:** after build, test the two songs above with 20+ shade open/close cycles, logo alternation, one POST per tap, A→B→A and account/owner changes, PENDING/REVIEWED protection, and Upload independence. A1-598 audio refresh is still a separate untested check.
 
