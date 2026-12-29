@@ -9,7 +9,7 @@
 - Каноническая ветка: `main`. Не создавай feature-ветки и не возвращайся к старым веткам.
 - Delivery-cleanup checkpoint после сборки: `02e339d495964026c0a9eaa25b4f8cc65ad258fa`.
 - Исходный commit сборки 100.63: `93127e96775b2bc37d71c6114db3d6dad3ba0516`.
-- После сборки в main были только два delivery-cleanup commit: восстановлен стандартный workflow и удалён одноразовый публичный сертификат доставки. Сравнение build commit с текущим HEAD подтверждает, что application source не менялся.
+- Два delivery-cleanup commit после сборки: `a47b3c85059b3826313a9e08c51420d7cbdc59ec` (восстановлен стандартный workflow) и `02e339d495964026c0a9eaa25b4f8cc65ad258fa` (удалён одноразовый сертификат). Сравнение build SHA с delivery-cleanup checkpoint подтверждает, что application source не менялся. Последующие изменения main в рамках этой передачи — только документация.
 
 ## 2. Последняя APK — уже собрана и передана
 
