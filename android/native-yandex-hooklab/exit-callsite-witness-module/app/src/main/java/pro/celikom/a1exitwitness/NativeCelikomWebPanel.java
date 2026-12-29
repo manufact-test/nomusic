@@ -581,6 +581,11 @@ final class NativeCelikomWebPanel {
     private NativeTrackContributionPresence.View contributionDisplayFor(
             NativeCurrentSong.State state,
             NativeTrackContributionPresence.View live) {
+        // A dismissed WebPanel may still receive a late callback during teardown.
+        // It must not overwrite or clear the process-scoped cache owned by the active panel.
+        synchronized(PANEL_LOCK) {
+            if(activePanel!=this)return live;
+        }
         boolean valid=state!=null&&state.song!=null&&state.signedIn
             &&control.hasSession()&&state.ownerEpoch==control.ownerEpoch()
             &&live!=null&&live.accountScope!=null
