@@ -25,7 +25,7 @@
 - PR [#180](https://github.com/manufact-test/nomusic/pull/180), merge commit `55506ee49069cfe6bf66d6e56a306aa62c47080c`: хранение POST baseline и очистка только по более новому verified NONE/NONE.
 - PR [#181](https://github.com/manufact-test/nomusic/pull/181), merge commit `52b5e3c65f59bbfeffdd8b7686ee2b1e021b67fa`: baseline serial перемещён в top-level window-status payload, добавлена проверка точной формы payload.
 - Build source SHA: `93127e96775b2bc37d71c6114db3d6dad3ba0516`.
-- Delivery-cleanup checkpoint: `02e339d495964026c0a9eaa25b4f8cc65ad258fa`. Между build SHA и текущим main изменились только workflow доставки и удалён одноразовый recipient certificate; application source не менялся.
+- Delivery-cleanup checkpoint: `02e339d495964026c0a9eaa25b4f8cc65ad258fa`. После build SHA восстановлен стандартный workflow доставки и удалён одноразовый recipient certificate; application source не менялся. Последующие коммиты main в рамках передачи изменяют только документацию.
 
 ### Приватная APK 100.63
 
