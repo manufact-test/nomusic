@@ -33,8 +33,8 @@
           <p data-upload-result-note>Версия ожидает модерации.</p>
         </div>
         <form data-upload-form hidden novalidate>
-          <label class="stage" for="upload-track">Track ID · только чтение</label>
-          <input id="upload-track" data-upload-track readonly aria-readonly="true" required>
+          <label class="stage" for="upload-track" hidden>Track ID · только чтение</label>
+          <input id="upload-track" data-upload-track readonly aria-readonly="true" required hidden>
           <label class="stage" for="upload-file">Аудиофайл · MP3 или M4A (AAC) до 30 МиБ</label>
           <input class="upload-file-native" id="upload-file" data-upload-file type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" required>
           <label class="upload-file-picker" data-file-picker for="upload-file">
