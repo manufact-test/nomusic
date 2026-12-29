@@ -1,4 +1,4 @@
-## A1-600 — 29.12.2026: PRIVATE 100.62 / 24025690 BUILD SUCCESS — CMS DECRYPTION BLOCKED
+## A1-600 — 29.12.2026: PRIVATE 100.62 / 24025690 — HONOR50 TESTED; INTERMITTENT DISABLED SUGGEST BUTTON UNDER REVIEW
 
 - **State:** implementation is on `feature/android-a1-600-suggest-proof-gap-20261229`; PR #179 merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all four source-only/prebuild workflows PASS. Private build #52511020861 succeeded; encrypted artifact 18140992420 is ready. Direct plaintext delivery awaits the matching CMS recipient private key. Candidate version CELIKOM 100.62 / `24025690`, `UPDATE_EXISTING` over 100.61 / `24025689`.
 - **Root cause:** two exact-ID-B GETs returned `NONE/NONE` for «Зачем мне — ТРАВМА, safetypleace» ID-B `141248783` and «Вечно молодой — ГРАНЖ» ID-B `14705437`. A later temporary Source/MediaSession join gap caused `observe(null,...)` to erase the successful GET, leaving the reopened Suggest form with `UNKNOWN`. Repeated Source checks in the resolver, WebPanel and requestTrack compounded the transient failure.
@@ -18,6 +18,17 @@
   Manifest/provenance contain the expected plaintext APK SHA and size, but they have not been independently rechecked after decryption. No HONOR 50 runtime PASS.
 - **Delivery boundary:** private owner-signed UPDATE_EXISTING only; package `pro.celikom.yandex.nativeclonelab`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. No first-install, Stable, OTA, Floki, Store or public release.
 - **Next:** obtain the matching recipient private key (certificate SHA above); decrypt the existing artifact without rebuilding; verify exact APK SHA/size/version/package/signer; upload plaintext APK to CELIKOM Library. Then owner installs over 100.61 and tests the two songs with 20+ shade open/close cycles, logo alternation, one POST per tap, A→B→A/account/owner changes, PENDING/REVIEWED protection, and Upload independence. A1-598 audio refresh remains a separate untested check.
+
+
+### Runtime update — owner test on HONOR 50, 29.12.2026
+
+- Владелец уже проверяет CELIKOM 100.62 / `24025690` на HONOR 50; текущий diagnostic TXT содержит `WINDOW_BUILD_VERSION=V24025690`.
+- Общий результат: UI стабилен, самопроизвольных исчезновений/появлений не замечено. Примерно два раза после ухода с песни и возврата к той же песне внутренняя кнопка `Отправить предложение` в панели `Предложить песню` была визуально тусклой/disabled; при следующих открытиях снова активна. Полный runtime PASS не присваивать.
+- Текущая диагностика: `CELIKOM-A1-Diagnostics-1798551108615.txt`, 1,488,013 bytes / 5,466 lines, SHA-256 `5beaa30ebd03dfdf95afd20b95a2e01ef8199f592904b09e8d1c9dd8634f39d2`. Она приложена в исходном разговоре. Сырой TXT не коммитить в публичный GitHub.
+- Историческая запись выше о CMS decryption относится к артефакту build run #52511020861 на момент той проверки. Она не отменяет более поздний факт владельца: 100.62 запущена на HONOR 50 и диагностируется. Не повторять сборку, расшифровку или доставку APK как часть текущего задания; если потребуется точная сверка происхождения бинарника, поднять это отдельно, не блокируя read-only разбор кнопки.
+- Новый редкий disabled-эпизод пока не объяснён. Не считать, что он автоматически вызван прежней A1-600 Source-gap причиной.
+- **Следующий шаг только read-only:** изучить `CELIKOM-A1-600-10062-HONOR50-RUNTIME-FOLLOWUP-20261229.md`, `CELIKOM-A1-600-START-NEXT-CHAT-20261229.md` и текущий TXT; проверить код рендера `[data-suggest-submit]` и сопоставить реальные trace stages. После отчёта остановиться и ждать владельца.
+- Никаких code/UI/instrumentation changes, APK 100.63, изменений ID-A/ID-B, audio core, нижнего статуса, API/server/admin, Windows/extension, CI или публичного релиза без отдельного GO.
 
 ---
 
