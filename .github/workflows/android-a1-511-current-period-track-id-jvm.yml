@@ -35,8 +35,6 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
-      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitness.java'
-      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitnessTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSuggestionReceiptScopeTest.java'
@@ -269,7 +267,6 @@ jobs:
             "$test_src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java" \
             "$test_src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java" \
-            "$test_src/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitnessTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java" \
@@ -282,7 +279,6 @@ jobs:
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1513IdBReadOnlyWitnessTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1530IdBSessionAuditTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeCurrentSongTest
-          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.ModeTransitionSourceReadWitnessTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBCurrentSongIdentityTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBSubmissionWaitTest

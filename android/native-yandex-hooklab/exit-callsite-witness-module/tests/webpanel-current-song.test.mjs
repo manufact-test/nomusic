@@ -23,9 +23,6 @@ const shadeSource = readFileSync(resolve(
 const backgroundSource = readFileSync(resolve(
   here, "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
 ), "utf8");
-const exitSource = readFileSync(resolve(
-  here, "../app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java"
-), "utf8");
 const readWitnessSource = readFileSync(resolve(
   here, "../app/src/main/java/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitness.java"
 ), "utf8");
@@ -36,16 +33,20 @@ assert.match(shadeSource,/if\(background==null\)\s+catalogue\.observe\(/,
 assert.doesNotMatch(backgroundSource,/hasFreshVerifiedNoneForSuggest\(/,
   "the A1-580 byte-pinned background must stay unchanged");
 assert.match(javaSource,/String versionLabel=new NativeWindowSongPresence\.View/);
-assert.match(javaSource,/ExitCallsiteWitness\.hasCurrentSongCelikomPositiveRead\(state\)/,
+assert.match(javaSource,/ModeTransitionSourceReadWitness\.hasCurrentSelectedCelikomPositiveRead\(\s*state\.ownerEpoch\)/,
   "approved status is shown as active only with current selected CELIKOM read proof");
 assert.match(javaSource,/Версия песни CELIKOM одобрена · ожидаем подключения/,
   "approval without selected positive bytes remains an honest waiting state");
 assert.match(javaSource,/CELIKOM-аудио поступает в плеер/,
   "positive CELIKOM bytes plus PLAYING state get the active label");
-assert.match(exitSource,/static boolean hasCurrentSongCelikomPositiveRead\(NativeCurrentSong\.State state\)/,
-  "the UI proof is bound to the exact current song and owner");
-assert.match(exitSource,/a1476HadCelikomRead[\s\S]*?CURRENT_CUSTOMER_SONG\.refresh\(\)/,
-  "first selected positive CELIKOM read refreshes the UI without polling");
+assert.match(readWitnessSource,/static boolean hasCurrentSelectedCelikomPositiveRead\(long expectedOwnerEpoch\)/,
+  "the UI proof is scoped to the currently selected source and owner epoch");
+assert.match(readWitnessSource,/static void setUiStatusListener\(Runnable listener\)/,
+  "selected-source evidence notifies the existing panel without polling");
+assert.match(readWitnessSource,/if\(selectedChanged\)notifyUiStatusListener\(\)/,
+  "new selected-source generation invalidates stale display evidence");
+assert.match(readWitnessSource,/source==selectedSource&&source\.selectionGeneration==selectedGeneration/,
+  "only positive reads from the exact selected source notify the UI");
 assert.match(readWitnessSource,/if\(source\.selectionGeneration!=setterGeneration\)[\s\S]*?source\.readObserved=false/,
   "a new selected-source generation cannot inherit the previous read proof");
 assert.match(javaSource,/private static final VerifiedContributionDisplayCache VERIFIED_CONTRIBUTION_DISPLAY/,

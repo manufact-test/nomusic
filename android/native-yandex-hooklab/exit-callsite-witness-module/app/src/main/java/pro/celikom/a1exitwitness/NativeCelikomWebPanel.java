@@ -237,6 +237,7 @@ final class NativeCelikomWebPanel {
             activity.getApplicationContext(),control,songState);
         this.windowPresence=background.presence();
         background.addListener(statusListener);
+        ModeTransitionSourceReadWitness.setUiStatusListener(songState::refresh);
     }
 
     private String appVersionFooter() {
@@ -317,6 +318,7 @@ final class NativeCelikomWebPanel {
             }catch(Throwable failed) {
                 if(activePanel==panel)activePanel=null;
                 panel.background.removeListener(panel.statusListener);
+                ModeTransitionSourceReadWitness.setUiStatusListener(null);
                 return false; // Preserve original app if WebView provider is unavailable.
             }
         }
@@ -416,6 +418,7 @@ final class NativeCelikomWebPanel {
             }
             songState.removeObserver(songObserver);
             background.removeListener(statusListener);
+            ModeTransitionSourceReadWitness.setUiStatusListener(null);
             chosenUri=null;
             chosenMetadata=null;
             chosenSong=null;
@@ -741,7 +744,13 @@ final class NativeCelikomWebPanel {
         String versionLabel=new NativeWindowSongPresence.View(
             displayedStatus,refreshing,presence.error).label(control.hasSession());
         if(!refreshing&&"approved".equals(displayedStatus)) {
-            if(ExitCallsiteWitness.hasCurrentSongCelikomPositiveRead(state)) {
+            boolean celikomReadConfirmed=state.signedIn&&!state.sessionSuspended
+                &&"approved".equals(state.versionStatus)&&state.hasPublisherIdentity()
+                &&control.hasSession()&&control.enabled()
+                &&state.ownerEpoch==control.ownerEpoch()
+                &&ModeTransitionSourceReadWitness.hasCurrentSelectedCelikomPositiveRead(
+                    state.ownerEpoch);
+            if(celikomReadConfirmed) {
                 if("playing".equals(state.playbackStatus))
                     versionLabel="CELIKOM-аудио поступает в плеер";
                 else if("paused".equals(state.playbackStatus))

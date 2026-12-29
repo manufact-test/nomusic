@@ -25,6 +25,8 @@ final class ModeTransitionSourceReadWitness {
     private static final int MAX_GRANTS = 64;
     private static final int MAX_EVENTS = 128;
     private static final int MAX_EVENTS_PER_EPOCH = 48;
+    private static volatile ModeTransitionSourceReadWitness active;
+    private static volatile Runnable uiStatusListener;
 
     private static final class GrantDigest {
         final byte[] digest;
@@ -65,6 +67,40 @@ final class ModeTransitionSourceReadWitness {
     private final ArrayList<GrantDigest> grants=new ArrayList<>();
     private final ArrayList<Source> sources=new ArrayList<>();
     private final ArrayList<SetterBirth> setterBirths=new ArrayList<>();
+    private Source selectedSource;
+    private long selectedGeneration=-1L;
+
+    ModeTransitionSourceReadWitness() {
+        active=this;
+    }
+
+    static void setUiStatusListener(Runnable listener) {
+        uiStatusListener=listener;
+    }
+
+    static boolean hasCurrentSelectedCelikomPositiveRead(long expectedOwnerEpoch) {
+        ModeTransitionSourceReadWitness current=active;
+        return current!=null&&current.hasCurrentSelectedCelikomPositiveReadLocked(
+            expectedOwnerEpoch);
+    }
+
+    private synchronized boolean hasCurrentSelectedCelikomPositiveReadLocked(
+            long expectedOwnerEpoch) {
+        if(expectedOwnerEpoch<0L||selectedGeneration<0L)return false;
+        Source source=selectedSource;
+        return source!=null&&source.ref.get()!=null
+            &&source.selectionGeneration==selectedGeneration
+            &&source.openedEpoch==expectedOwnerEpoch&&source.openedEnabled
+            &&source.readObserved&&"CELIKOM".equals(source.kind)
+            &&source.patchOrdinal>0L&&source.patchEpoch==expectedOwnerEpoch;
+    }
+
+    private static void notifyUiStatusListener() {
+        Runnable listener=uiStatusListener;
+        if(listener!=null) {
+            try {listener.run();}catch(Throwable ignored) {}
+        }
+    }
     // Only the UI flushes these events to the existing durable mode timeline.
     // The audio read/open hooks never perform any filesystem I/O.
     private final ArrayList<String> pendingControlBoundaryEvidence=new ArrayList<>();
@@ -135,6 +171,8 @@ final class ModeTransitionSourceReadWitness {
         if(dataSource==null || nativeSource==null || setterGeneration<0L)return;
         Source source=ensure(dataSource);
         if(source==null)return;
+        boolean selectedChanged=selectedSource!=source
+            ||selectedGeneration!=setterGeneration;
         if(source.selectionGeneration!=setterGeneration) {
             // A new selected-source generation cannot inherit bytes consumed
             // by the previous generation, even when Exo reuses the DataSource.
@@ -154,6 +192,9 @@ final class ModeTransitionSourceReadWitness {
                 source.setterBirthEpoch=birth.epoch;
                 break;
             }
+        selectedSource=source;
+        selectedGeneration=setterGeneration;
+        if(selectedChanged)notifyUiStatusListener();
     }
 
     private boolean permit(long epoch) {
@@ -249,6 +290,8 @@ final class ModeTransitionSourceReadWitness {
         Source source=ensure(dataSource);
         if(source==null || source.readObserved)return null;
         source.readObserved=true;
+        if(source==selectedSource&&source.selectionGeneration==selectedGeneration)
+            notifyUiStatusListener();
         String kind=nativeAlternate?"CELIKOM":source.kind;
         if(!source.recordThisOpen || !permit(observedEpoch))return null;
         return record("READ","SRC_"+source.id+"_SEL_"+source.selectionGeneration

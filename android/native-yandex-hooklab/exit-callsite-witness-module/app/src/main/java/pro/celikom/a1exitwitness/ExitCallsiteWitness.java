@@ -1958,25 +1958,6 @@ public final class ExitCallsiteWitness extends XposedModule {
     // correlation. No playback mutation, and no URLs in diagnostic exports.
     private static final ModeTransitionSourceReadWitness MODE_TRANSITION_READ_WITNESS =
         new ModeTransitionSourceReadWitness();
-
-    /**
-     * Read-only UI proof for the already-selected current song. A catalogue
-     * approval alone is not playback: require the exact current Publisher ID,
-     * current owner epoch, selected source generation and positive CELIKOM read.
-     */
-    static boolean hasCurrentSongCelikomPositiveRead(NativeCurrentSong.State state) {
-        if(state==null||state.song==null||!state.signedIn||state.sessionSuspended
-                ||state.versionStatusRefreshing||!"approved".equals(state.versionStatus)
-                ||!state.hasPublisherIdentity())return false;
-        NativeOwnerControlPlane control=nativeOwnerControl;
-        if(control==null||!control.hasSession()||!control.enabled()
-                ||control.ownerEpoch()!=state.ownerEpoch)return false;
-        String exact=NATIVE_RENDERER_EVIDENCE.currentExactPublisherTrackIdForSource();
-        if(exact==null||!exact.equals(state.publisherTrackId))return false;
-        long generation=NATIVE_RENDERER_EVIDENCE.currentOriginalSourceGeneration();
-        return MODE_TRANSITION_READ_WITNESS.hasSelectedCelikomPositiveRead(
-            generation,state.ownerEpoch);
-    }
     // A1-478: only exact own FileInfo DTOs, weak and bounded. No Exo mutations.
     private static final ModeTransitionResponseRestore MODE_TRANSITION_RESPONSE_RESTORE =
         new ModeTransitionResponseRestore();
@@ -10631,13 +10612,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             MODE_TRANSITION_READ_WITNESS.exactSelectedSource(
                                                 chain.getThisObject(),setter[1],
                                                 ((Long)setter[0]).longValue());
-                                            NativeCurrentSong.State selectedState=
-                                                CURRENT_CUSTOMER_SONG.state();
-                                            if(selectedState!=null
-                                                    &&"approved".equals(selectedState.versionStatus)
-                                                    &&selectedState.hasPublisherIdentity()
-                                                    &&!hasCurrentSongCelikomPositiveRead(selectedState))
-                                                CURRENT_CUSTOMER_SONG.refresh();
                                         } catch(Throwable ignored) { }
                                         // Two original signed nested-Factory
                                         // attestations are the ONLY accepted
@@ -11057,10 +11031,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     int a1476Bytes=result instanceof Integer
                                         ?((Integer)result).intValue():0;
                                     NativeOwnerControlPlane a1476Control=nativeOwnerControl;
-                                    NativeCurrentSong.State a1476StateBeforeRead=
-                                        CURRENT_CUSTOMER_SONG.state();
-                                    boolean a1476HadCelikomRead=
-                                        hasCurrentSongCelikomPositiveRead(a1476StateBeforeRead);
                                     String a1476Read=MODE_TRANSITION_READ_WITNESS.firstPositiveRead(
                                         chain.getThisObject(),a1476Bytes,
                                         alternate!=null && alternate.intValue()>0,
@@ -11075,10 +11045,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 chain.getThisObject(),a1476Read);
                                         } catch(Throwable ignored) { }
                                     }
-                                    if(!a1476HadCelikomRead
-                                            &&hasCurrentSongCelikomPositiveRead(
-                                                CURRENT_CUSTOMER_SONG.state()))
-                                        CURRENT_CUSTOMER_SONG.refresh();
                                 } catch(Throwable ignored) { }
                                 return result;
                             } catch (Throwable failure) {
