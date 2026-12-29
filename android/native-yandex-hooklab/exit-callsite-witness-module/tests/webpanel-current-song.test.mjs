@@ -537,7 +537,7 @@ authoritativePendingUi.renderCurrentSong(payload({suggestionReceiptStatus:"",con
 }}));
 assert.equal(authoritativePendingUi.q("[data-suggest-result]").hidden,false,
   "a server pending request must show without any local receipt");
-assert.equal(authoritativePendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\\u00a0проверке");
+assert.equal(authoritativePendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
 assert.equal(authoritativePendingUi.q("[data-suggest-submit]").hidden,true);
 assert.equal(authoritativePendingUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(authoritativePendingUi.suggestionServerStateAllowsSubmit(authoritativePendingUi.state),false,
@@ -619,7 +619,7 @@ openedBeforeIdB.renderCurrentSong(payload({contribution:{
 }}));
 assert.equal(openedBeforeIdB.q("[data-suggest-result]").hidden,false,
   "late exact-ID-B pending state reaches an already-open form");
-assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Предложение уже на\\u00a0проверке");
+assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "pending discovery produces zero Suggest POSTs");
@@ -735,7 +735,7 @@ assert.equal(knownPendingReopenUi.state.contribution.available,true);
 assert.equal(knownPendingReopenUi.state.contribution.refreshing,false,
   "verified pending must not flicker to refreshing on form open");
 assert.equal(knownPendingReopenUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на\\u00a0проверке",
+  "Предложение уже на\u00a0проверке",
   "reopening the same verified request must not flash a red error");
 assert.equal(knownPendingReopenUi.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(knownPendingReopenUi.sent.map(x=>x.name),["suggest-presence"]);
@@ -746,7 +746,7 @@ knownPendingReopenUi.renderCurrentSong(payload({stateSequence:2,contribution:{
 assert.equal(knownPendingReopenUi.q("[data-suggest-result]").hidden,false,
   "pending card remains visible during background GET");
 assert.equal(knownPendingReopenUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на\\u00a0проверке");
+  "Предложение уже на\u00a0проверке");
 assert.equal(knownPendingReopenUi.q("[data-suggest-submit]").hidden,true);
 
 const failedPresenceUi=buildRenderer();
@@ -908,7 +908,7 @@ firstSongPendingUi.applySuggestionResult("track_pending",firstSongPendingUi.sugg
 assert.equal(firstSongPendingUi.q("[data-suggest-result]").hidden,false,
   "the first song's TRACK_PENDING response must be shown as an existing request");
 assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на\\u00a0проверке");
+  "Предложение уже на\u00a0проверке");
 assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
   "TRACK_PENDING must block a second submission");
 firstSongPendingUi.renderCurrentSong(payload({
@@ -917,7 +917,7 @@ firstSongPendingUi.renderCurrentSong(payload({
   suggestionReceiptStatus:"track_pending"
 }));
 assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на\\u00a0проверке");
+  "Предложение уже на\u00a0проверке");
 assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
   "the first song's pending receipt must survive session recreation");
 
@@ -963,7 +963,7 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
    id:"new-media-session-for-same-track",trackId:"111111111",revision:12,stateSequence:13,
    suggestionReceiptStatus:"track_pending"
  }));
- assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\\u00a0проверке");
+ assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
    "Эта песня уже находится у администраторов на\u00a0рассмотрении.");
 
@@ -1520,7 +1520,7 @@ assert.equal(requestUi.q("[data-action=add]").disabled,false,
 assert.equal(requestUi.q("[data-suggest-result]").hidden,false,
   "a verified pending ID-B request must show the existing result card");
 assert.equal(requestUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на\\u00a0проверке");
+  "Предложение уже на\u00a0проверке");
 assert.equal(requestUi.q("[data-suggest-submit]").hidden,true,
   "a verified pending ID-B request must prevent a duplicate submission");
 assert.equal(requestUi.q("[data-suggest-submit]").disabled,true);
@@ -1632,7 +1632,7 @@ assert.equal(duplicateUi.q("[data-upload-result]").hidden,false);
 assert.equal(duplicateUi.q("[data-suggest-submit]").hidden,true);
 assert.equal(duplicateUi.q("[data-upload-form]").hidden,true);
 assert.equal(duplicateUi.q("[data-version-status]").textContent,"Версия песни CELIKOM на проверке");
-assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,"Версия уже на\\u00a0проверке");
+assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,"Версия уже на\u00a0проверке");
 assert.match(duplicateUi.q("[data-upload-result-note]").textContent,/администраторов на проверке/);
 duplicateUi.renderCurrentSong(payload({stateSequence:2,versionStatus:"approved",
  versionLabel:"Версия песни CELIKOM доступна для подмены",statusIdentityVerified:true,
@@ -1729,7 +1729,7 @@ assert.ok(script.includes("uploadingIdentity=suggestionIdentity()"));
 assert.ok(script.includes("acceptedUploadIdentity=uploadingIdentity"));
 assert.ok(script.includes("approved=effectiveStatus===\"approved\""));
 assert.ok(script.includes("currentSongState.versionStatus===\"pending\""));
-assert.ok(script.includes("у\\u00a0администраторов")||script.includes("у администраторов"),"NBSP keeps short preposition with the following word");
+assert.ok(script.includes("у\u00a0администраторов")||script.includes("у администраторов"),"NBSP keeps short preposition with the following word");
 console.log("A1_485_GOLDEN_STATUS_WINDOWS_CONTRIBUTION_AND_ACCEPTED_UPLOAD_CARD_PASS");
 
 
