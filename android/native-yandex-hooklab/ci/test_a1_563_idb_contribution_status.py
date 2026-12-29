@@ -119,7 +119,10 @@ def main():
     assert "initialActionBridge=initialActionDispatchAllowed" in current_web
     assert '"upload-config".equals(action)||"suggest-presence".equals(action)' in current_web
     assert "IDB_PRESENCE_WEBVIEW_PAYLOAD" in current_web
-    assert 'if(!p.hidden){checkSuggestionRequest();renderCurrentSong(currentSongState);}' in current_js
+    assert 'if(currentSongState.approvedAudioWaiting!==true)checkSuggestionRequest();' in current_js
+    assert 'renderCurrentSong(currentSongState);' in current_js
+    assert 'const approvedWaiting=approved&&currentSongState.approvedAudioWaiting===true' in current_js
+    assert 'const approvedPlaybackConfirmed=approved&&currentSongState.approvedAudioPlaybackConfirmed===true;' in current_js
     assert 'case "upload-config":\n                background.refreshContributionStatusForRead();' in current_web
     assert '"contribution",contributionPayload' in current_web
     assert 'contributionPayload.put("refreshing",contribution.refreshing);' in current_web
