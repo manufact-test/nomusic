@@ -648,7 +648,7 @@ assert.equal(openedBeforeIdB.q("[data-suggest-note]").textContent,
   "");
 openedBeforeIdB.renderCurrentSong(payload({contribution:{
   available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
-  revision:1,ownerEpoch:5,can_suggest:false
+  revision:1,ownerEpoch:5,can_suggest:false,accountKey:"account-A"
 }}));
 assert.equal(openedBeforeIdB.q("[data-suggest-result]").hidden,false,
   "late exact-ID-B pending state reaches an already-open form");
