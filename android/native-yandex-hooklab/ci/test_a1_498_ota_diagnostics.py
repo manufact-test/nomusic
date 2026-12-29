@@ -392,7 +392,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025671',GATE)
         self.assertIn('candidate_versionCode":24025689',GATE)
         self.assertIn('10061-24025689-update-existing-private-encrypted',OWNER_WORKFLOW)
-        self.assertIn('direct user download',OWNER_WORKFLOW)
+        self.assertIn('private ChatGPT download',OWNER_WORKFLOW)
         self.assertIn('manual UPDATE_EXISTING installation',OWNER_WORKFLOW)
         self.assertNotIn('Review deployments',OWNER_WORKFLOW)
         self.assertNotIn('24025640',UPDATER)
