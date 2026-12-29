@@ -1,3 +1,5 @@
+> **АКТУАЛЬНЫЙ ИТОГ 29.12.2026:** после явного разрешения владельца P0/P1/P2 собраны в приватную подписанную CELIKOM **100.60 / 24025688**; PR #177 merged в `main` source SHA `4434ff592e588b0eb3c09453f5497c1ac099bdec`. [Owner Actions #52468618339](https://github.com/manufact-test/nomusic/actions/runs/52468618339) SUCCESS, artifact **18123900296**, один APK 72 667 174 байта, SHA-256 `957ba7a7066e5858598de09a21f6e164de8ce204c54c07308830874bf1fc91b2`, owner signer верифицирован. APK пользователю передан напрямую, не ZIP. **HONOR 50 AUDIO RUNTIME ЕЩЁ НЕ ПРОВЕРЕН; не утверждать, что P0 акустически исправлен до живого теста.** Дальнейший текст — история source-only расследования и реализации до APK. Подробный актуальный статус: [NEXT-CHAT](NEXT-CHAT.md), [APK ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md). Никаких Stable/OTA/Floki/Store.
+
 # CELIKOM — A1-598 P0/P1/P2 source-only, 29.12.2026 (БЕЗ APK)
 
 Исходный main: `7860889ce1bb1c19e67ba02fbde17fa7095a8689`.
