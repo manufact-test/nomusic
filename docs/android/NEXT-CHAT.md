@@ -1,32 +1,27 @@
-## A1-600 — 29.12.2026: Suggest Source-gap fix merged; private 100.62 built, CMS decryption pending
+## A1-600 — 29.12.2026: 100.62 HONOR 50 runtime follow-up — intermittent disabled inner Suggest button (investigation only)
 
-**Текущий branch:** `feature/android-a1-600-suggest-proof-gap-20261229`; target `main`. Candidate private version **100.62 / 24025690** over installed 100.61 / 24025689. **PR #179 merged** as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`. All four source-only/prebuild workflows PASS. Private build #52511020861 succeeded and produced encrypted artifact 18140992420. The signed APK is inside CMS EnvelopedData; direct plaintext delivery is blocked only by the missing matching recipient private key.
+**Текущий статус:** A1-600 PR #179 merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all four source-only/prebuild workflows PASS. Private build 100.62 / versionCode `24025690` был подготовлен. Владелец уже проверяет CELIKOM 100.62 на HONOR 50; его текущий диагностический TXT содержит `WINDOW_BUILD_VERSION=V24025690`. Не повторять сборку и не создавать 100.63.
 
-**Forensic:** «Зачем мне — ТРАВМА, safetypleace» ID-B `141248783` (revision 16) and «Вечно молодой — ГРАНЖ» ID-B `14705437` (revision 19) both had a successful exact-ID-B server GET `NONE/NONE`. A later background warm could not rejoin a temporary Source/MediaSession owner tuple and called `contributionPresence.observe(null,...)`, deleting the successful GET. Reopened WebPanel then received `UNKNOWN` and correctly kept Suggest disabled. Repeated current Source checks added further opportunities for the same transient gap to reject the action.
+**Новое наблюдение владельца:** в целом интерфейс стал стабильным, ничего не исчезает/появляется. Но примерно два раза после ухода с песни и возврата к той же песне внутренняя кнопка **«Отправить предложение»** в форме «Предложить песню» была визуально тусклой/disabled. При следующих заходах кнопка снова была активна. На скриншоте `Screenshot_20261229_163048.webp` показано активное состояние; в нём отображается «О тебе — ТРАВМА, Ранетки». Пользователь уже однозначно подтвердил, что в неудачном случае кнопка была именно тусклой/неактивной — не переспрашивать.
 
-**Fix in branch:** for the same immutable song object/revision/ownerEpoch/accountScope, retain the previous successful GET across a null Source join; a real track/revision/account/owner or ID-B change still invalidates it. Removed duplicate Source resolves in the Suggest handoff and intermediate WebPanel callback. `NativeOwnerControlPlane.requestTrack()` now evaluates the current-track predicate once after token acquisition, immediately before POST. Exactly one final live ID-B check remains. `NONE/NONE` fresh GET only; PENDING/REVIEWED/APPROVED, stale status and identity changes do not authorize a POST.
+**Не путать:** расследуется внутренняя кнопка `[data-suggest-submit]`, а не верхняя кнопка открытия формы. Нижняя подпись «Версия песни CELIKOM ещё не загружена» и `WINDOW_STATUS_PAYLOAD=NONE` относятся к наличию аудиоверсии, а не являются прямым объяснением состояния заявки/кнопки. Нижний статус не менять.
 
-**Untouched:** ID-A/ID-B identity algorithms, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, Source creator resolution, audio core, FileInfo/Cipher/Exo/DataSource/renderer/MediaPeriod/cache, Start/Stop, playback, API/server/admin, Windows, Chrome extension, public release channels. A1-598 audio refresh remains untested.
+**Диагностика:** `CELIKOM-A1-Diagnostics-1798551108615.txt`, 1,488,013 bytes, 5,466 lines, SHA-256 `5beaa30ebd03dfdf95afd20b95a2e01ef8199f592904b09e8d1c9dd8634f39d2`. В ней 18 `SUGGEST_PRESENCE_FORM`, 61 `IDB_PRESENCE_GET`, 11 `WINDOW_STATUS_PAYLOAD`, 10 `WINDOW_STATUS_APPLY`, 42 `WEB_UI_DISPATCH`. Буквальных stages `SUGGEST_IDB_REUSE` и `SUGGEST_POST` нет. Сырой TXT не коммитить в публичный GitHub; он приложен в исходном разговоре.
 
-**Read next:** `CELIKOM-A1-600-10062-SUGGEST-VERIFIED-GET-SOURCE-GAP-FIX-20261229.md` and `CELIKOM-A1-600-START-NEXT-CHAT-20261229.md`. Regression contracts passed. Source/prebuild results:
+**Предыдущая причина A1-600** была другой, доказанной: временный Source/MediaSession join gap сбрасывал ранее подтверждённый exact-ID-B GET `NONE/NONE` для той же песни. A1-600 сохранил свежий результат в рамках неизменной song/revision/owner/account identity и оставил один финальный exact live ID-B gate перед POST. Не считать, что редкий новый disabled-эпизод автоматически имеет ту же причину.
 
-- [A1-562 source-only + JVM](https://github.com/manufact-test/nomusic/actions/runs/52509998789) — PASS
-- [A1-506 UI/current-song regressions](https://github.com/manufact-test/nomusic/actions/runs/52509998732) — PASS
-- [A1-600 private prebuild validation](https://github.com/manufact-test/nomusic/actions/runs/52509998702) — validation PASS; build intentionally skipped
-- [A1-563 protected ID-A/ID-B and Android Java compile](https://github.com/manufact-test/nomusic/actions/runs/52509998688) — PASS
+**Следующий чат — только read-only разбор:** открыть `CELIKOM-A1-600-10062-HONOR50-RUNTIME-FOLLOWUP-20261229.md`, `CELIKOM-A1-600-START-NEXT-CHAT-20261229.md`, implementation record и приложенный TXT. Проследить, как `NativeCelikomWebPanel` выставляет disabled у `[data-suggest-submit]`, сопоставить реальные native payload/verified-state и trace sequence. Доложить, что доказано и чего не хватает. После отчёта остановиться и ждать владельца.
 
-PR #179 is merged. Private build and transport facts:
+**Запрещено до отдельного GO:** любые code/UI/instrumentation changes; APK/build 100.63; правки нижнего статуса; ID-A/ID-B и их resolver/identity; `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`; аудиоядро (FileInfo/Cipher/Exo/DataSource/renderer/MediaPeriod/cache/source selection/Start/Stop/playback); API/server/admin/site; Windows/Chrome extension; ослабление CI/GOLDEN/ID-B tests; Stable/OTA/Floki/Store/publication.
 
-- [Private APK build #52511020861](https://github.com/manufact-test/nomusic/actions/runs/52511020861) — SUCCESS; encrypted artifact ID `18140992420`.
-- Artifact: `celikom-a1-600-10062-24025690-update-existing-private-encrypted-v2.zip`.
-- Plaintext APK declared by provenance: `CELIKOM-A1-497-24025690-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72,667,174 bytes**, SHA-256 `e5f85d1ecb6d0c307b6585a482e7d7137b1658f36b22db5e18c841ce9b9ec3aa`.
-- Encrypted CMS SHA-256 `bddeea82261b1b035fb3aaffc32ff23de3a3fd4e16ccec92e7da12d01c7f5098`; archive ZIP SHA-256 `533c2922141417834caad5cbd44af974c1a491bcdc2d633585b27d7976173fc7`.
-- Recipient certificate SHA-256 `AA:66:FE:E5:F9:B9:15:2B:62:96:82:3E:37:91:6D:FE:C8:72:ED:E6:AD:DD:E3:29:5F:B8:40:04:61:55:4E:24`. Matching private key is not available in the connected Library/Project/Conversation files, so the CMS has **not** been decrypted and no installable APK has been delivered. The only available Android signing P12 has a different certificate and was not used.
-- A redundant private run `#52511116825` was triggered by a later path-matching commit; selected delivery candidate remains run `#52511020861`.
+**Исторические сведения о сборке и CMS артефакте** сохранены в version ledger ниже. В текущем чате владелец сообщает, что уже тестирует 100.62 на устройстве; не трактовать старую запись о CMS decryption как основание повторно собирать APK или останавливать анализ UI.
 
-Do not rebuild. Obtain the matching private key through the CELIKOM Library, decrypt the CMS, independently verify plaintext size/SHA/package/version/signer, then upload the plaintext APK to the CELIKOM Library and share its Library download link. No Stable/OTA/Floki/Store/first-install.
+**Read next:**
+- `CELIKOM-A1-600-10062-HONOR50-RUNTIME-FOLLOWUP-20261229.md`
+- `CELIKOM-A1-600-START-NEXT-CHAT-20261229.md`
+- `CELIKOM-A1-600-10062-SUGGEST-VERIFIED-GET-SOURCE-GAP-FIX-20261229.md`
+- `CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`
 
-**HONOR 50 acceptance after APK:** test both songs above, at least 20 shade open/close cycles each, alternate with logo entry, verify fresh NONE/NONE enables Suggest after temporary Source gap, one POST per tap, A→B→A and account/owner fences, PENDING/REVIEWED no duplicate POST, and top Upload still works. A1-598 audio check stays separate.
 
 ---
 
