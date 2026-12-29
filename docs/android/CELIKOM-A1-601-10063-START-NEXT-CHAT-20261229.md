@@ -1,3 +1,5 @@
+> **HISTORICAL / SUPERSEDED 29.12.2026:** This A1-601 read-only handoff describes the prior 100.63 Suggest-receipt task. It is superseded by [A1-602 — approved audio must wait for actual playback](CELIKOM-A1-602-10064-APPROVED-AUDIO-ACTUAL-PLAYBACK-GATE-HANDOFF-20261229.md). The current owner has now explicitly authorized the next chat to finish the narrow A1-602 UI task, run the required checks, and prepare one private UPDATE_EXISTING APK. Follow A1-602 and the current NEXT-CHAT.md; do not apply the old read-only-only instruction to the new task. All historical 100.63 facts below remain valid.
+
 # CELIKOM Android — первое сообщение следующему чату
 ## A1-601 / приватная 100.63 / read-only передача от 29.12.2026
 

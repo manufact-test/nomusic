@@ -94,3 +94,16 @@
 ## 7. Что означает «выполнено»
 
 Готова ОДНА новая приватная подписанная APK, есть GitHub commit/зеленые обязательные тесты, доказанная локализация P0, точечное исправление P1 и сохранены защитные границы. Владелец получает именно .apk и краткие инструкции, без длинной истории переписываний. После ручного теста аудио и шторки можно поставить runtime PASS; до этого честно указывать PENDING. Если причина P0 не доказана — нельзя отключать source gate, объявлять исправление, выпускать бесполезную «косметическую» APK вместо решения.
+
+
+---
+
+## A1-602 continuation — 29.12.2026: APPROVED IS NOT ACTUAL PLAYBACK
+
+This follow-up narrows the remaining acceptance condition: an admin APPROVED catalogue status is not proof that the current Android player is already playing CELIKOM audio.
+
+For the exact current song, proof requires both positive CELIKOM bytes read by the selected Source and actual PLAYING state. Selected Source, approved grant, positive read while PAUSED, and BUFFERING alone do not count. Only after first confirmed PLAYING should the UI show working and block both Upload/Suggest action openers in the main CELIKOM panel and Android notification shade.
+
+The partial UI proof cache and A1-598 handoff calls are on main, but the implementation is not complete. The current JS still blocks actions on APPROVED immediately, notification shade still hides actions on APPROVED, PAUSED/BUFFERING can still be labelled connected, and A1-563 Android compile fails because of a stale call to a missing ModeTransitionSourceReadWitness.setUiStatusListener method. No new APK exists.
+
+Use the current [A1-602 handoff and completion task](CELIKOM-A1-602-10064-APPROVED-AUDIO-ACTUAL-PLAYBACK-GATE-HANDOFF-20261229.md). Do not change the existing A1-598 audio/reprepare pipeline or any protected ID-A/ID-B/audio-core mechanism. No additional polling, timers, retries or network requests.
