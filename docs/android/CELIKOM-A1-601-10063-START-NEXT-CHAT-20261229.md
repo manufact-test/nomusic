@@ -30,7 +30,7 @@
 
 ## 3. Что вошло в 100.63
 
-PR [#180](https://github.com/manufact-test/nomusic/pull/180), merge commit `55506ee49069cfe6bf66d6e56a306aa62c47080c), исправляет только задачу №2: устаревшая локальная квитанция «Предложение отправлено» очищается после более нового подтверждённого exact-ID-B `NONE/NONE`. Serial GET, который разрешил принятый POST, сохраняется с квитанцией; display-only cache или GET с тем же/старым serial не может стереть её.
+PR [#180](https://github.com/manufact-test/nomusic/pull/180), merge commit `55506ee49069cfe6bf66d6e56a306aa62c47080c`, исправляет только задачу №2: устаревшая локальная квитанция «Предложение отправлено» очищается после более нового подтверждённого exact-ID-B `NONE/NONE`. Serial GET, который разрешил принятый POST, сохраняется с квитанцией; display-only cache или GET с тем же/старым serial не может стереть её.
 
 PR [#181](https://github.com/manufact-test/nomusic/pull/181), merge commit `52b5e3c65f59bbfeffdd8b7686ee2b1e021b67fa`, исправил форму передачи baseline serial: поле `suggestionReceiptVerifiedSerial` находится на верхнем уровне `window-status` payload, который читает renderer. Проверки PR #181 прошли до сборки 100.63.
 
