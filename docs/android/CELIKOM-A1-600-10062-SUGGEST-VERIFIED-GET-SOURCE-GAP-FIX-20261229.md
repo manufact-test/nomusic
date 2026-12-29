@@ -1,6 +1,6 @@
 # CELIKOM A1-600 — 100.62 / 24025690: Suggest status survives temporary Source join gaps
 
-**Состояние документа:** implementation committed to the A1-600 feature branch; source-only CI and private APK build are pending. This document does not claim device runtime acceptance.
+**Состояние документа:** implementation committed to the A1-600 feature branch; PR #179 is open; source-only CI and private APK build are pending. This document does not claim device runtime acceptance.
 
 ## 1. Симптом и подтверждённая причина
 
