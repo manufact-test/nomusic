@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """A1-496 fail-closed scoped prebuild gate against OWNER GO 24025620 source."""
+# A1-600 private build trigger: source-only gates passed on merge commit ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4; request one owner-signed 100.62 UPDATE_EXISTING artifact only.
 from pathlib import Path
 import os,subprocess,sys,json,datetime as dt,ast
 ROOT=Path(__file__).resolve().parents[3]
