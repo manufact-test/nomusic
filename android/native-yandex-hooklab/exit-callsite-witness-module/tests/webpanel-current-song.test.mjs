@@ -339,11 +339,11 @@ const end = script.indexOf("\nfunction accountView(screen) {", start);
 assert.ok(start >= 0 && end > start, "Could not isolate the embedded renderCurrentSong function");
 const rendererSource = script.slice(start, end);
 const serverGateStart = script.indexOf("function suggestionServerStateAllowsSubmit(state){");
-const serverGateEnd = script.indexOf("\nfunction checkSuggestionRequest()", serverGateStart);
+const serverGateEnd = script.indexOf("\nfunction checkSuggestionRequest", serverGateStart);
 assert.ok(serverGateStart >= 0 && serverGateEnd > serverGateStart,
   "the Suggest form requires a current server-known no-request state");
 const serverGateSource = script.slice(serverGateStart, serverGateEnd);
-const suggestionCheckStart = script.indexOf("function checkSuggestionRequest(){");
+const suggestionCheckStart = script.indexOf("function checkSuggestionRequest(skipRender=false){");
 const suggestionCheckEnd = script.indexOf("\n}", suggestionCheckStart) + 2;
 assert.ok(suggestionCheckStart >= 0 && suggestionCheckEnd > suggestionCheckStart,
   "opening Suggest starts the shared exact-ID-B status refresh");
