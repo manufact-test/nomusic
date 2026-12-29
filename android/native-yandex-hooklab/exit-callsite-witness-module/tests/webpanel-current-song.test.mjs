@@ -339,11 +339,11 @@ const end = script.indexOf("\nfunction accountView(screen) {", start);
 assert.ok(start >= 0 && end > start, "Could not isolate the embedded renderCurrentSong function");
 const rendererSource = script.slice(start, end);
 const serverGateStart = script.indexOf("function suggestionServerStateAllowsSubmit(state){");
-const serverGateEnd = script.indexOf("\nfunction checkSuggestionRequest", serverGateStart);
+const serverGateEnd = script.indexOf("\nfunction checkSuggestionRequest()", serverGateStart);
 assert.ok(serverGateStart >= 0 && serverGateEnd > serverGateStart,
   "the Suggest form requires a current server-known no-request state");
 const serverGateSource = script.slice(serverGateStart, serverGateEnd);
-const suggestionCheckStart = script.indexOf("function checkSuggestionRequest(skipRender=false){");
+const suggestionCheckStart = script.indexOf("function checkSuggestionRequest(){");
 const suggestionCheckEnd = script.indexOf("\n}", suggestionCheckStart) + 2;
 assert.ok(suggestionCheckStart >= 0 && suggestionCheckEnd > suggestionCheckStart,
   "opening Suggest starts the shared exact-ID-B status refresh");
@@ -648,7 +648,7 @@ assert.equal(openedBeforeIdB.q("[data-suggest-note]").textContent,
   "");
 openedBeforeIdB.renderCurrentSong(payload({contribution:{
   available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
-  revision:1,ownerEpoch:5,can_suggest:false,accountKey:"account-A"
+  revision:1,ownerEpoch:5,can_suggest:false
 }}));
 assert.equal(openedBeforeIdB.q("[data-suggest-result]").hidden,false,
   "late exact-ID-B pending state reaches an already-open form");
@@ -656,48 +656,6 @@ assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Пр�
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "pending discovery produces zero Suggest POSTs");
-
-// Ordinary Suggest form stays open while the user switches songs A → B → A.
-// Each new song identity must start the same read-only exact-ID-B status check;
-// the inner submit button stays disabled until that identity receives a verified NONE.
-const ordinarySuggestSwitch=buildRenderer();
-ordinarySuggestSwitch.q("[data-suggest-panel]").hidden=false;
-ordinarySuggestSwitch.renderCurrentSong(payload());
-ordinarySuggestSwitch.checkSuggestionRequest();
-ordinarySuggestSwitch.receiveNativeResult("suggest-presence-reused",{
-  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:1,freshForMs:45000
-});
-assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,false,
-  "the first normal-form song becomes ready after its verified GET");
-ordinarySuggestSwitch.renderCurrentSong(payload({
-  id:"media-session-B",trackId:"222222222",revision:2,stateSequence:2
-}));
-assert.equal(ordinarySuggestSwitch.sent.length,2,
-  "ordinary open form automatically requests status when song A changes to B");
-assert.equal(ordinarySuggestSwitch.sent[1].name,"suggest-presence");
-assert.equal(ordinarySuggestSwitch.sent[1].data.requestIdentity,
-  "media-session-B|222222222|2|5");
-assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,true,
-  "song B cannot reuse song A readiness");
-ordinarySuggestSwitch.receiveNativeResult("suggest-presence-reused",{
-  requestIdentity:"media-session-B|222222222|2|5",verifiedSerial:1,freshForMs:45000
-});
-assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,false,
-  "song B becomes ready only after its own verified GET");
-ordinarySuggestSwitch.renderCurrentSong(payload({
-  id:"media-session-A-return",trackId:"111111111",revision:3,stateSequence:3
-}));
-assert.equal(ordinarySuggestSwitch.sent.length,3,
-  "ordinary open form automatically requests status when song B changes back to A");
-assert.equal(ordinarySuggestSwitch.sent[2].data.requestIdentity,
-  "media-session-A-return|111111111|3|5");
-assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,true,
-  "returning to A requires the new song revision's verified GET");
-ordinarySuggestSwitch.receiveNativeResult("suggest-presence-reused",{
-  requestIdentity:"media-session-A-return|111111111|3|5",verifiedSerial:1,freshForMs:45000
-});
-assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,false,
-  "the normal Suggest button recovers after the exact A-return GET");
 
 // A local receipt remains visible for display-only cached status, but a newer
 // verified server NONE/NONE after admin deletion removes the stale result.

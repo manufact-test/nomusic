@@ -1,74 +1,63 @@
-# CELIKOM A1-601 — 100.62: обычная форма Suggest и устаревшая локальная квитанция
+# CELIKOM A1-601 — 100.62: очистка устаревшей квитанции Suggest после подтверждённого NONE/NONE
 
 **Дата:** 29.12.2026  
 **Статус:** source-only draft PR [#180](https://github.com/manufact-test/nomusic/pull/180), ветка `fix/android-a1-601-normal-suggest-reconcile-20261229`.  
 **Устройство/база:** HONOR 50, CELIKOM 100.62 / versionCode `24025690`.
 
-## Важное уточнение сценария
+## Состав этой версии
 
-Первая задача относится к **обычной встроенной форме CELIKOM**. Пользователь обычным способом переключает песни, открывает «Предложить песню» и нажимает внутреннюю кнопку «Отправить предложение». На одной и той же песне кнопка периодически оказывается тусклой/disabled, затем после переключений снова становится активной.
+В PR оставлена только задача №2: устранение устаревшей локальной квитанции «Предложение отправлено», когда администратор удалил заявку и сервер уже подтвердил, что заявки больше нет.
 
-Системная шторка Android, уведомления и повторное открытие формы из уведомлений к этому сценарию не относятся. Android — только платформа приложения.
+Первоначальная задача №1 — периодически disabled внутренняя кнопка «Отправить предложение» в обычной форме после ухода с песни и возврата — **удалена из кода и тестов PR**. Предложенная автоматическая проверка при смене song/account identity создавала второй `suggest-presence` и провалила существующий source CI. Это изменение не принимается и не должно возвращаться как workaround. Задача №1 остаётся отдельным расследованием; причина пока не объявлена доказанной.
 
-## Задача 1 — кнопка disabled при обычном переключении песен
+## Задача №2 — устаревшая квитанция после удаления заявки в админке
 
-### Найденная причина в UI-потоке
-
-При смене song/account identity `renderCurrentSong()` сбрасывал предыдущий `suggestionReadIdentity` и freshness baseline — это правильно, поскольку GET другой песни нельзя переносить на текущую.
-
-Но затем вызывался только `primeSuggestionRead()`. Эта функция специально прекращает работу, пока форма Suggest уже открыта. В результате при переходе A → B → A с открытой формой новая песня теряла readiness, но новый read для неё не запускался. Внутренняя кнопка могла оставаться disabled до следующего открытия формы или другого обновления.
-
-### Исправление
-
-При изменении song/account identity, если обычная форма уже открыта и новая песня определена, запускается `checkSuggestionRequest(true)`:
-
-- выполняется только существующий read-only `suggest-presence`;
-- запрос привязан к новой identity/revision/account;
-- никакой POST этим вызовом не выполняется;
-- кнопка остаётся disabled до свежего exact-ID-B GET со статусом `NONE/NONE`;
-- прежний GET другой песни не переиспользуется.
-
-ID-A/ID-B resolver и механизмы получения identity не изменялись.
-
-## Задача 2 — «Предложение отправлено», хотя заявки нет в админке
-
-Для «Предубеждение и гордость — Марсель» текущая диагностика зафиксировала успешный exact-ID-B status GET:
+Для «Предубеждение и гордость — Марсель» ранее была зафиксирована успешная проверка точного ID-B:
 
 - `IDB_PRESENCE_RESPONSE=NONE`;
 - `IDB_PRESENCE_IDENTITY_CHECK=ACCEPTED`;
 - `IDB_PRESENCE_STORE=APPLIED`;
 - `requestStatus=NONE`, `audioStatus=NONE`.
 
-При этом UI продолжал учитывать сохранённую локальную квитанцию. Причина: `publishSongState()` очищал квитанцию только при `requestStatus=reviewed`, но не при свежем подтверждённом `NONE/NONE`.
+При этом интерфейс продолжал показывать локальный результат «Предложение отправлено». Причина: persisted receipt очищался при `requestStatus=reviewed`, но не при свежем подтверждённом `NONE/NONE`.
 
-### Исправление
+### Оставленное исправление
 
-- Локальная квитанция очищается при свежем фактическом status view: `available=true`, `presentationHeld=false`, `verifiedSerial>0`, `requestStatus=NONE`, `audioStatus=NONE`.
-- Display-only cache с `verifiedSerial=0` не может стереть квитанцию.
-- В открытой форме in-memory результат отправки очищается только когда новый verified serial больше serial, использованного для принятого POST.
-- После подтверждённого сервером `NONE/NONE` старое «Предложение отправлено» больше не должно удерживать кнопку скрытой.
+- Native `publishSongState()` очищает persisted receipt только при реальном доступном status view, не удерживаемом display-only presentation cache, с `verifiedSerial>0`, `requestStatus=NONE`, `audioStatus=NONE`.
+- Display-only cache с `verifiedSerial=0` не может удалить квитанцию.
+- В открытой форме in-memory submitted result очищается только после более нового verified serial, чем serial, использованный для принятого POST.
+- `PENDING`, `REVIEWED`, `APPROVED`, UNKNOWN, stale или display-only state не трактуются как подтверждённый NONE.
+
+## Отдельное расследование задачи №1 — без автоматических повторных GET
+
+Из runtime handoff известны факты: на 100.62 внутренняя кнопка была визуально disabled в отдельных возвратах к песне, а при последующих заходах снова работала. В диагностике `CELIKOM-A1-Diagnostics-1798551108615.txt` (5 466 строк) отмечено 18 `SUGGEST_PRESENCE_FORM`, 61 `IDB_PRESENCE_GET`, 42 `WEB_UI_DISPATCH`; буквальных stages `SUGGEST_IDB_REUSE` и `SUGGEST_POST` нет. Сырой TXT не публикуется в GitHub; в текущей рабочей сессии доступно только его handoff-описание, не сам файл, поэтому точную последовательность отдельных событий нельзя выдавать за заново проверенную.
+
+В текущем renderer внутренняя кнопка зависит не только от серверного `NONE/NONE`, но и от:
+- совпадения `suggestionReadIdentity` с текущим song/revision/owner/account key;
+- `verifiedSerial > suggestionReadBaseline`;
+- срока `suggestionReuseValidUntil`;
+- актуального `NONE/NONE`.
+
+При изменении song/account identity renderer сбрасывает локальную готовность. `primeSuggestionRead()` работает только при закрытой форме. Открытие формы запускает один существующий `checkSuggestionRequest()`; native `suggest-presence` может повторно использовать свежий verified GET через `resolveVerifiedContributionForSuggest()`, либо запросить read refresh при отсутствии подходящего proof. Это существующая модель, её нельзя заменять безусловным запросом при каждом payload/identity update.
+
+Следующий анализ должен установить, почему при конкретном возврате не совпадает read identity / serial / verified reuse или почему native не возвращает `suggest-presence-reused`. Проверять корреляцию по revision, stateSequence, media digest, account scope, verifiedSerial и результату Source check. Не добавлять повторяющиеся GET, polling, таймеры, retry loops или автоматический запрос при каждом изменении песни. Не ослаблять exact ID-B / account / owner / POST gates.
 
 ## Изменённые файлы
 
-1. `android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java`
-2. `android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs`
+1. `android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java` — только логика очистки stale receipt; автоматический read-on-song-change удалён.
+2. `android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs` — оставлены проверки persisted/in-memory receipt; A→B→A auto-read тесты удалены.
 
-Добавлены регрессии:
-- обычная открытая форма A → B → A запускает отдельную проверку для каждой identity;
-- readiness песни A не переносится на B или обратно;
-- кнопка активируется только после GET именно текущей песни;
-- display-only NONE не очищает локальную квитанцию;
-- новый verified NONE/NONE после удаления заявки очищает старый результат отправки.
+Документы:
+- `docs/android/CELIKOM-A1-601-10062-NORMAL-SUGGEST-AND-STALE-RECEIPT-20261229.md`
+- `docs/android/NEXT-CHAT.md`
 
 ## Проверки и ограничения
 
-- Извлечённый реальный JS renderer прогнан в отдельном V8 harness: сценарий A → B → A — PASS; stale receipt → newer verified NONE/NONE — PASS.
-- Синтаксис встроенного JS и тестового файла проверен.
-- Полная Android Java compilation / Android source-only CI пока не заявляется как PASS: PR создан черновиком, дальнейшие проверки должны выполняться без owner APK workflow.
-- Изменения не затрагивают ID-A/ID-B resolver, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, аудиоядро, FileInfo/Cipher/renderer/MediaPeriod/cache/Start/Stop, API/server/admin, Windows или расширение.
-- Не добавлялись диагностические события.
-- **APK не собиралась. 100.63 не создавалась. PR не слит. Stable/OTA/Floki/Store не затрагивались.**
+- Предыдущий CI на варианте с auto-read провалился: тест `test_embedded_webpanel_native_js_keeps_current_song_and_ctas_atomic` зафиксировал два `suggest-presence` вместо одного. Это и есть причина удаления первой правки.
+- После удаления первой правки требуется повторный source-only CI. До его завершения PASS не заявляется.
+- APK не собирать, 100.63 не создавать, PR не сливать без отдельного решения владельца.
+- Не менять ID-A/ID-B resolver, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, аудиоядро, FileInfo/Cipher/renderer/MediaPeriod/cache/Start/Stop, API/server/admin, Windows, Chrome extension, Stable/OTA/Floki/Store.
 
 ## Следующий шаг
 
-Владелец просматривает PR #180 и diff. До отдельного решения не сливать PR и не запускать сборку APK.
+Проверить source-only CI обновлённого PR #180. Параллельно продолжить read-only расследование обычной формы Suggest. Остановиться после доказанной и протестированной готовности обеих задач; APK выпускать только после этого по отдельному owner build workflow.
