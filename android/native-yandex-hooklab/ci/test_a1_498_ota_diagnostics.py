@@ -402,7 +402,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn("CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'",OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'",OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'",OWNER_WORKFLOW)
-        self.assertIn("устанавливать ТОЛЬКО поверх установленной CELIKOM 100.62",OWNER_WORKFLOW)
+        self.assertIn("устанавливать ТОЛЬКО поверх установленной CELIKOM 100.63",OWNER_WORKFLOW)
         self.assertNotIn('Review deployments',OWNER_WORKFLOW)
         self.assertNotIn('24025640',UPDATER)
         self.assertIn('готово к\u00a0установке.',UPDATER)
