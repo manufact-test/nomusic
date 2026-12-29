@@ -192,7 +192,10 @@ def main():
     assert '[data-suggest-action-slot] [hidden]{display:none!important}' in css
     assert '[data-suggest-panel] [data-suggest-note][hidden]{display:block!important' not in css
     assert 'suggestionReceiptStatusFor(\n            publisherTrackId,song,exactPublisherTrackId!=null)' in current_web
-    assert "rememberSuggestionReceipt(suggested,suggestionPublisherId,status)" in current_web
+    assert "rememberSuggestionReceipt(suggested,suggestionPublisherId,status," in current_web
+    assert "verified.verifiedSerial);" in current_web
+    assert "static long verifiedSerial(" in read(RECEIPT_SCOPE)
+    assert "VERIFIED_SERIAL_SUFFIX" in read(RECEIPT_SCOPE)
     receipt_scope = read(RECEIPT_SCOPE)
     assert "songFingerprint" in receipt_scope and "receipt_v2_" in receipt_scope
     assert "allowLegacyIdOnly" in receipt_scope

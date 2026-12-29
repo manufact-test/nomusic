@@ -680,6 +680,7 @@ final class NativeCelikomWebPanel {
         if(contribution.available&&"reviewed".equals(contribution.requestStatus)) {
             clearSuggestionReceipt(publisherTrackId,song,exactPublisherTrackId!=null);
             suggestionReceiptStatus="";
+            suggestionReceiptVerifiedSerial=0L;
         } else if(!suggestionReceiptStatus.isEmpty()
                 &&contribution.available&&!presentationHeld
                 &&contribution.verifiedSerial>suggestionReceiptVerifiedSerial
