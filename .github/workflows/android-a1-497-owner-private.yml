@@ -963,7 +963,6 @@ jobs:
             2YLO3tkk6Sk5Xq2A/2wL7lNM1Qh/jskFd29k5+79ihLdqpvrI2IEMZpoAzpGNAti
             rexidvrr5LoJ8C/H9zdwBAE6P98Kx95a+9xopXxVbCTzBg0=
             -----END CERTIFICATE-----
-          CELIKOM_A1_USE_ONE_TIME_RECIPIENT_CERT: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[a1-601-one-time-delivery]') && '1' || '0' }}
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
@@ -972,11 +971,7 @@ jobs:
           cert="$RUNNER_TEMP/celikom-a1-601-delivery-cert.pem"
           rm -rf "$delivery"
           mkdir -p "$delivery"
-          if [[ "$CELIKOM_A1_USE_ONE_TIME_RECIPIENT_CERT" == "1" ]]; then
-            cp docs/android/private-delivery/CELIKOM-A1-601-one-time-recipient-cert.pem "$cert"
-          else
-            printf '%s\n' "$CELIKOM_A1_PRIVATE_DELIVERY_CERT" > "$cert"
-          fi
+          printf '%s\n' "$CELIKOM_A1_PRIVATE_DELIVERY_CERT" > "$cert"
           openssl x509 -in "$cert" -noout -subject -fingerprint -sha256
           encrypted="$delivery/$(basename "$apk").cms"
           openssl cms -encrypt -binary -aes-256-cbc -in "$apk" -out "$encrypted" -outform DER "$cert"
