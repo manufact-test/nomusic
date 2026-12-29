@@ -13,6 +13,7 @@ EXIT = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/
 IDENTITY = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentity.java"
 PRESENCE = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackContributionPresence.java"
 BACKGROUND = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
+CONTROL = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java"
 SUBMISSION_WAIT = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBSubmissionWait.java"
 NOTIFICATION = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java"
 RECEIPT_SCOPE = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java"
@@ -275,6 +276,7 @@ def main():
     assert "requestSequence++" in presence_source
 
     background_source = read(BACKGROUND)
+    current_control = read(CONTROL)
     baseline_background = show(baseline, BACKGROUND)
     def through(value, start, end):
         first = value.index(start)
@@ -335,9 +337,18 @@ def main():
         "\n                unresolvedRetries=0;\n                main.removeCallbacks(contributionRetry);",1)[0]
     assert "notifyListeners();" in no_idb_branch
     assert "contributionPresence.observe(" in no_idb_branch
+    assert "sourceId==null" in no_idb_branch
+    assert "contributionPresence.viewFor(pinned.revision,pinned.ownerEpoch,scope)" in no_idb_branch
+    assert "prior.available&&prior.verifiedSerial>0L" in no_idb_branch
+    assert "if(!retained)contributionPresence.observe(" in no_idb_branch
     assert "SOURCE_READY_SESSION_NOT_JOINED" in background_source
     assert "STATUS_RETAINED_TEMPORARY_GAP" in background_source
     assert "retainTemporaryProofGap(" in background_source
+    suggest_resolver = between(background_source,
+        "void resolveVerifiedContributionForSuggest(",
+        "boolean currentSuggestSourceMatches(")
+    assert "verifiedNoneForSubmit(" in suggest_resolver
+    assert "currentA1513IdBForStatusRead(" not in suggest_resolver
     assert "reassociateVerifiedSameSource(" in background_source
     assert "IDB_PRESENCE_PROVIDER" in background_source
     assert "IDB_PRESENCE_RESPONSE" in background_source
@@ -449,9 +460,14 @@ def main():
     assert 'sendSuggestionStage("post"' in current_web
     assert 'd.optLong("verifiedSerial",0L)' in current_web
     assert 'currentSuggestSourceMatches(suggested,verified)' in current_web
+    assert suggest.count("currentSuggestSourceMatches(suggested,verified)")==1
+    request_track = between(current_control,
+        "void requestTrack(String input,String artist,String title,\n            java.util.function.BooleanSupplier stillCurrent",
+        "private static boolean safeLabel(")
+    assert request_track.count("stillCurrent.getAsBoolean()")==1
+    assert request_track.index("String token=access(generation)") < request_track.index("stillCurrent.getAsBoolean()") < request_track.index("submitTrackMultipart(")
 
-    # Release guard stays strict for the approved product sources and
-    # only permits private A1-599 100.61 UPDATE_EXISTING above 100.60, keeping protected original audio core unchanged.
+    # Release guard stays strict for approved product sources and permits only private A1-600 100.62 UPDATE_EXISTING above 100.61; protected ID-A/ID-B identity and audio core remain unchanged.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -459,9 +475,9 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025689"' in prebuild
+    assert '!="24025690"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025689'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025690'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
