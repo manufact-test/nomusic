@@ -558,6 +558,43 @@ assert.equal(reviewedUi.q("[data-contribution-suggest]").textContent,"Предл
 assert.equal(reviewedUi.suggestionServerStateAllowsSubmit(reviewedUi.state),false,
   "reviewed proposal cannot submit or POST");
 
+const reopenedPendingUi=buildRenderer();
+reopenedPendingUi.q("[data-suggest-panel]").hidden=false;
+reopenedPendingUi.renderCurrentSong(payload({suggestionReceiptStatus:"",contribution:{
+  available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:0,accountKey:"account-A",can_suggest:false
+}}));
+assert.equal(reopenedPendingUi.q("[data-suggest-result]").hidden,false,
+  "a recreated WebPanel must show the previously verified PENDING without a local receipt");
+assert.equal(reopenedPendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
+assert.equal(reopenedPendingUi.q("[data-suggest-result-note]").textContent,
+  "Эта песня уже находится у\u00a0администраторов на\u00a0рассмотрении.");
+assert.equal(reopenedPendingUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(reopenedPendingUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(reopenedPendingUi.suggestionServerStateAllowsSubmit(reopenedPendingUi.state),false,
+  "restored PENDING with verifiedSerial=0 is display-only and cannot authorize POST");
+reopenedPendingUi.checkSuggestionRequest();
+assert.deepEqual(reopenedPendingUi.sent.map(x=>x.name),["suggest-presence"],
+  "reopening a cached PENDING can request status but must never POST a second proposal");
+assert.equal(reopenedPendingUi.sent[0].data.verifiedSerial,0,
+  "a restored display state carries no fresh GET proof");
+
+const duplicateSuggestionUi=buildRenderer();
+duplicateSuggestionUi.q("[data-suggest-panel]").hidden=false;
+duplicateSuggestionUi.renderCurrentSong(payload({versionStatus:"pending",statusIdentityVerified:true}));
+assert.equal(duplicateSuggestionUi.q("[data-suggest-result-title]").textContent,"Версия уже на\u00a0проверке");
+
+const uploadDuplicateUi=buildRenderer();
+uploadDuplicateUi.q("[data-upload-panel]").hidden=false;
+uploadDuplicateUi.renderCurrentSong(payload({versionStatus:"pending",statusIdentityVerified:true}));
+assert.equal(uploadDuplicateUi.q("[data-upload-result]").hidden,false);
+assert.equal(uploadDuplicateUi.q("[data-upload-result-title]").textContent,"Версия уже на\u00a0проверке");
+assert.equal(uploadDuplicateUi.q("[data-upload-result-note]").textContent,
+  "Версия этой песни уже у\u00a0администраторов на\u00a0проверке. Повторная загрузка не нужна.");
+
+assert.ok(script.includes("Эта песня уже находится у\u00a0администраторов на\u00a0рассмотрении."));
+assert.ok(script.includes("Версия этой песни уже у\u00a0администраторов на\u00a0проверке. Повторно предлагать её не нужно."));
+
 // Opening the form without a fresh native-validated receipt still requests
 // the same exact-ID-B GET and cannot POST based on a retained UI label.
 const openedBeforeIdB=buildRenderer();
