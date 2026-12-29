@@ -23,7 +23,7 @@
 
 Целевая приватная версия — CELIKOM 100.62 / 24025690 поверх 100.61 / 24025689. Тот же package и owner signer. `UPDATE_EXISTING` only. Публичный релиз запрещён.
 
-**Не объявлять работу готовой до source-only CI, private build и проверки APK provenance/signature/SHA.** После зелёного source-only CI создать/проверить PR, затем merge с существующим private build trigger `[build-only-a1-497]`. Извлечь одну APK из зашифрованного артефакта, проверить versionCode, package, signer, SHA-256 и provenance, передать прямую APK-ссылку в чат. Не публиковать Stable/OTA/Floki/Store.
+**PR #179:** https://github.com/manufact-test/nomusic/pull/179. It is open and mergeable; source-only CI is pending. Do not declare the work complete before source-only CI, private build and APK provenance/signature/SHA verification. После зелёного source-only CI создать/проверить PR, затем merge с существующим private build trigger `[build-only-a1-497]`. Извлечь одну APK из зашифрованного артефакта, проверить versionCode, package, signer, SHA-256 и provenance, передать прямую APK-ссылку в чат. Не публиковать Stable/OTA/Floki/Store.
 
 ## Что нельзя трогать
 
