@@ -12,6 +12,7 @@ UPDATER=(SRC/"NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 REPO_ROOT=Path(__file__).resolve().parents[3]
 OWNER_WORKFLOW=(REPO_ROOT/".github/workflows/android-a1-497-owner-private.yml").read_text(encoding="utf-8")
+UPDATE_CHECK_WORKFLOW=(REPO_ROOT/".github/workflows/android-a1-497-owner-update-check.yml").read_text(encoding="utf-8")
 BUILDER=(ROOT/"ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
 
 class SingleStableUpdateSafety(unittest.TestCase):
@@ -120,6 +121,10 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('24025687',version_guard)
         self.assertIn('24025688',version_guard)
         self.assertIn('24025689',version_guard)
+
+    def test_a1_599_source_only_rehearsal_uses_the_same_private_candidate_version(self):
+        self.assertIn("Rehearse exact main A1-599 100.61 prebuild gate (no APK)", UPDATE_CHECK_WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025689'", UPDATE_CHECK_WORKFLOW)
 
     def test_a1_599_public_actions_artifact_is_encrypted_and_contains_no_plain_apk(self):
         self.assertIn("openssl cms -encrypt -binary -aes-256-cbc", OWNER_WORKFLOW)
