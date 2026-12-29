@@ -29,7 +29,7 @@
 
 На момент передачи:
 
-- Текущий main HEAD: `eeef7a2bd8873b384d565294a4c2d7935267f9ee`.
+- Текущий main HEAD: `b79fb0dded8fd0770a11233b3fedc6c9fbe9407b` (docs-only handoff commits); последний application-source HEAD: `eeef7a2bd8873b384d565294a4c2d7935267f9ee`.
 - Последняя выпущенная приватная APK: CELIKOM 100.63 / versionCode 24025691.
 - Build run 100.63: [Actions #52562392767](https://github.com/manufact-test/nomusic/actions/runs/52562392767), SUCCESS.
 - APK: CELIKOM-10063-24025691.apk; 72 667 174 bytes.
@@ -63,7 +63,7 @@
 - `90799d5149daaffe19ee80f4249f0d863c520a9e`
 - `c5333747fcccbe535a131040c76f6bcc30c3d7cd`
 - `8dfb17a3589e8696803566e5b7fec5efe09b6443`
-- текущий HEAD `eeef7a2bd8873b384d565294a4c2d7935267f9ee`
+- последний application-source HEAD `eeef7a2bd8873b384d565294a4c2d7935267f9ee`; docs-only handoff commits: `13e5e55186b8b7f100c4101ed50c5f62bdb1a950`, `b79fb0dded8fd0770a11233b3fedc6c9fbe9407b`
 
 Первые промежуточные варианты были изменены последующими коммитами. Не cherry-pick-ать промежуточные варианты. Работать от актуального main HEAD и сначала изучить итоговый diff.
 
