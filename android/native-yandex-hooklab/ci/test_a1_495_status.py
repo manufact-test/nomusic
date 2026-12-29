@@ -13,6 +13,56 @@ def source(path): return (ROOT/path).read_text(encoding="utf-8")
 def old(path,rev=SIGNED_A1494):
     return subprocess.check_output(["git","show",f"{rev}:{path}"],cwd=ROOT).decode()
 
+def without_a1_598_approved_source_refresh(text):
+    """Strip the isolated A1-598 same-song publication handler ONLY for historical
+    A1-495 golden comparison; the complete new handler is checked separately.
+    Original FileInfo, Cipher, Start/Stop and decoder calls must remain exact.
+    """
+    # This marker is a literal Java source line, not a regular expression.
+    begin="    // A1-598: only the exact already-selected song whose audio has JUST\n"
+    end="    private final Object ownerRestoreLock=new Object();"
+    assert text.count(begin)==1 and text.count(end)==1
+    start=text.index(begin)
+    stop=text.index(end,start)
+    added=text[start:stop]
+    for marker in (
+        "NativeApprovedSongSourceRefreshGate",
+        "onApprovedSourceStatusChanged()",
+        "whenCurrentTrackAudioReady(exact",
+        "prepareRestore(attempt.session,attempt.song)",
+        "armFreshPublisherSourceReload(attempt.exactIdB)",
+        "hasSelectedCelikomPositiveRead(",
+        "isOriginalPositionRestored(",
+        "CANCELLED_CHANGED_SOURCE_OR_OWNER",
+    ):
+        assert marker in added, marker
+    for forbidden in (
+        "CelikomOwnedRestartRequest", ".stop();", "clearCache(",
+        "restoreAtStop(", "ownerManualStopped=false",
+        "OWNER_ALT_PCM", "CelikoFileInfoResponsePatcher",
+    ):
+        assert forbidden not in added, forbidden
+    text=text[:start]+text[stop:]
+    before=(
+        "                    NativeCelikomBackgroundPresence approvedBackground=\n"
+        "                        NativeCelikomBackgroundPresence.ensure(\n"
+        "                            activity.getApplicationContext(),ownerControl(activity),\n"
+        "                            CURRENT_CUSTOMER_SONG);\n"
+        "                    approvedRefreshBackground=approvedBackground;\n"
+        "                    approvedRefreshContext=activity.getApplicationContext();\n"
+        "                    approvedBackground.addListener(approvedRefreshListener);\n"
+        "                    syncCustomerSongState();"
+    )
+    after=(
+        "                    NativeCelikomBackgroundPresence.ensure(\n"
+        "                        activity.getApplicationContext(),ownerControl(activity),\n"
+        "                        CURRENT_CUSTOMER_SONG);\n"
+        "                    syncCustomerSongState();"
+    )
+    assert text.count(before)==1
+    return text.replace(before,after,1)
+
+
 def without_a1_571_submission_proof_latch(text):
     """Remove only the additive ID-B proof cache/capture before the historical audio golden comparison."""
     cache = (
@@ -512,7 +562,8 @@ class A1495(unittest.TestCase):
             "A1530IdBSessionAudit","NativeCelikomBackgroundPresence",
             "NativeIdBCurrentSongIdentity","NativeIdBSubmissionWait",
             "NativeTrackContributionPresence","NativeOwnerSession",
-            "NativeSuggestionReceiptScope","NativeIdBStatusReadLatch")}
+            "NativeSuggestionReceiptScope","NativeIdBStatusReadLatch",
+            "NativeApprovedSongSourceRefreshGate","ModeTransitionSourceReadWitness")}
         self.assertEqual(java,expected)
         # A1-571 approves the exact account-scoped transient-proof submission integration.
         # The contribution store and bounded wait remain pinned to their prior approved sources.
@@ -548,6 +599,22 @@ class A1495(unittest.TestCase):
         self.assertEqual(git("merge-base",OWNER,"HEAD"),OWNER)
         self.assertEqual(source(J+"NativeModeAudioCacheKeyScope.java"),
                          old(J+"NativeModeAudioCacheKeyScope.java"))
+        witness=source(J+"ModeTransitionSourceReadWitness.java")
+        begin=witness.index("    /**\n     * Strictly passive confirmation:")
+        end=witness.index("    /** Called only for a positive actual byte read;",begin)
+        addition=witness[begin:end]
+        for marker in ("hasSelectedCelikomPositiveRead(", "source.readObserved",
+                       '"CELIKOM".equals(source.kind)',
+                       "source.selectionGeneration==selectedGeneration",
+                       "source.patchEpoch==expectedOwnerEpoch"):
+            self.assertIn(marker,addition)
+        for forbidden in (".play(", ".stop(", "chain.proceed(",
+                          "reload.dispatchOnce(", ".seekTo("):
+            self.assertNotIn(forbidden,addition)
+        self.assertEqual(witness[:begin]+witness[end:],
+                         old(J+"ModeTransitionSourceReadWitness.java",
+                             "a9cb16b346c0d1a3b5522aae96317df505429979"))
+
 
         stage=source(J+"StageBAudioEvidence.java")
         stage=stage.replace(
@@ -750,6 +817,7 @@ class A1495(unittest.TestCase):
         }
         return parsed;""")
         actual=source(J+"ExitCallsiteWitness.java")
+        actual=without_a1_598_approved_source_refresh(actual)
         actual=without_a1_571_submission_proof_latch(actual)
         # Strip only the exact additive first-read logging route before
         # comparing the original audio/owner callsite contract.

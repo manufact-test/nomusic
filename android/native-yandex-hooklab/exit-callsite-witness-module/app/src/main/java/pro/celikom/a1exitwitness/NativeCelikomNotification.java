@@ -181,9 +181,16 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         NativeOwnerControlPlane owner=currentOwner();
         boolean session=state.signedIn&&owner!=null&&owner.hasSession();
         String exact=state.hasPublisherIdentity()?state.publisherTrackId:null;
-        catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
-            session,state.song.title,state.song.artist,state.song.album,
-            state.song.durationMs);
+        // Reuse the background's already verified current-song catalogue.
+        // Do not run a second metadata/HTTP identity lookup just to show
+        // the SAME notification actions. Its own fallback is only for a
+        // missing background controller, and remains fail-closed.
+        NativeWindowSongPresence catalogue=
+            background==null?this.catalogue:background.presence();
+        if(background==null)
+            catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
+                session,state.song.title,state.song.artist,state.song.album,
+                state.song.durationMs);
         NativeWindowSongPresence.View view=catalogue.view();
         String catalogueId=catalogue.publisherForStatus(
             state.song.id,state.song.revision,state.ownerEpoch);

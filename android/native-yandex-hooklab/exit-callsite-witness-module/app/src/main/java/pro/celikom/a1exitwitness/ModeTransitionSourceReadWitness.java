@@ -208,6 +208,28 @@ final class ModeTransitionSourceReadWitness {
             +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND"));
     }
 
+    /**
+     * Strictly passive confirmation: after a verified fresh Yandex setter,
+     * a selected DataSource actually opened the exact signed CELIKOM URL
+     * AND delivered positive bytes for this owner epoch. Unknown != original.
+     * Never returns raw URLs, source objects or audio bytes.
+     */
+    synchronized boolean hasSelectedCelikomPositiveRead(
+            long selectedGeneration,long expectedOwnerEpoch) {
+        if(selectedGeneration<0L||expectedOwnerEpoch<0L)return false;
+        for(Source source:sources) {
+            if(source.ref.get()!=null
+                    &&source.selectionGeneration==selectedGeneration
+                    &&source.openedEpoch==expectedOwnerEpoch
+                    &&source.openedEnabled&&source.readObserved
+                    &&"CELIKOM".equals(source.kind)
+                    &&source.patchOrdinal>0L
+                    &&source.patchEpoch==expectedOwnerEpoch)
+                return true;
+        }
+        return false;
+    }
+
     /** Called only for a positive actual byte read; reports each open once. */
     synchronized String firstPositiveRead(Object dataSource,int bytes,
             boolean nativeAlternate,long observedEpoch,boolean ownerEnabled) {

@@ -17,6 +17,42 @@ const ownerPath = resolve(
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java"
 );
 const ownerSource = readFileSync(ownerPath, "utf8");
+const shadeSource = readFileSync(resolve(
+  here, "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java"
+), "utf8");
+const backgroundSource = readFileSync(resolve(
+  here, "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
+), "utf8");
+assert.match(shadeSource,/background==null\?this\.catalogue:background\.presence\(\)/,
+  "shade actions read the same verified background catalogue as the menu");
+assert.match(shadeSource,/if\(background==null\)\s+catalogue\.observe\(/,
+  "shade does not issue a second metadata/HTTP check when background is ready");
+assert.doesNotMatch(backgroundSource,/hasFreshVerifiedNoneForSuggest\(/,
+  "the A1-580 byte-pinned background must stay unchanged");
+assert.match(javaSource,/case "suggest-presence":[\s\S]*?resolveVerifiedContributionForSuggest\(/,
+  "form open reuses the already authorized native 60s/account/source proof");
+assert.match(javaSource,/if\(verified!=null&&songState\.same\(pinnedRead,false\)/,
+  "a late response cannot authorize a different song");
+assert.match(javaSource,/background\.resolveVerifiedContributionForSuggest\(/,
+  "submit still uses the original exact source/account gate");
+assert.match(javaSource,/final boolean primeOnly=d\.optBoolean\("prime",false\);/,
+  "background preflight is explicitly read-only; without proof no HTTP fetch");
+assert.match(javaSource,/boolean initialSuggestPrime=initialHydrationInProgress[\s\S]*?d\.optBoolean\("prime",false\)/,
+  "offscreen startup must prime already verified GET before first visible form paint");
+assert.match(javaSource,/!initialActionBridge&&!initialSuggestPrime/,
+  "only read-only prime gains this narrow initial-hydration exception");
+assert.match(javaSource,/if\(!primeOnly\)background\.refreshContributionStatusForRead\(\)/,
+  "background preflight cannot start an extra network request");
+assert.match(javaSource,/"freshForMs",freshForMs/,
+  "native returns bounded remaining GET life; UI must expire its readiness");
+assert.match(javaSource,/initialActionBridge=initialActionDispatchAllowed[\s\S]*?"upload-config"\.equals\(action\)\|\|"suggest-presence"\.equals\(action\)/,
+  "notification Suggest GET must be admitted during hidden first-frame hydration");
+assert.match(javaSource,/initialActionDispatchAllowed=true;[\s\S]*?send\("notification-action"/,
+  "the same bounded notification-first-frame flag covers the action before reveal");
+assert.match(javaSource,/initialActionDispatchAllowed=false;[\s\S]*?dialog\.show\(\)/,
+  "hidden bridge access stops at reveal; no permanent privilege");
+
+
 const ownerSessionPath = resolve(
   here,
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java"
@@ -33,6 +69,11 @@ const literalMatch = javaSource.match(
 assert.ok(literalMatch, "Could not extract the actual embedded NATIVE_JS Java string");
 
 const script = JSON.parse(literalMatch[1]);
+assert.match(script,/suggestionReuseValidUntil>Date\.now\(\)[\s\S]*?suggestionFreshForSubmit\(currentSongState\)/,
+  "only an unexpired native-verified form may avoid repeat GET on open");
+assert.match(script,/function primeSuggestionRead\(\)/,
+  "known same-song status must prepare the action before form opening");
+
 new Script(script, { filename: "native-celikom-panel.js" });
 const htmlMatch = javaSource.match(
   /private static final String ORIGINAL_HTML = ("(?:\\.|[^"\\])*");/s
@@ -201,6 +242,10 @@ const suggestionCheckEnd = script.indexOf("\n}", suggestionCheckStart) + 2;
 assert.ok(suggestionCheckStart >= 0 && suggestionCheckEnd > suggestionCheckStart,
   "opening Suggest starts the shared exact-ID-B status refresh");
 const suggestionCheckSource = script.slice(suggestionCheckStart, suggestionCheckEnd);
+const reuseResultStart = script.indexOf('if(event==="suggest-presence-reused"){');
+const reuseResultEnd = script.indexOf('if(event==="notification-action")',reuseResultStart);
+assert.ok(reuseResultStart>0&&reuseResultEnd>reuseResultStart);
+const reuseResultSource=script.slice(reuseResultStart,reuseResultEnd);
 assert.equal(suggestionCheckSource.includes("suggestionSubmitting=false"),false,
   "opening Suggest must not clear an in-flight proposal submission guard");
 const modeStart = script.indexOf("function settleModeResult() {");
@@ -248,8 +293,11 @@ const buildRenderer = new Function([
   serverGateSource,
   suggestionCheckSource,
   modeRendererSource,
+  "function receiveNativeResult(event,data){",
+  reuseResultSource,
+  "}",
   rendererSource,
-  "return { renderCurrentSong, q, failManualStart, checkSuggestionRequest, suggestionServerStateAllowsSubmit, get sent() { return sent; }, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
+  "return { renderCurrentSong, q, failManualStart, checkSuggestionRequest, receiveNativeResult, suggestionServerStateAllowsSubmit, get sent() { return sent; }, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
   "setSuggestionSubmitting(value) { suggestionSubmitting=value; suggestionStage=value?\"idb_wait\":\"\"; if(value) { suggestionRequestIdentity=suggestionIdentity(); suggestionRequestToken=\"test-\"+(++suggestionTestRequestSerial); } else { suggestionRequestIdentity=\"\"; suggestionRequestToken=\"\"; } },",
   "setSuggestionStage(stage) { suggestionStage=stage; },",
@@ -434,8 +482,8 @@ assert.equal(reviewedUi.q("[data-contribution-suggest]").textContent,"Предл
 assert.equal(reviewedUi.suggestionServerStateAllowsSubmit(reviewedUi.state),false,
   "reviewed proposal cannot submit or POST");
 
-// Opening the form waits for a new exact-ID-B read without losing verified
-// same-song state or allowing a POST from an old NONE result.
+// Opening the form without a fresh native-validated receipt still requests
+// the same exact-ID-B GET and cannot POST based on a retained UI label.
 const openedBeforeIdB=buildRenderer();
 openedBeforeIdB.q("[data-suggest-panel]").hidden=false;
 openedBeforeIdB.renderCurrentSong(payload());
@@ -462,6 +510,106 @@ assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Пр�
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "pending discovery produces zero Suggest POSTs");
+
+// Menu and shade both ask native to check the SAME exact server GET. A signed
+// NONE/NONE GET is reusable only after the native 60s/account/source check.
+// P2: while the form is CLOSED, current-song hydration prevalidates the
+// existing signed GET. The first visible frame is ready (no disabled flash).
+const primedBeforeOpen=buildRenderer();
+primedBeforeOpen.q("[data-suggest-panel]").hidden=true;
+primedBeforeOpen.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A"
+}}));
+assert.deepEqual(primedBeforeOpen.sent,[{name:"suggest-presence",data:{
+  prime:true,requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7
+}}],"closed-form proactive status check uses existing native proof and NEVER POSTs");
+primedBeforeOpen.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:45000});
+assert.equal(primedBeforeOpen.q("[data-suggest-panel]").hidden,true);
+primedBeforeOpen.q("[data-suggest-panel]").hidden=false;
+primedBeforeOpen.checkSuggestionRequest();
+assert.equal(primedBeforeOpen.q("[data-suggest-submit]").disabled,false,
+  "first visible frame is ready; opening does NOT dim/re-enable the button");
+assert.equal(primedBeforeOpen.sent.length,1,
+  "reopening the preverified same song does not make an extra HTTP status read");
+primedBeforeOpen.renderCurrentSong(payload({stateSequence:2,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A"
+}}));
+assert.equal(primedBeforeOpen.q("[data-suggest-submit]").disabled,false);
+primedBeforeOpen.renderCurrentSong(payload({stateSequence:3,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-B"
+}}));
+assert.equal(primedBeforeOpen.q("[data-suggest-submit]").disabled,true,
+  "account scope change invalidates even a preverified same-song ready button");
+primedBeforeOpen.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:0});
+assert.equal(primedBeforeOpen.q("[data-suggest-submit]").disabled,true,
+  "expired native receipt may never re-enable a POST");
+
+const freshShadeSuggest=buildRenderer();
+freshShadeSuggest.q("[data-suggest-panel]").hidden=false;
+freshShadeSuggest.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A"
+}}));
+freshShadeSuggest.checkSuggestionRequest();
+assert.equal(freshShadeSuggest.q("[data-suggest-submit]").disabled,true,
+  "retained labels cannot authorize POST before native validation");
+assert.deepEqual(freshShadeSuggest.sent,[{name:"suggest-presence",data:{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7}}],
+  "fresh candidate goes through the original exact-source native read");
+freshShadeSuggest.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:45000});
+assert.equal(freshShadeSuggest.q("[data-suggest-submit]").disabled,false,
+  "shade Suggest uses a native-verified GET without another ~10s HTTP read");
+assert.equal(freshShadeSuggest.sent.length,1,"a native reuse does not send POST or repeat GET");
+freshShadeSuggest.renderCurrentSong(payload({stateSequence:2,contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A"
+}}));
+assert.equal(freshShadeSuggest.q("[data-suggest-submit]").disabled,false,
+  "same-song notification hydration preserves already verified readiness");
+freshShadeSuggest.renderCurrentSong(payload({id:"media-session-B",
+  trackId:"222222222",title:"Песня B",revision:2,stateSequence:3,
+  contribution:{available:false,refreshing:false,requestStatus:"unknown",
+    audioStatus:"unknown",revision:2,ownerEpoch:5,verifiedSerial:0,accountKey:"account-A"}}));
+freshShadeSuggest.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:45000});
+assert.equal(freshShadeSuggest.q("[data-suggest-submit]").disabled,true,
+  "a late previous-track native reply never unlocks the new song");
+
+const expiredShadeSuggest=buildRenderer();
+expiredShadeSuggest.q("[data-suggest-panel]").hidden=false;
+expiredShadeSuggest.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A"
+}}));
+expiredShadeSuggest.checkSuggestionRequest();
+assert.equal(expiredShadeSuggest.q("[data-suggest-submit]").disabled,true,
+  "expired native GET must demand a fresh status (no positive native reply)");
+assert.deepEqual(expiredShadeSuggest.sent.map(x=>x.name),["suggest-presence"]);
+expiredShadeSuggest.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:6,freshForMs:45000});
+assert.equal(expiredShadeSuggest.q("[data-suggest-submit]").disabled,true,
+  "wrong serial cannot authorize the reusable receipt");
+
+const pendingShadeSuggest=buildRenderer();
+pendingShadeSuggest.q("[data-suggest-panel]").hidden=false;
+pendingShadeSuggest.renderCurrentSong(payload({contribution:{
+  available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:7,accountKey:"account-A"
+}}));
+pendingShadeSuggest.checkSuggestionRequest();
+assert.equal(pendingShadeSuggest.q("[data-suggest-submit]").hidden,true);
+assert.equal(pendingShadeSuggest.sent[0].data.verifiedSerial,0,
+  "pending proposals cannot request a reusable NONE receipt");
+pendingShadeSuggest.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:7,freshForMs:45000});
+assert.equal(pendingShadeSuggest.q("[data-suggest-submit]").hidden,true);
+assert.equal(pendingShadeSuggest.q("[data-suggest-submit]").disabled,true);
 
 const knownPendingReopenUi=buildRenderer();
 knownPendingReopenUi.q("[data-suggest-panel]").hidden=false;
@@ -1563,3 +1711,49 @@ assert.equal(contributionUi.q("[data-contribution-suggest]").hidden,true,
   "late prior-revision contribution state must be ignored");
 assertButtons(false,false,"none",contributionUi);
 console.log("A1_576_IDB_PENDING_BADGE_AND_DUPLICATE_SUBMIT_GUARD_PASS");
+
+
+// A1-598: one exact newly-approved CURRENT song may request a single
+// signed-grant-gated publisher reprepare. No automatic global mode mutation.
+const a1598Root = resolve(here, "../app/src/main/java/pro/celikom/a1exitwitness");
+const a1598Exit = readFileSync(resolve(a1598Root,"ExitCallsiteWitness.java"),"utf8");
+const a1598Begin = a1598Exit.indexOf("    // A1-598: only the exact already-selected song");
+const a1598End = a1598Exit.indexOf("    private final Object ownerRestoreLock=new Object();",a1598Begin);
+assert.ok(a1598Begin>=0&&a1598End>a1598Begin,"A1-598 handler must be isolated");
+const a1598Handler=a1598Exit.slice(a1598Begin,a1598End);
+for(const marker of [
+ "approvedSourceRefreshGate.observe(",
+ "whenCurrentTrackAudioReady(exact,",
+ "NativePublisherTransport.prepareRestore(attempt.session,attempt.song)",
+ "armFreshPublisherSourceReload(attempt.exactIdB)",
+ "hasPublisherCallbackForSession(",
+ "hasSelectedCelikomPositiveRead(",
+ "isOriginalPositionRestored(",
+ "approvedRefreshCurrent(attempt,true)",
+ "approvedRefreshCurrent(attempt,false)",
+ "sessionScope(",
+ "isApprovedSourceSessionPlaying(session,false)"
+])assert.ok(a1598Handler.includes(marker), "A1-598 safety path missing "+marker);
+assert.doesNotMatch(a1598Handler,
+  /CelikomOwnedRestartRequest|ownerManualStopped=false|control\.stop\(|setNextTrackManualStop\(|forceContributionRefresh|windowPresence\.refresh\(/,
+  "publication handler must never change global mode, queue or service");
+assert.match(a1598Exit,/approvedBackground\.addListener\(approvedRefreshListener\)/,
+  "new approval listens even while WebPanel is closed");
+const a1598Tmp=mkdtempSync(join(tmpdir(),"celikom-a1598-jvm-"));
+try {
+  const sources=[
+    "NativeApprovedSongSourceRefreshGate.java",
+    "ModeTransitionSourceReadWitness.java"
+  ].map(n=>resolve(a1598Root,n));
+  execFileSync("javac",[
+    "--release","17","-d",a1598Tmp,
+    ...sources,resolve(here,"A1598SourceRefreshHarness.java")
+  ],{encoding:"utf8"});
+  const result=execFileSync("java",[
+    "-cp",a1598Tmp,"pro.celikom.a1exitwitness.A1598SourceRefreshHarness"
+  ],{encoding:"utf8"});
+  assert.match(result,/A1_598_ONE_SONG_APPROVAL_AND_REAL_SELECTED_BYTES_PASS/);
+  console.log(result.trim());
+}finally {
+  rmSync(a1598Tmp,{recursive:true,force:true});
+}
