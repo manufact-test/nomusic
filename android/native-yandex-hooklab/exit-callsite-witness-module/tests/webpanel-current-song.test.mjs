@@ -29,6 +29,10 @@ assert.match(shadeSource,/if\(background==null\)\s+catalogue\.observe\(/,
   "shade does not issue a second metadata/HTTP check when background is ready");
 assert.doesNotMatch(backgroundSource,/hasFreshVerifiedNoneForSuggest\(/,
   "the A1-580 byte-pinned background must stay unchanged");
+assert.match(javaSource,/private static final VerifiedContributionDisplayCache VERIFIED_CONTRIBUTION_DISPLAY/,
+  "a recreated WebPanel must reuse the process-scoped verified contribution display cache");
+assert.match(javaSource,/VERIFIED_CONTRIBUTION_DISPLAY\.resolve\(/,
+  "the new panel must restore the prior verified status through the shared display cache");
 assert.match(javaSource,/case "suggest-presence":[\s\S]*?resolveVerifiedContributionForSuggest\(/,
   "form open reuses the already authorized native 60s/account/source proof");
 assert.match(javaSource,/if\(verified!=null&&songState\.same\(pinnedRead,false\)/,
@@ -58,6 +62,11 @@ const ownerSessionPath = resolve(
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java"
 );
 const ownerSessionSource = readFileSync(ownerSessionPath, "utf8");
+const contributionPath = resolve(
+  here,
+  "../app/src/main/java/pro/celikom/a1exitwitness/NativeTrackContributionPresence.java"
+);
+const contributionSource = readFileSync(contributionPath, "utf8");
 const receiptScopePath = resolve(
   here,
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java"
@@ -171,10 +180,20 @@ function extractNestedClass(source, marker) {
 }
 const responseClass = extractNestedClass(ownerSource, "static final class TrackRequestResponse {");
 const gateClass = extractNestedClass(javaSource, "static final class SuggestionRequestGate {");
+const contributionViewClass = extractNestedClass(
+  contributionSource, "static final class View {"
+);
+const displayCacheClass = extractNestedClass(
+  javaSource, "static final class VerifiedContributionDisplayCache {"
+);
 const contractHarness = `package pro.celikom.a1exitwitness;
 final class NativeSuggestContractHarness {
 ${responseClass}
 ${gateClass}
+  static final class NativeTrackContributionPresence {
+${contributionViewClass}
+  }
+${displayCacheClass}
   public static void main(String[] args) {
     equal("track_request_submitted", TrackRequestResponse.resolve(202,false,"pending",91L,"none","pending",""), "new record");
     equal("track_pending", TrackRequestResponse.resolve(202,true,"pending",91L,"none","pending",""), "duplicate pending");
@@ -199,7 +218,64 @@ ${gateClass}
     gate.finish(second);
     if (gate.isCurrent(second)) throw new AssertionError("finished ticket inactive");
     if (gate.begin("account|song-B|revision-2") == null) throw new AssertionError("retry allowed after finish");
+    VerifiedContributionDisplayCache displayCache = new VerifiedContributionDisplayCache();
+    Object songA = new Object();
+    NativeTrackContributionPresence.View pending = new NativeTrackContributionPresence.View(
+        true,false,"pending","none",1L,5L,"account-A",41L);
+    displayCache.resolve(songA,1L,5L,pending);
+    for (int i=0;i<20;i++) {
+      NativeTrackContributionPresence.View restored = displayCache.resolve(
+          songA,1L,5L,NativeTrackContributionPresence.View.unknown(1L,5L,"account-A"));
+      assertDisplay(restored,"pending","none",0L,"reopened pending "+i);
+    }
+    NativeTrackContributionPresence.View reviewed = new NativeTrackContributionPresence.View(
+        true,false,"reviewed","none",1L,5L,"account-A",42L);
+    displayCache.resolve(songA,1L,5L,reviewed);
+    assertDisplay(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),
+        "reviewed","none",0L,"reopened reviewed");
+    NativeTrackContributionPresence.View none = new NativeTrackContributionPresence.View(
+        true,false,"none","none",1L,5L,"account-A",43L);
+    displayCache.resolve(songA,1L,5L,none);
+    assertDisplay(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),
+        "none","none",0L,"reopened NONE remains read-only");
+    NativeTrackContributionPresence.View approved = new NativeTrackContributionPresence.View(
+        true,false,"none","approved",1L,5L,"account-A",44L);
+    displayCache.resolve(songA,1L,5L,approved);
+    assertDisplay(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),
+        "none","approved",0L,"reopened APPROVED remains read-only");
+    displayCache.resolve(songA,1L,5L,pending);
+    Object songB = new Object();
+    assertUnknown(displayCache.resolve(songB,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),"A to B clears cache");
+    assertUnknown(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),"B to A cannot restore stale A");
+    displayCache.resolve(songA,1L,5L,pending);
+    assertUnknown(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-B")),"account change clears cache");
+    displayCache.resolve(songA,1L,5L,pending);
+    assertUnknown(displayCache.resolve(songA,2L,5L,
+        NativeTrackContributionPresence.View.unknown(2L,5L,"account-A")),"revision change clears cache");
+    displayCache.resolve(songA,1L,5L,pending);
+    assertUnknown(displayCache.resolve(songA,1L,6L,
+        NativeTrackContributionPresence.View.unknown(1L,6L,"account-A")),"owner epoch change clears cache");
     System.out.println("NATIVE_SUGGEST_CONTRACTS_PASS");
+  }
+  private static void assertDisplay(NativeTrackContributionPresence.View view,
+      String request,String audio,long serial,String label) {
+    if(!view.available || !request.equals(view.requestStatus)
+        || !audio.equals(view.audioStatus) || view.verifiedSerial!=serial) {
+      throw new AssertionError(label+" expected="+request+"/"+audio+"/"+serial
+          +" actual="+view.available+"/"+view.requestStatus+"/"+view.audioStatus+"/"+view.verifiedSerial);
+    }
+  }
+  private static void assertUnknown(NativeTrackContributionPresence.View view,String label) {
+    if(view.available || !"unknown".equals(view.requestStatus)
+        || !"unknown".equals(view.audioStatus)) {
+      throw new AssertionError(label+" must fail closed, got="+view.available+"/"+view.requestStatus+"/"+view.audioStatus);
+    }
   }
   private static void equal(String expected, String actual, String label) {
     if (!expected.equals(actual)) throw new AssertionError(label + " expected=" + expected + " actual=" + actual);
