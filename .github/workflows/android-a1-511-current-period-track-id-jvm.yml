@@ -7,6 +7,7 @@ on:
       - main
       - feature/android-a1-550-idb-track-bound-fileinfo-20261225
       - fix/android-a1-577-suggest-receipt-identity-20261227
+      - fix/android-a1-602-approved-audio-ui-gate-20261230
     paths:
       - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
@@ -245,6 +246,7 @@ jobs:
             "$ci/test_a1_563_idb_contribution_status.py"
           python3 -B "$ci/test_a1_392_fileinfo_publisher_id_status_buttons.py"
           python3 -B "$ci/test_a1_393_presence_state_ui_stability.py"
+          python3 android/native-yandex-hooklab/ci/test_a1_602_approved_playback_gate.py
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
 
       - name: Compile and run pure-Java regression suites
