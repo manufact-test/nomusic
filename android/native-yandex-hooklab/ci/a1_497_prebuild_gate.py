@@ -55,6 +55,7 @@ ALLOWED={
     "android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs",
     "android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py",
     "android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py",
+    "android/native-yandex-hooklab/ci/test_a1_602_approved_playback_gate.py",
     "android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py",
     "android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py",
     "android/native-yandex-hooklab/ci/a1_564_decoder_gap_probe.py",
