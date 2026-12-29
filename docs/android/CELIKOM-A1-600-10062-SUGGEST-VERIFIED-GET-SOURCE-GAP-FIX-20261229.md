@@ -1,6 +1,8 @@
 # CELIKOM A1-600 — 100.62 / 24025690: Suggest status survives temporary Source join gaps
 
-**Состояние документа:** PR #179 merged; all source-only/prebuild CI passed; private build #52511020861 succeeded. Its artifact is encrypted CMS. Plaintext APK delivery is pending the matching recipient private key. No device runtime acceptance is claimed.
+**Состояние реализации A1-600:** PR #179 merged в `main` commit `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; все source-only/prebuild checks прошли. Владелец уже проверяет CELIKOM 100.62 / 24025690 на HONOR 50.
+
+**Отдельное runtime-наблюдение после установки 100.62:** владелец сообщил о двух редких случаях, когда внутренняя кнопка «Отправить предложение» становилась визуально тусклой/неактивной после ухода с песни и возврата к той же песне; в другие заходы она работала. Это новое наблюдение пока не объяснено и не считается исправленным этим PR. См. `CELIKOM-A1-600-10062-HONOR50-RUNTIME-FOLLOWUP-20261229.md` и обновлённое первое сообщение `CELIKOM-A1-600-START-NEXT-CHAT-20261229.md`. Новых правок, APK 100.63 или runtime PASS по этому редкому сценарию пока нет.
 
 ## 1. Симптом и подтверждённая причина
 
