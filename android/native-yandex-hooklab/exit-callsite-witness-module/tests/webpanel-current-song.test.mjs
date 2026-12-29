@@ -86,6 +86,8 @@ assert.match(script,/function primeSuggestionRead\(\)/,
   "known same-song status must prepare the action before form opening");
 
 new Script(script, { filename: "native-celikom-panel.js" });
+assert.match(javaSource,/else if\(contribution\.available&&!presentationHeld\s*&&contribution\.verifiedSerial>0L\s*&&"none"\.equals\(contribution\.requestStatus\)\s*&&"none"\.equals\(contribution\.audioStatus\)\)/,
+  "only a fresh exact server NONE/NONE result may clear a persisted Suggest receipt");
 const htmlMatch = javaSource.match(
   /private static final String ORIGINAL_HTML = ("(?:\\.|[^"\\])*");/s
 );
@@ -654,6 +656,85 @@ assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Пр�
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "pending discovery produces zero Suggest POSTs");
+
+// Ordinary Suggest form stays open while the user switches songs A → B → A.
+// Each new song identity must start the same read-only exact-ID-B status check;
+// the inner submit button stays disabled until that identity receives a verified NONE.
+const ordinarySuggestSwitch=buildRenderer();
+ordinarySuggestSwitch.q("[data-suggest-panel]").hidden=false;
+ordinarySuggestSwitch.renderCurrentSong(payload());
+ordinarySuggestSwitch.checkSuggestionRequest();
+ordinarySuggestSwitch.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:1,freshForMs:45000
+});
+assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,false,
+  "the first normal-form song becomes ready after its verified GET");
+ordinarySuggestSwitch.renderCurrentSong(payload({
+  id:"media-session-B",trackId:"222222222",revision:2,stateSequence:2
+}));
+assert.equal(ordinarySuggestSwitch.sent.length,2,
+  "ordinary open form automatically requests status when song A changes to B");
+assert.equal(ordinarySuggestSwitch.sent[1].name,"suggest-presence");
+assert.equal(ordinarySuggestSwitch.sent[1].data.requestIdentity,
+  "media-session-B|222222222|2|5");
+assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,true,
+  "song B cannot reuse song A readiness");
+ordinarySuggestSwitch.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-B|222222222|2|5",verifiedSerial:1,freshForMs:45000
+});
+assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,false,
+  "song B becomes ready only after its own verified GET");
+ordinarySuggestSwitch.renderCurrentSong(payload({
+  id:"media-session-A-return",trackId:"111111111",revision:3,stateSequence:3
+}));
+assert.equal(ordinarySuggestSwitch.sent.length,3,
+  "ordinary open form automatically requests status when song B changes back to A");
+assert.equal(ordinarySuggestSwitch.sent[2].data.requestIdentity,
+  "media-session-A-return|111111111|3|5");
+assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,true,
+  "returning to A requires the new song revision's verified GET");
+ordinarySuggestSwitch.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A-return|111111111|3|5",verifiedSerial:1,freshForMs:45000
+});
+assert.equal(ordinarySuggestSwitch.q("[data-suggest-submit]").disabled,false,
+  "the normal Suggest button recovers after the exact A-return GET");
+
+// A local receipt remains visible for display-only cached status, but a newer
+// verified server NONE/NONE after admin deletion removes the stale result.
+const displayOnlyReceiptUi=buildRenderer();
+displayOnlyReceiptUi.q("[data-suggest-panel]").hidden=false;
+displayOnlyReceiptUi.renderCurrentSong(payload({
+  suggestionReceiptStatus:"track_request_submitted",
+  contribution:{available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+    revision:1,ownerEpoch:5,verifiedSerial:0,accountKey:"account-A"}
+}));
+assert.equal(displayOnlyReceiptUi.q("[data-suggest-result]").hidden,false,
+  "a display-only cached NONE cannot erase a local receipt before a fresh GET");
+
+const deletedReceiptUi=buildRenderer();
+deletedReceiptUi.q("[data-suggest-panel]").hidden=false;
+deletedReceiptUi.renderCurrentSong(payload());
+deletedReceiptUi.checkSuggestionRequest();
+deletedReceiptUi.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:1,freshForMs:45000
+});
+deletedReceiptUi.setSuggestionSubmitting(true);
+deletedReceiptUi.applySuggestionResult("track_request_submitted",
+  deletedReceiptUi.suggestionRequestToken,deletedReceiptUi.suggestionRequestIdentity);
+assert.equal(deletedReceiptUi.q("[data-suggest-result]").hidden,false,
+  "a confirmed POST creates the local submitted result");
+deletedReceiptUi.renderCurrentSong(payload({
+  stateSequence:2,
+  suggestionReceiptStatus:"track_request_submitted",
+  contribution:{available:true,refreshing:false,requestStatus:"none",audioStatus:"none",
+    revision:1,ownerEpoch:5,verifiedSerial:2,accountKey:"account-A"}
+}));
+assert.equal(deletedReceiptUi.q("[data-suggest-result]").hidden,true,
+  "a newer verified NONE/NONE clears the in-memory submitted result after admin deletion");
+assert.equal(deletedReceiptUi.q("[data-suggest-submit]").hidden,false,
+  "the submit slot returns after the server confirms the request no longer exists");
+assert.equal(deletedReceiptUi.q("[data-suggest-submit]").disabled,false,
+  "the button is ready only because the newer exact GET proves NONE/NONE");
 
 // Menu and shade reuse the SAME exact server GET. A fresh NONE/NONE response
 // survives a temporary Source join gap only for the same song/revision/owner/account;
