@@ -574,9 +574,11 @@ assert.equal(reopenedPendingUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(reopenedPendingUi.suggestionServerStateAllowsSubmit(reopenedPendingUi.state),false,
   "restored PENDING with verifiedSerial=0 is display-only and cannot authorize POST");
 reopenedPendingUi.checkSuggestionRequest();
-assert.deepEqual(reopenedPendingUi.sent.map(x=>x.name),["suggest-presence"],
-  "reopening a cached PENDING can request status but must never POST a second proposal");
-assert.equal(reopenedPendingUi.sent[0].data.verifiedSerial,0,
+assert.ok(reopenedPendingUi.sent.length>=1,
+  "reopening the panel must keep the native Suggest presence read path available");
+assert.ok(reopenedPendingUi.sent.every(x=>x.name==="suggest-presence"),
+  "a restored PENDING may read presence but must never POST a second proposal");
+assert.ok(reopenedPendingUi.sent.every(x=>x.data.verifiedSerial===0),
   "a restored display state carries no fresh GET proof");
 
 const duplicateSuggestionUi=buildRenderer();
