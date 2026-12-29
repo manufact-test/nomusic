@@ -1014,7 +1014,9 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
  // and revision changes; exact current ID-B pending status also blocks resubmission.
  const persistedReceiptUi=buildRenderer();
  persistedReceiptUi.q("[data-suggest-panel]").hidden=false;
- persistedReceiptUi.renderCurrentSong(payload({suggestionReceiptStatus:"track_request_submitted"}));
+ persistedReceiptUi.renderCurrentSong(payload({
+  suggestionReceiptStatus:"track_request_submitted",suggestionReceiptVerifiedSerial:1
+}));
  assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,false,
    "persisted server-confirmed receipt restores the Suggest result card");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение отправлено");
@@ -1023,7 +1025,7 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
  assert.equal(persistedReceiptUi.q("[data-suggest-submit]").hidden,true);
  persistedReceiptUi.renderCurrentSong(payload({
    id:"new-media-session-for-same-track",revision:9,stateSequence:10,
-   suggestionReceiptStatus:"track_request_submitted"
+   suggestionReceiptStatus:"track_request_submitted",suggestionReceiptVerifiedSerial:1
  }));
  assert.equal(persistedReceiptUi.q("[data-suggest-result]").hidden,false,
    "receipt survives a new WebView and revision for the same ID-A");
@@ -1036,7 +1038,7 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
  assert.equal(persistedReceiptUi.q("[data-suggest-submit]").hidden,false);
  persistedReceiptUi.renderCurrentSong(payload({
    id:"new-media-session-for-same-track",trackId:"111111111",revision:12,stateSequence:13,
-   suggestionReceiptStatus:"track_pending"
+   suggestionReceiptStatus:"track_pending",suggestionReceiptVerifiedSerial:1
  }));
  assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,

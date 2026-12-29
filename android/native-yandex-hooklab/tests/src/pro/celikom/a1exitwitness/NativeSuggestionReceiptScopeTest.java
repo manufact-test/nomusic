@@ -60,8 +60,8 @@ public final class NativeSuggestionReceiptScopeTest {
         Memory prefs=new Memory();
         expect(NativeSuggestionReceiptScope.remember(
                 prefs,null,oldScopeOne,new String[0],publisherOne,songOne,
-                "track_request_submitted"),
-                "receipt must be stored provisionally before async account hydration");
+                "track_request_submitted",3L),
+                "receipt and the verified GET serial used for POST must be stored provisionally before async account hydration");
         String provisionalKey=NativeSuggestionReceiptScope.preferenceKeyForScope(
                 oldScopeOne,publisherOne,songOne);
         expect("track_request_submitted".equals(prefs.get(provisionalKey)),
@@ -85,6 +85,10 @@ public final class NativeSuggestionReceiptScopeTest {
                 "legacy session receipt must migrate to the stable song-bound account key");
         expect(!prefs.values.containsKey(provisionalKey),
                 "provisional key must be removed only after stable-key persistence");
+        expect(NativeSuggestionReceiptScope.verifiedSerial(
+                prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},
+                publisherOne,songOne,false)==3L,
+                "the POST baseline serial must migrate from provisional session to stable account scope");
 
         expect(NativeSuggestionReceiptScope.remember(
                 prefs,accountA,oldScopeTwo,new String[]{oldScopeOne},
@@ -155,6 +159,13 @@ public final class NativeSuggestionReceiptScopeTest {
                 prefs,accountA,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},
                 publisherOne,songOne,false)==0L,
                 "clearing a receipt also clears its POST baseline serial");
+        NativeSuggestionReceiptScope.clear(
+                prefs,accountA,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},
+                publisherTwo,songTwo,false);
+        expect(NativeSuggestionReceiptScope.verifiedSerial(
+                prefs,accountA,oldScopeThree,new String[]{oldScopeOne,oldScopeTwo},
+                publisherTwo,songTwo,false)==0L,
+                "clearing a receipt removes the persisted baseline serial too");
         System.out.println("NATIVE_SUGGESTION_RECEIPT_SCOPE_PASS");
     }
 }

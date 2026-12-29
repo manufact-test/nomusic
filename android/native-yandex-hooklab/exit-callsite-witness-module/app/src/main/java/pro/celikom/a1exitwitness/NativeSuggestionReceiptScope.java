@@ -254,7 +254,10 @@ final class NativeSuggestionReceiptScope {
         if (clearLegacyIdOnly) {
             String legacyStableKey = accountScope == null ? null
                     : preferenceKeyForScope("account:" + accountScope,publisherId);
-            if (legacyStableKey != null) preferences.remove(legacyStableKey);
+            if (legacyStableKey != null) {
+                preferences.remove(legacyStableKey);
+                preferences.remove(serialKey(legacyStableKey));
+            }
             removeLegacy(preferences,currentSessionScope,
                     rememberedLegacyScopes,publisherId);
         }
