@@ -701,7 +701,6 @@ final class NativeCelikomWebPanel {
             contributionPayload.put("ownerEpoch",state.ownerEpoch);
             contributionPayload.put("refreshing",contribution.refreshing);
             contributionPayload.put("verifiedSerial",contribution.verifiedSerial);
-            contributionPayload.put("suggestionReceiptVerifiedSerial",suggestionReceiptVerifiedSerial);
             contributionPayload.put("accountKey",contribution.accountScope==null?"":
                 Integer.toHexString(contribution.accountScope.hashCode()));
         } catch(org.json.JSONException ignored) {}
@@ -763,7 +762,8 @@ final class NativeCelikomWebPanel {
             "canSuggest",canSuggest,
             "canUpload",canUpload,
             "contribution",contributionPayload,
-            "suggestionReceiptStatus",suggestionReceiptStatus),after,state);
+            "suggestionReceiptStatus",suggestionReceiptStatus,
+            "suggestionReceiptVerifiedSerial",suggestionReceiptVerifiedSerial),after,state);
     }
 
     /** Explicit window-only status refresh: never invokes FileInfo or playback. */

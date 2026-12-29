@@ -1083,7 +1083,10 @@ assert.ok(javaSource.includes("verified.verifiedSerial);"),
  assert.ok(receiptScopeSource.includes("static String read("));
  assert.ok(receiptScopeSource.includes("static long verifiedSerial("));
  assert.ok(receiptScopeSource.includes("VERIFIED_SERIAL_SUFFIX"));
- assert.ok(javaSource.includes('"suggestionReceiptVerifiedSerial",suggestionReceiptVerifiedSerial'));
+ assert.match(javaSource,/"suggestionReceiptStatus",suggestionReceiptStatus,\s*"suggestionReceiptVerifiedSerial",suggestionReceiptVerifiedSerial\),after,state\)/,
+  "the POST receipt baseline serial must be on the top-level window-status payload read by the renderer");
+ assert.ok(!javaSource.includes('contributionPayload.put("suggestionReceiptVerifiedSerial"'),
+  "the receipt baseline serial must not be hidden inside the contribution-only object");
  assert.match(receiptScopeSource,/preferenceKeyForScope\(\s*currentSessionScope,publisherId,songFingerprint\)/);
 assert.ok(receiptScopeSource.includes("songFingerprint"));
 assert.ok(receiptScopeSource.includes("receipt_v2_"));

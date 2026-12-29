@@ -194,6 +194,9 @@ def main():
     assert 'suggestionReceiptStatusFor(\n            publisherTrackId,song,exactPublisherTrackId!=null)' in current_web
     assert "rememberSuggestionReceipt(suggested,suggestionPublisherId,status," in current_web
     assert "verified.verifiedSerial);" in current_web
+    assert '"suggestionReceiptStatus",suggestionReceiptStatus,' in current_web
+    assert '"suggestionReceiptVerifiedSerial",suggestionReceiptVerifiedSerial),after,state);' in current_web
+    assert 'contributionPayload.put("suggestionReceiptVerifiedSerial"' not in current_web
     assert "static long verifiedSerial(" in read(RECEIPT_SCOPE)
     assert "VERIFIED_SERIAL_SUFFIX" in read(RECEIPT_SCOPE)
     receipt_scope = read(RECEIPT_SCOPE)
