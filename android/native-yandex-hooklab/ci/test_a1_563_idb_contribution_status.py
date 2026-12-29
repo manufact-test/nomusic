@@ -582,6 +582,9 @@ def main():
         # A1-599 notification-shade status restoration and private update-existing APK handoff.
         "docs/android/CELIKOM-A1-599-10061-NOTIFICATION-SUGGEST-REOPEN-TZ-20261229.md",
         "docs/android/CELIKOM-A1-599-START-NEXT-CHAT-20261229.md",
+        # A1-600: preserve fresh verified Suggest GET across a same-song Source join gap.
+        "docs/android/CELIKOM-A1-600-10062-SUGGEST-VERIFIED-GET-SOURCE-GAP-FIX-20261229.md",
+        "docs/android/CELIKOM-A1-600-START-NEXT-CHAT-20261229.md",
         "docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md",
         # A1-570 owner-approved packaging preparation only. Protected ID-A,
         # audio, exact ID-B source and signing remain checked separately.
