@@ -35,7 +35,7 @@ assert.doesNotMatch(backgroundSource,/hasFreshVerifiedNoneForSuggest\(/,
 assert.match(javaSource,/String versionLabel=new NativeWindowSongPresence\.View/);
 assert.match(javaSource,/hasApprovedAudioReadProof\(state\)/,
   "approved status is shown as active only with the current song's A1-598 read proof");
-assert.match(javaSource,/markApprovedAudioReadProof\(NativeCurrentSong\.Snapshot song,String publisherTrackId,long ownerEpoch\)/,
+assert.match(javaSource,/markApprovedAudioReadProof\(\s*NativeCurrentSong\.Snapshot song,String publisherTrackId,long ownerEpoch\)/,
   "the read proof is pinned to the exact song, Publisher ID and owner epoch");
 assert.match(javaSource,/Версия песни CELIKOM одобрена · ожидаем подключения/,
   "approval without selected positive bytes remains an honest waiting state");
