@@ -118,7 +118,7 @@ final class NativeCelikomWebPanel {
     private final SuggestionRequestGate suggestionRequests=new SuggestionRequestGate();
     static final class VerifiedContributionDisplayCache {
         private NativeTrackContributionPresence.View lastVerifiedContributionDisplay;
-        private NativeCurrentSong.Snapshot lastVerifiedContributionSong;
+        private Object lastVerifiedContributionSong;
         private long lastVerifiedContributionRevision=-1L;
         private long lastVerifiedContributionOwnerEpoch=-1L;
         private String lastVerifiedContributionAccountScope;
@@ -134,7 +134,7 @@ final class NativeCelikomWebPanel {
             }
             if(live.available) {
                 lastVerifiedContributionDisplay=live;
-                lastVerifiedContributionSong=(NativeCurrentSong.Snapshot)song;
+                lastVerifiedContributionSong=song;
                 lastVerifiedContributionRevision=revision;
                 lastVerifiedContributionOwnerEpoch=ownerEpoch;
                 lastVerifiedContributionAccountScope=live.accountScope;
