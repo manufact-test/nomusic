@@ -1,3 +1,14 @@
+## A1-600 — 29.12.2026: PRIVATE 100.62 / 24025690 — SOURCE FIX IN BRANCH, BUILD PENDING
+
+- **State:** implementation is on `feature/android-a1-600-suggest-proof-gap-20261229`; PR #179 is open and mergeable; source-only CI is pending. Candidate version CELIKOM 100.62 / `24025690`, `UPDATE_EXISTING` over 100.61 / `24025689`.
+- **Root cause:** two exact-ID-B GETs returned `NONE/NONE` for «Зачем мне — ТРАВМА, safetypleace» ID-B `141248783` and «Вечно молодой — ГРАНЖ» ID-B `14705437`. A later temporary Source/MediaSession join gap caused `observe(null,...)` to erase the successful GET, leaving the reopened Suggest form with `UNKNOWN`. Repeated Source checks in the resolver, WebPanel and requestTrack compounded the transient failure.
+- **Fix:** retain the fresh verified GET only for the same song object/revision/owner/account; real identity or ID-B changes still invalidate it. Remove duplicate pre-submit Source checks and leave one exact live ID-B guard after auth token acquisition immediately before POST. ID-A/ID-B resolver and audio core unchanged.
+- **Tests:** source contracts added/updated; source-only CI pending. No APK has been built or delivered at this state. Do not record a SHA, artifact or runtime PASS until verified.
+- **Delivery boundary:** private owner-signed UPDATE_EXISTING only; package `pro.celikom.yandex.nativeclonelab`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. No first-install, Stable, OTA, Floki, Store or public release.
+- **Device acceptance:** after build, test the two songs above with 20+ shade open/close cycles, logo alternation, one POST per tap, A→B→A and account/owner changes, PENDING/REVIEWED protection, and Upload independence. A1-598 audio refresh is still a separate untested check.
+
+---
+
 ## A1-599 — 29.12.2026: PRIVATE 100.61 / 24025689 BUILD COMPLETE — HONOR 50 RUNTIME PENDING
 
 **Состояние:** исправление повторного открытия «Предложить песню» из Android-шторки включено в `main` через PR [#178](https://github.com/manufact-test/nomusic/pull/178), squash commit `55a8b447328199cf4e11e759a424b3dbe6c24709`. Delivery-only certificate rotation commit `eccb334555f9e450312f07ab456a7d3f7c811c1a`. Одна приватная подписанная APK CELIKOM **100.61 / 24025689** построена успешно: [Actions #52488119517](https://github.com/manufact-test/nomusic/actions/runs/52488119517) `SUCCESS`, artifact `18130557620` — **только зашифрованный CMS**, без публичной APK. Готовая APK `CELIKOM-A1-599-10061-24025689-UPDATE_EXISTING.apk` передана владельцу прямой ссылкой в чате, не опубликована в GitHub Releases/Stable/OTA/Floki/Store.

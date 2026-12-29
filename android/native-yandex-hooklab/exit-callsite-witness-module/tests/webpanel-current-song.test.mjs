@@ -134,6 +134,32 @@ assert.doesNotMatch(suggestNative,/resolveContributionIdForSubmit|NativeIdBSubmi
   "no strict ID-B wait or destructive GET reset before Suggest POST");
 assert.match(suggestNative,/requiredVerifiedSerial=d\.optLong\("verifiedSerial",0L\)/);
 assert.match(suggestNative,/currentSuggestSourceMatches\(suggested,verified\)/);
+assert.equal((suggestNative.match(/currentSuggestSourceMatches\(suggested,verified\)/g)||[]).length,1,
+  "Suggest performs one live ID-B check at the final POST boundary");
+const noIdbGapStart=backgroundSource.indexOf("if(idb==null) {");
+const noIdbGapEnd=backgroundSource.indexOf("unresolvedRetries=0;",noIdbGapStart);
+assert.ok(noIdbGapStart>=0&&noIdbGapEnd>noIdbGapStart,"background proof-gap branch exists");
+const noIdbGap=backgroundSource.slice(noIdbGapStart,noIdbGapEnd);
+assert.match(noIdbGap,/sourceId==null[\s\S]*?prior\.available&&prior\.verifiedSerial>0L/,
+  "same-song/account/revision keeps the last successful exact-ID-B GET through a missing Source join");
+assert.match(noIdbGap,/if\(!retained\)contributionPresence\.observe\(/,
+  "a real identity change still invalidates the old contribution state");
+const suggestResolverStart=backgroundSource.indexOf("void resolveVerifiedContributionForSuggest(");
+const suggestResolverEnd=backgroundSource.indexOf("boolean currentSuggestSourceMatches(",suggestResolverStart);
+assert.ok(suggestResolverStart>=0&&suggestResolverEnd>suggestResolverStart);
+const suggestResolver=backgroundSource.slice(suggestResolverStart,suggestResolverEnd);
+assert.match(suggestResolver,/verifiedNoneForSubmit\(/);
+assert.doesNotMatch(suggestResolver,/currentA1513IdBForStatusRead/,
+  "do not re-resolve the same Source before the final POST guard");
+const requestTrackStart=ownerSource.indexOf("void requestTrack(String input,String artist,String title,\n            java.util.function.BooleanSupplier stillCurrent");
+const requestTrackEnd=ownerSource.indexOf("private static boolean safeLabel(",requestTrackStart);
+assert.ok(requestTrackStart>=0&&requestTrackEnd>requestTrackStart);
+const requestTrack=ownerSource.slice(requestTrackStart,requestTrackEnd);
+assert.equal((requestTrack.match(/stillCurrent\.getAsBoolean\(\)/g)||[]).length,1,
+  "the expensive current-track/ID-B predicate runs once");
+assert.ok(requestTrack.indexOf("String token=access(generation)")<requestTrack.indexOf("stillCurrent.getAsBoolean()")
+  &&requestTrack.indexOf("stillCurrent.getAsBoolean()")<requestTrack.indexOf("submitTrackMultipart("),
+  "the single live ID-B check runs after token acquisition and immediately before POST");
 assert.match(suggestNative,/SUGGEST_POST/);
 const uploadNativeStart=javaSource.indexOf('case "upload-submit":');
 const uploadNativeEnd=javaSource.indexOf('case "diagnostics":',uploadNativeStart);
@@ -629,8 +655,9 @@ assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "pending discovery produces zero Suggest POSTs");
 
-// Menu and shade both ask native to check the SAME exact server GET. A signed
-// NONE/NONE GET is reusable only after the native 60s/account/source check.
+// Menu and shade reuse the SAME exact server GET. A fresh NONE/NONE response
+// survives a temporary Source join gap only for the same song/revision/owner/account;
+// the one live ID-B check remains at the final POST boundary.
 // P2: while the form is CLOSED, current-song hydration prevalidates the
 // existing signed GET. The first visible frame is ready (no disabled flash).
 const primedBeforeOpen=buildRenderer();
@@ -667,6 +694,8 @@ primedBeforeOpen.receiveNativeResult("suggest-presence-reused",{
 assert.equal(primedBeforeOpen.q("[data-suggest-submit]").disabled,true,
   "expired native receipt may never re-enable a POST");
 
+// A1-600: this is the UI state produced by the retained successful GET while
+// a transient Source/MediaSession join gap is being retried in the background.
 const freshShadeSuggest=buildRenderer();
 freshShadeSuggest.q("[data-suggest-panel]").hidden=false;
 freshShadeSuggest.renderCurrentSong(payload({contribution:{

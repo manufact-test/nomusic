@@ -571,7 +571,7 @@ class A1495(unittest.TestCase):
                          "bec5463f67627d6571bc234eb745d25abf85bc8a")
         # A1-593 reviewed exact Upload GET reuse blob: never waive Golden pin.
         self.assertEqual(git("rev-parse","HEAD:"+J+"NativeCelikomBackgroundPresence.java"),
-                         "f33d28d2c8292e815ab4dfc5e402c95ff5504d69")
+                         "34e8deac8041d5fb2da8b04c3a986590b4cf3050")
         self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
                          old(J+"NativeIdBCurrentSongIdentity.java",
                              "cc13cd0c11faef85feb043f03eacc9f226fda477"))

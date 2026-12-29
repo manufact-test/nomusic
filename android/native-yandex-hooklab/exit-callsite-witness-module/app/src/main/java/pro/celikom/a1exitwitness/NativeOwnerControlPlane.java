@@ -899,9 +899,8 @@ final class NativeOwnerControlPlane {
         customerNetwork.execute(()->{
             String decision="track_request_failed";
             try {
-                if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
-                    throw new IOException("track_changed");
                 String token=access(generation);
+                // One live snapshot/ID-B guard after token acquisition, immediately before POST.
                 if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
                     throw new IOException("track_changed");
                 decision=submitTrackMultipart(trackId,author,song,token);

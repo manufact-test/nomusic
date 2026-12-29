@@ -380,10 +380,22 @@ final class NativeCelikomBackgroundPresence {
                         .continuousA1513StatusSourceForRetention(pinned);
                     boolean retained=contributionPresence.retainTemporaryProofGap(
                         sourceId,pinned.revision,pinned.ownerEpoch,scope);
+                    String retentionReason="STATUS_RETAINED_TEMPORARY_GAP";
+                    if(!retained&&sourceId==null) {
+                        // The song object, revision, owner and account were matched above.
+                        // A missing Source/MediaSession join is not evidence that the
+                        // previous exact-ID-B server GET belongs to another song. Keep
+                        // that fresh result across this gap; the final POST guard still
+                        // rechecks the live ID-B immediately before the HTTP request.
+                        NativeTrackContributionPresence.View prior=
+                            contributionPresence.viewFor(pinned.revision,pinned.ownerEpoch,scope);
+                        retained=prior.available&&prior.verifiedSerial>0L;
+                        if(retained)retentionReason="SAME_SONG_VERIFIED_GET_RETAINED";
+                    }
                     if(!retained)contributionPresence.observe(
                         null,pinned.revision,pinned.ownerEpoch,scope,true);
                     traceContributionStatus(trace,"IDB_PRESENCE_GET",
-                        "SKIPPED",retained?"STATUS_RETAINED_TEMPORARY_GAP":
+                        "SKIPPED",retained?retentionReason:
                             "SOURCE_READY_SESSION_NOT_JOINED");
                     if(unresolvedRevision!=pinned.revision
                             ||unresolvedOwnerEpoch!=pinned.ownerEpoch
@@ -508,31 +520,26 @@ final class NativeCelikomBackgroundPresence {
             main.post(()->reply.accept(null,reason));
             return;
         }
-        boolean queued=identityHandler.post(()->{
-            // A single existing A1-591 live Source check, no extra GET/wait/issuer graph.
-            String active=ExitCallsiteWitness.currentA1513IdBForStatusRead(before);
-            main.post(()->{
-                NativeCurrentSong.State latest=songState.state();
-                if(!isCurrentContributionSubmission(before,pinned,scope)) {
-                    reply.accept(null,"TRACK_OR_ACCOUNT_CHANGED");
-                    return;
-                }
-                NativeTrackContributionPresence.VerifiedGet still=
-                    contributionPresence.verifiedNoneForSubmit(
-                        latest.revision,latest.ownerEpoch,scope,verifiedSerial,
-                        SystemClock.elapsedRealtime());
-                if(still==null||!accepted.trackIdB.equals(still.trackIdB)) {
-                    reply.accept(null,"NO_CURRENT_VERIFIED_GET");
-                    return;
-                }
-                if(!accepted.trackIdB.equals(active)) {
-                    reply.accept(null,"WRONG_IDB");
-                    return;
-                }
-                reply.accept(accepted,null);
-            });
+        // Reuse the already successful exact-ID-B GET while its song/account
+        // receipt is fresh. Do not resolve the same Source a second time here:
+        // the one live ID-B check belongs at the final POST boundary, after
+        // the authentication token is ready.
+        main.post(()->{
+            NativeCurrentSong.State latest=songState.state();
+            if(!isCurrentContributionSubmission(before,pinned,scope)) {
+                reply.accept(null,"TRACK_OR_ACCOUNT_CHANGED");
+                return;
+            }
+            NativeTrackContributionPresence.VerifiedGet still=
+                contributionPresence.verifiedNoneForSubmit(
+                    latest.revision,latest.ownerEpoch,scope,verifiedSerial,
+                    SystemClock.elapsedRealtime());
+            if(still==null||!accepted.trackIdB.equals(still.trackIdB)) {
+                reply.accept(null,"NO_CURRENT_VERIFIED_GET");
+                return;
+            }
+            reply.accept(accepted,null);
         });
-        if(!queued)main.post(()->reply.accept(null,"NO_CURRENT_VERIFIED_GET"));
     }
 
     /** Source/account fence directly before the existing authenticated HTTP POST. */

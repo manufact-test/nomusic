@@ -1,3 +1,19 @@
+## A1-600 — 29.12.2026: Suggest button blocked after temporary Source join gap — implementation in branch, CI pending
+
+**Текущий branch:** `feature/android-a1-600-suggest-proof-gap-20261229`; target `main`. Candidate private version **100.62 / 24025690** over installed 100.61 / 24025689. **PR #179 открыт:** https://github.com/manufact-test/nomusic/pull/179. Mergeable; source-only CI and APK build are pending. Do not claim APK exists.
+
+**Forensic:** «Зачем мне — ТРАВМА, safetypleace» ID-B `141248783` (revision 16) and «Вечно молодой — ГРАНЖ» ID-B `14705437` (revision 19) both had a successful exact-ID-B server GET `NONE/NONE`. A later background warm could not rejoin a temporary Source/MediaSession owner tuple and called `contributionPresence.observe(null,...)`, deleting the successful GET. Reopened WebPanel then received `UNKNOWN` and correctly kept Suggest disabled. Repeated current Source checks added further opportunities for the same transient gap to reject the action.
+
+**Fix in branch:** for the same immutable song object/revision/ownerEpoch/accountScope, retain the previous successful GET across a null Source join; a real track/revision/account/owner or ID-B change still invalidates it. Removed duplicate Source resolves in the Suggest handoff and intermediate WebPanel callback. `NativeOwnerControlPlane.requestTrack()` now evaluates the current-track predicate once after token acquisition, immediately before POST. Exactly one final live ID-B check remains. `NONE/NONE` fresh GET only; PENDING/REVIEWED/APPROVED, stale status and identity changes do not authorize a POST.
+
+**Untouched:** ID-A/ID-B identity algorithms, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, Source creator resolution, audio core, FileInfo/Cipher/Exo/DataSource/renderer/MediaPeriod/cache, Start/Stop, playback, API/server/admin, Windows, Chrome extension, public release channels. A1-598 audio refresh remains untested.
+
+**Read next:** `CELIKOM-A1-600-10062-SUGGEST-VERIFIED-GET-SOURCE-GAP-FIX-20261229.md` and `CELIKOM-A1-600-START-NEXT-CHAT-20261229.md`. Regression contracts updated in `webpanel-current-song.test.mjs` and `test_a1_563_idb_contribution_status.py`; exact source-only workflow result must be checked before merge. After source CI passes, merge PR #179 without the `[build-only-a1-497]` marker so only validation runs. Once source/prebuild checks are green, create a separate main commit with `[build-only-a1-497]` to trigger one private UPDATE_EXISTING build, then verify the signed encrypted artifact and extract a single APK. No Stable/OTA/Floki/Store/first-install.
+
+**HONOR 50 acceptance after APK:** test both songs above, at least 20 shade open/close cycles each, alternate with logo entry, verify fresh NONE/NONE enables Suggest after temporary Source gap, one POST per tap, A→B→A and account/owner fences, PENDING/REVIEWED no duplicate POST, and top Upload still works. A1-598 audio check stays separate.
+
+---
+
 ## A1-599 — 29.12.2026: PRIVATE 100.61 / 24025689 BUILD COMPLETE — HONOR 50 RUNTIME PENDING
 
 **Состояние:** исправление повторного открытия «Предложить песню» из Android-шторки включено в `main` через PR [#178](https://github.com/manufact-test/nomusic/pull/178), squash commit `55a8b447328199cf4e11e759a424b3dbe6c24709`. Delivery-only certificate rotation commit `eccb334555f9e450312f07ab456a7d3f7c811c1a`. Одна приватная подписанная APK CELIKOM **100.61 / 24025689** построена успешно: [Actions #52488119517](https://github.com/manufact-test/nomusic/actions/runs/52488119517) `SUCCESS`, artifact `18130557620` — **только зашифрованный CMS**, без публичной APK. Готовая APK `CELIKOM-A1-599-10061-24025689-UPDATE_EXISTING.apk` передана владельцу прямой ссылкой в чате, не опубликована в GitHub Releases/Stable/OTA/Floki/Store.
