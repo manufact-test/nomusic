@@ -213,6 +213,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('const canOpenSuggest=!approved&&(canSuggest||canViewPending)',render)
         self.assertIn("private static final VerifiedContributionDisplayCache VERIFIED_CONTRIBUTION_DISPLAY",PANEL)
         self.assertIn("VERIFIED_CONTRIBUTION_DISPLAY.resolve(",PANEL)
+        self.assertIn("if(activePanel!=this)return live;",PANEL)
         self.assertIn("lastVerifiedContributionSong==song",PANEL)
         self.assertIn("lastVerifiedContributionRevision==revision",PANEL)
         self.assertIn("lastVerifiedContributionOwnerEpoch==ownerEpoch",PANEL)
