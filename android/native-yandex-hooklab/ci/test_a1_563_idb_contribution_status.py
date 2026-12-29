@@ -161,12 +161,14 @@ def main():
     assert 'contribution.available===true' in current_js
     assert 'contribution.requestStatus==="none"' in current_js
     assert 'contribution.audioStatus==="none"' in current_js
-    assert 'lastVerifiedContributionSong==state.song' in current_web
-    assert 'lastVerifiedContributionRevision==state.revision' in current_web
-    assert 'lastVerifiedContributionOwnerEpoch==state.ownerEpoch' in current_web
-    assert 'java.util.Objects.equals(verified.accountScope,live.accountScope)' in current_web
-    assert 'state.revision,state.ownerEpoch,live.accountScope,0L' in current_web
+    assert 'lastVerifiedContributionSong==song' in current_web
+    assert 'lastVerifiedContributionRevision==revision' in current_web
+    assert 'lastVerifiedContributionOwnerEpoch==ownerEpoch' in current_web
+    assert 'lastVerifiedContributionAccountScope,live.accountScope' in current_web
+    assert 'revision,ownerEpoch,live.accountScope,0L' in current_web
     assert 'lastVerifiedContributionDisplay=null;' in current_web
+    assert 'VERIFIED_CONTRIBUTION_DISPLAY.resolve(state.song' in current_web
+    assert 'if(activePanel!=this)return live;' in current_web
     assert 'background.resolveVerifiedContributionForSuggest(' in current_web
     assert 'control.requestTrack(verified.trackIdB,' in current_web
     assert 'if(suggestionSubmitting||showSubmitSlot||duplicate||suggestionSubmitted)' in render
