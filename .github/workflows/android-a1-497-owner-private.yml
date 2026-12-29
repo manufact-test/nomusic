@@ -988,7 +988,7 @@ jobs:
           CELIKOM_RELEASE=A1-600 / 100.62 / 24025690
           PACKAGE=pro.celikom.yandex.nativeclonelab
           INSTALL_MODE=UPDATE_EXISTING
-          BASE_VERSION=100.60 / 24025688
+          BASE_VERSION=100.61 / 24025689
           PLAINTEXT_APK=$(basename "$apk")
           PLAINTEXT_APK_SIZE_BYTES=$apk_size
           PLAINTEXT_APK_SHA256=$apk_sha
