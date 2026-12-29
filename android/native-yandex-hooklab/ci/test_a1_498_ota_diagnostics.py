@@ -333,7 +333,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
 
     def test_a1_587_private_higher_code_build_is_monotonic_and_not_public(self):
         self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025690'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025688',OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025689',OWNER_WORKFLOW)
         self.assertIn('A1-584',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-585',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-588',OWNER_WORKFLOW)
@@ -387,6 +387,8 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025686',version_guard)
         self.assertIn('24025687',version_guard)
         self.assertIn('24025688',version_guard)
+        self.assertIn('24025689',version_guard)
+        self.assertIn('24025690',version_guard)
         self.assertIn('24025690',version_guard)
         self.assertIn('24025659',GATE)
         self.assertIn('24025671',GATE)
@@ -396,7 +398,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn("CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'",OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'",OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'",OWNER_WORKFLOW)
-        self.assertIn("устанавливать ТОЛЬКО поверх установленной CELIKOM 100.60",OWNER_WORKFLOW)
+        self.assertIn("устанавливать ТОЛЬКО поверх установленной CELIKOM 100.61",OWNER_WORKFLOW)
         self.assertNotIn('Review deployments',OWNER_WORKFLOW)
         self.assertNotIn('24025640',UPDATER)
         self.assertIn('готово к\u00a0установке.',UPDATER)
