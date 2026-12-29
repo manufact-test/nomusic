@@ -529,7 +529,7 @@ assert.equal(audioPendingUi.q("[data-suggest-submit]").hidden,false,
 assert.equal(audioPendingUi.q("[data-suggest-submit]").disabled,true,
   "failed send must not immediately repeat POST until another exact GET");
 assert.equal(audioPendingUi.q("[data-suggest-note]").textContent,
-  "Версия этой песни уже находится на проверке. Предложение не отправлено.");
+  "Версия этой песни уже находится на\u00a0проверке. Предложение не отправлено.");
 
 // A reviewed proposal is terminal and blocks a second submission.
 const authoritativePendingUi=buildRenderer();
@@ -598,6 +598,7 @@ assert.equal(uploadDuplicateUi.q("[data-upload-result-note]").textContent,
 
 assert.ok(script.includes("Эта песня уже находится у\\u00a0администраторов на\\u00a0рассмотрении."));
 assert.ok(script.includes("Версия этой песни уже у\\u00a0администраторов на\\u00a0проверке. Повторно предлагать её не нужно."));
+assert.ok(script.includes("Версия этой песни уже находится на\\\\u00a0проверке. Предложение не отправлено."));
 
 // Opening the form without a fresh native-validated receipt still requests
 // the same exact-ID-B GET and cannot POST based on a retained UI label.
@@ -1637,7 +1638,7 @@ assert.equal(duplicateUi.q("[data-suggest-submit]").hidden,true);
 assert.equal(duplicateUi.q("[data-upload-form]").hidden,true);
 assert.equal(duplicateUi.q("[data-version-status]").textContent,"Версия песни CELIKOM на проверке");
 assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,"Версия уже на\u00a0проверке");
-assert.match(duplicateUi.q("[data-upload-result-note]").textContent,/администраторов на проверке/);
+assert.match(duplicateUi.q("[data-upload-result-note]").textContent,/администраторов на\u00a0проверке/);
 duplicateUi.renderCurrentSong(payload({stateSequence:2,versionStatus:"approved",
  versionLabel:"Версия песни CELIKOM доступна для подмены",statusIdentityVerified:true,
  canSuggest:false,canUpload:false}));
