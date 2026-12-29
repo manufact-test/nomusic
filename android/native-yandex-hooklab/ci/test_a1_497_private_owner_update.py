@@ -130,6 +130,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn("openssl cms -encrypt -binary -aes-256-cbc", OWNER_WORKFLOW)
         self.assertIn("celikom-a1-private-delivery", OWNER_WORKFLOW)
         self.assertIn("10063-24025691-update-existing-private-encrypted", OWNER_WORKFLOW)
+        self.assertIn("name: celikom-a1-601-", OWNER_WORKFLOW)
         self.assertIn("path: ${{ runner.temp }}/celikom-a1-private-delivery/*", OWNER_WORKFLOW)
         self.assertNotIn("path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*", OWNER_WORKFLOW)
         self.assertIn("PRIVATE-DELIVERY-MANIFEST.txt", OWNER_WORKFLOW)

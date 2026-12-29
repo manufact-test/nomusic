@@ -198,6 +198,7 @@ def main():
     assert '(A1_502_MAIN_BRANCH, 24025687),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025688),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025689),' in builder
+    assert '(A1_502_MAIN_BRANCH, 24025690),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025691),' in builder
     version_guard = next((line for line in builder.splitlines() if 'int(VERSION) in (' in line), '')
     assert '24025666' in version_guard
@@ -221,6 +222,7 @@ def main():
     assert '24025687' in version_guard
     assert '24025688' in version_guard
     assert '24025689' in version_guard
+    assert '24025690' in version_guard
     assert '24025691' in version_guard
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()

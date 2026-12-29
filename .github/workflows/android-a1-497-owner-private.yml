@@ -12,7 +12,7 @@
 # A1-574: parse actual POST response; distinguish new/duplicate/pending/reviewed/approved; isolate requests per song and ignore stale callbacks.
 # A1-562 same-read Source/DataSource/selected-MediaItem proof remains the only ID-B source.
 # A1-578 source, Java compilation, pure-Java and protected-scope tests MUST pass before owner installation. Never publish a production APK here.
-# Workflow invokes the exact source-scope gate, shared native regressions, one persistent-signer package build and encrypted Actions transport only; plaintext APK is delivered separately as a private ChatGPT download.
+# Workflow invokes the exact source-scope gate, shared native regressions, one persistent-signer package build and encrypted CMS Actions transport only. No plaintext APK is uploaded; the owner decrypts with the matching private recipient key.
 # ID-A action gates, ID-B issuer checks, GOLDEN audio and existing FileInfo behavior remain protected.
 # CELIKOM 100.50 / 24025678 is a higher-versionCode private UPDATE_EXISTING build over installed 100.49; public Stable remains 100.31 / 24025659.
 # Owner explicitly authorized this A1-576 private UPDATE_EXISTING build on 2026-12-27; no Stable/OTA/Floki/publication.
@@ -968,7 +968,7 @@ jobs:
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           apk="$CELIKOM_A1_FINAL_APK_PATH"
           delivery="$RUNNER_TEMP/celikom-a1-private-delivery"
-          cert="$RUNNER_TEMP/celikom-a1-600-delivery-cert.pem"
+          cert="$RUNNER_TEMP/celikom-a1-601-delivery-cert.pem"
           rm -rf "$delivery"
           mkdir -p "$delivery"
           printf '%s\n' "$CELIKOM_A1_PRIVATE_DELIVERY_CERT" > "$cert"
@@ -1015,7 +1015,7 @@ jobs:
       - name: Upload encrypted private APK transport
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-600-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10063-24025691-update-existing-private-encrypted' }}
+          name: celikom-a1-601-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10063-24025691-update-existing-private-encrypted' }}
           path: ${{ runner.temp }}/celikom-a1-private-delivery/*
           if-no-files-found: error
           retention-days: 90

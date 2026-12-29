@@ -55,7 +55,7 @@
 
 - Предыдущий CI на варианте с auto-read провалился: тест `test_embedded_webpanel_native_js_keeps_current_song_and_ctas_atomic` зафиксировал два `suggest-presence` вместо одного. Это и есть причина удаления первой правки.
 - После удаления первой правки и привязки receipt к serial принятого POST требуется повторный source-only CI. До его завершения PASS не заявляется.
-- APK не собирать, 100.63 не создавать, PR не сливать без отдельного решения владельца.
+- Разрешена только приватная UPDATE_EXISTING APK 100.63 / 24025691 после PASS source/prebuild gates. Не публиковать в Stable/OTA/Floki/Store; не загружать plaintext APK в публичные Actions artifacts.
 - Не менять ID-A/ID-B resolver, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, аудиоядро, FileInfo/Cipher/renderer/MediaPeriod/cache/Start/Stop, API/server/admin, Windows, Chrome extension, Stable/OTA/Floki/Store.
 
 ## Следующий шаг
