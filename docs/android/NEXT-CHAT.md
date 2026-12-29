@@ -1,6 +1,6 @@
-## A1-600 — 29.12.2026: Suggest button blocked after temporary Source join gap — implementation in branch, CI pending
+## A1-600 — 29.12.2026: Suggest Source-gap fix merged; private 100.62 built, CMS decryption pending
 
-**Текущий branch:** `feature/android-a1-600-suggest-proof-gap-20261229`; target `main`. Candidate private version **100.62 / 24025690** over installed 100.61 / 24025689. **PR #179 merged** as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`. All four source-only/prebuild workflows PASS; the separate private APK build trigger is being committed now. No APK exists yet.
+**Текущий branch:** `feature/android-a1-600-suggest-proof-gap-20261229`; target `main`. Candidate private version **100.62 / 24025690** over installed 100.61 / 24025689. **PR #179 merged** as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`. All four source-only/prebuild workflows PASS. Private build #52511020861 succeeded and produced encrypted artifact 18140992420. The signed APK is inside CMS EnvelopedData; direct plaintext delivery is blocked only by the missing matching recipient private key.
 
 **Forensic:** «Зачем мне — ТРАВМА, safetypleace» ID-B `141248783` (revision 16) and «Вечно молодой — ГРАНЖ» ID-B `14705437` (revision 19) both had a successful exact-ID-B server GET `NONE/NONE`. A later background warm could not rejoin a temporary Source/MediaSession owner tuple and called `contributionPresence.observe(null,...)`, deleting the successful GET. Reopened WebPanel then received `UNKNOWN` and correctly kept Suggest disabled. Repeated current Source checks added further opportunities for the same transient gap to reject the action.
 
@@ -15,7 +15,16 @@
 - [A1-600 private prebuild validation](https://github.com/manufact-test/nomusic/actions/runs/52509998702) — validation PASS; build intentionally skipped
 - [A1-563 protected ID-A/ID-B and Android Java compile](https://github.com/manufact-test/nomusic/actions/runs/52509998688) — PASS
 
-PR #179 is merged. A separate main commit with `[build-only-a1-497]` is now triggering one private UPDATE_EXISTING build. No Stable/OTA/Floki/Store/first-install.
+PR #179 is merged. Private build and transport facts:
+
+- [Private APK build #52511020861](https://github.com/manufact-test/nomusic/actions/runs/52511020861) — SUCCESS; encrypted artifact ID `18140992420`.
+- Artifact: `celikom-a1-600-10062-24025690-update-existing-private-encrypted-v2.zip`.
+- Plaintext APK declared by provenance: `CELIKOM-A1-497-24025690-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72,667,174 bytes**, SHA-256 `e5f85d1ecb6d0c307b6585a482e7d7137b1658f36b22db5e18c841ce9b9ec3aa`.
+- Encrypted CMS SHA-256 `bddeea82261b1b035fb3aaffc32ff23de3a3fd4e16ccec92e7da12d01c7f5098`; archive ZIP SHA-256 `533c2922141417834caad5cbd44af974c1a491bcdc2d633585b27d7976173fc7`.
+- Recipient certificate SHA-256 `AA:66:FE:E5:F9:B9:15:2B:62:96:82:3E:37:91:6D:FE:C8:72:ED:E6:AD:DD:E3:29:5F:B8:40:04:61:55:4E:24`. Matching private key is not available in the connected Library/Project/Conversation files, so the CMS has **not** been decrypted and no installable APK has been delivered. The only available Android signing P12 has a different certificate and was not used.
+- A redundant private run `#52511116825` was triggered by a later path-matching commit; selected delivery candidate remains run `#52511020861`.
+
+Do not rebuild. Obtain the matching private key through the CELIKOM Library, decrypt the CMS, independently verify plaintext size/SHA/package/version/signer, then upload the plaintext APK to the CELIKOM Library and share its Library download link. No Stable/OTA/Floki/Store/first-install.
 
 **HONOR 50 acceptance after APK:** test both songs above, at least 20 shade open/close cycles each, alternate with logo entry, verify fresh NONE/NONE enables Suggest after temporary Source gap, one POST per tap, A→B→A and account/owner fences, PENDING/REVIEWED no duplicate POST, and top Upload still works. A1-598 audio check stays separate.
 

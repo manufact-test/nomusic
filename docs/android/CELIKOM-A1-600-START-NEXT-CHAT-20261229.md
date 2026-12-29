@@ -21,14 +21,15 @@
 
 ## Текущая версия и выпуск
 
-Целевая приватная версия — CELIKOM 100.62 / 24025690 поверх 100.61 / 24025689. Тот же package и owner signer. `UPDATE_EXISTING` only. Публичный релиз запрещён.
+Целевая приватная версия — CELIKOM 100.62 / 24025690 поверх 100.61 / 24025689. Тот же package и owner signer. `UPDATE_EXISTING` only. Сборка #52511020861 прошла; artifact 18140992420 зашифрован. Публичный релиз запрещён. Прямую APK-ссылку пока нельзя выдать: отсутствует matching CMS recipient private key.
 
 **PR #179:** https://github.com/manufact-test/nomusic/pull/179. Merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`. All source-only/prebuild checks PASS:
 - [A1-562 source-only + JVM](https://github.com/manufact-test/nomusic/actions/runs/52509998789) — PASS
 - [A1-506 UI/current-song regressions](https://github.com/manufact-test/nomusic/actions/runs/52509998732) — PASS
 - [A1-600 private prebuild validation](https://github.com/manufact-test/nomusic/actions/runs/52509998702) — validation PASS; build intentionally skipped
 - [A1-563 protected ID-A/ID-B and Android Java compile](https://github.com/manufact-test/nomusic/actions/runs/52509998688) — PASS
-A separate main commit containing `[build-only-a1-497]` is now triggering the private build. Do not declare the work complete before APK provenance/signature/SHA verification. PR #179 уже объединён без build marker. Source-only CI прошёл; приватная сборка запускается отдельным main-коммитом с `[build-only-a1-497]`. Извлечь одну APK из зашифрованного артефакта, проверить versionCode, package, signer, SHA-256 и provenance, передать прямую APK-ссылку в чат. Не публиковать Stable/OTA/Floki/Store.
+
+Private build #52511020861 SUCCESS; artifact ID `18140992420`. The artifact is encrypted CMS; expected plaintext APK size **72,667,174 bytes**, SHA-256 `e5f85d1ecb6d0c307b6585a482e7d7137b1658f36b22db5e18c841ce9b9ec3aa`. Recipient cert SHA-256 `AA:66:FE:E5:F9:B9:15:2B:62:96:82:3E:37:91:6D:FE:C8:72:ED:E6:AD:DD:E3:29:5F:B8:40:04:61:55:4E:24`. Matching private key is not in the accessible project/library files; no plaintext APK link yet. Do not rebuild. Obtain the matching key, decrypt/verify the existing artifact, then upload the APK to CELIKOM Library and share its Library link. PR #179 уже объединён без build marker. Source-only CI прошёл; приватная сборка запускается отдельным main-коммитом с `[build-only-a1-497]`. Извлечь одну APK из зашифрованного артефакта, проверить versionCode, package, signer, SHA-256 и provenance, передать прямую APK-ссылку в чат. Не публиковать Stable/OTA/Floki/Store.
 
 ## Что нельзя трогать
 

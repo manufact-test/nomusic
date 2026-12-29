@@ -1,6 +1,6 @@
 # CELIKOM A1-600 — 100.62 / 24025690: Suggest status survives temporary Source join gaps
 
-**Состояние документа:** PR #179 merged into `main` as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all source-only/prebuild CI passed. The private APK build is being triggered separately now. This document does not claim device runtime acceptance.
+**Состояние документа:** PR #179 merged; all source-only/prebuild CI passed; private build #52511020861 succeeded. Its artifact is encrypted CMS. Plaintext APK delivery is pending the matching recipient private key. No device runtime acceptance is claimed.
 
 ## 1. Симптом и подтверждённая причина
 
@@ -43,15 +43,24 @@
 - [A1-506 UI/current-song regressions](https://github.com/manufact-test/nomusic/actions/runs/52509998732) — PASS
 - [A1-600 private prebuild validation](https://github.com/manufact-test/nomusic/actions/runs/52509998702) — validation PASS; build intentionally skipped
 - [A1-563 protected ID-A/ID-B and Android Java compile](https://github.com/manufact-test/nomusic/actions/runs/52509998688) — PASS
-The private build was intentionally skipped in the validation commit and is now triggered by a separate main commit containing `[build-only-a1-497]`.
 
-## 5. Private candidate
+**Private build:** [Actions #52511020861](https://github.com/manufact-test/nomusic/actions/runs/52511020861) SUCCESS; encrypted artifact ID `18140992420`. The workflow completed APK package, signature, version and provenance gates. CMS decryption is pending the matching private key.
+
+## 5. Private candidate and build facts
 
 - CELIKOM **100.62 / versionCode 24025690**.
 - Package: `pro.celikom.yandex.nativeclonelab`.
-- `UPDATE_EXISTING` over installed 100.61 / 24025689, no uninstall/data wipe.
-- Same owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Private encrypted GitHub Actions delivery only. No public Stable/OTA/Floki/Store release and no first-install.
+- `UPDATE_EXISTING` over installed 100.61 / 24025689, no uninstall/data wipe; `first_install_authorized=false`.
+- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Build #52511020861 SUCCESS, artifact ID `18140992420`. Expected plaintext APK: **72,667,174 bytes**, SHA-256 `e5f85d1ecb6d0c307b6585a482e7d7137b1658f36b22db5e18c841ce9b9ec3aa`. Encrypted CMS SHA-256 `bddeea82261b1b035fb3aaffc32ff23de3a3fd4e16ccec92e7da12d01c7f5098`.
+- Recipient certificate SHA-256: `AA:66:FE:E5:F9:B9:15:2B:62:96:82:3E:37:91:6D:FE:C8:72:ED:E6:AD:DD:E3:29:5F:B8:40:04:61:55:4E:24`.
+- No public Stable/OTA/Floki/Store release and no first-install.
+
+## 6. Delivery blocker — recipient private key required
+
+The GitHub Actions artifact contains CMS EnvelopedData, not a plaintext APK. The manifest/provenance provide the expected APK hash and size, and the workflow verified the produced APK before encryption. However, the matching private key for recipient certificate SHA-256 `AA:66:FE:E5:F9:B9:15:2B:62:96:82:3E:37:91:6D:FE:C8:72:ED:E6:AD:DD:E3:29:5F:B8:40:04:61:55:4E:24` is not present in the accessible CELIKOM Library/Project/Conversation files. The available Android signing P12 has a different certificate and was not used. Do not try another unrelated signing key.
+
+**Next:** owner must place the matching PKCS#12/PEM recipient private key in the private CELIKOM Library (or provide an approved secure plaintext delivery route). Then decrypt the existing artifact, verify exact plaintext SHA/size/package/version/signer, upload the APK to CELIKOM Library and share the Library download link. No rebuild is needed.
 
 ## 6. HONOR 50 acceptance after APK
 
