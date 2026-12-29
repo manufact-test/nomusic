@@ -1,63 +1,108 @@
-# CELIKOM A1-601 — 100.62: очистка устаревшей квитанции Suggest после подтверждённого NONE/NONE
+# CELIKOM A1-601 — 100.63 / 24025691: stale Suggest receipt reconciliation
 
 **Дата:** 29.12.2026  
-**Статус:** кандидат приватного UPDATE_EXISTING 100.63 / versionCode `24025691` поверх 100.62 / `24025690`; исходная ветка PR [#180](https://github.com/manufact-test/nomusic/pull/180), ветка `fix/android-a1-601-normal-suggest-reconcile-20261229`.  
-**Устройство/база:** HONOR 50, установленная CELIKOM 100.62 / versionCode `24025690`; кандидат обновления — 100.63 / `24025691`.
+**Статус:** приватная owner-signed APK 100.63 / versionCode `24025691` собрана и передана владельцу отдельным APK-файлом. Ручная установка и runtime-приёмка на HONOR 50 пока не подтверждены.  
+**База обновления:** CELIKOM 100.62 / versionCode `24025690`. Только `UPDATE_EXISTING`; first install запрещён.
 
-## Состав этой версии
+## Состав 100.63
 
-В PR оставлена только задача №2: устранение устаревшей локальной квитанции «Предложение отправлено», когда администратор удалил заявку и сервер уже подтвердил, что заявки больше нет.
+В релиз вошла только задача №2: устранение устаревшей локальной квитанции «Предложение отправлено», когда администратор удалил заявку и сервер подтвердил, что заявки больше нет.
 
-Первоначальная задача №1 — периодически disabled внутренняя кнопка «Отправить предложение» в обычной форме после ухода с песни и возврата — **удалена из кода и тестов PR**. Предложенная автоматическая проверка при смене song/account identity создавала второй `suggest-presence` и провалила существующий source CI. Это изменение не принимается и не должно возвращаться как workaround. Задача №1 остаётся отдельным расследованием; причина пока не объявлена доказанной.
+Первоначальная задача №1 — редкое disabled/тусклое состояние внутренней кнопки «Отправить предложение» в обычной форме после ухода с песни и возврата — **не исправлена и остаётся открытой**. Она не должна считаться закрытой из-за выпуска 100.63.
 
 ## Задача №2 — устаревшая квитанция после удаления заявки в админке
 
-Для «Предубеждение и гордость — Марсель» ранее была зафиксирована успешная проверка точного ID-B:
+### Исправление
 
-- `IDB_PRESENCE_RESPONSE=NONE`;
-- `IDB_PRESENCE_IDENTITY_CHECK=ACCEPTED`;
-- `IDB_PRESENCE_STORE=APPLIED`;
-- `requestStatus=NONE`, `audioStatus=NONE`.
-
-При этом интерфейс продолжал показывать локальный результат «Предложение отправлено». Причина: persisted receipt очищался при `requestStatus=reviewed`, но не при свежем подтверждённом `NONE/NONE`.
-
-### Оставленное исправление
-
-- Native `publishSongState()` очищает persisted receipt только при реальном доступном status view, не удерживаемом display-only presentation cache, когда `verifiedSerial` строго больше serial, сохранённого вместе с принятым POST, и сервер вернул `requestStatus=NONE`, `audioStatus=NONE`. Сам serial GET, разрешившего POST, сохраняется рядом с квитанцией, переносится при миграции session scope и передаётся renderer отдельным top-level полем `suggestionReceiptVerifiedSerial` в `window-status` payload.
-- Display-only cache с `verifiedSerial=0` не может удалить квитанцию. Повторный WebView с тем же serial, который был до POST, также не может удалить её; только более новый verified GET может подтвердить удаление заявки.
-- В открытой форме in-memory submitted result очищается только после более нового verified serial, чем serial, использованный для принятого POST. Для WebView recreation этот baseline теперь хранится вместе с persisted receipt.
+- Native `publishSongState()` очищает persisted receipt только при реальном доступном status view, не удерживаемом display-only presentation cache, когда `verifiedSerial` строго больше serial, сохранённого вместе с принятым POST, и сервер вернул `requestStatus=NONE`, `audioStatus=NONE`.
+- Serial GET, разрешившего POST, сохраняется рядом с квитанцией, переносится при миграции session/account scope и передаётся renderer отдельным top-level полем `suggestionReceiptVerifiedSerial` в `window-status` payload.
+- Display-only cache с `verifiedSerial=0` и GET с тем же/старым serial не могут удалить легитимную PENDING receipt после WebView recreation.
+- In-memory submitted result очищается только после verified serial новее serial, использованного для принятого POST.
 - `PENDING`, `REVIEWED`, `APPROVED`, UNKNOWN, stale или display-only state не трактуются как подтверждённый NONE.
 
-## Отдельное расследование задачи №1 — без автоматических повторных GET
+### PR и source history
 
-Из runtime handoff известны факты: на 100.62 внутренняя кнопка была визуально disabled в отдельных возвратах к песне, а при последующих заходах снова работала. В диагностике `CELIKOM-A1-Diagnostics-1798551108615.txt` (5 466 строк) отмечено 18 `SUGGEST_PRESENCE_FORM`, 61 `IDB_PRESENCE_GET`, 42 `WEB_UI_DISPATCH`; буквальных stages `SUGGEST_IDB_REUSE` и `SUGGEST_POST` нет. Сырой TXT не публикуется в GitHub; в текущей рабочей сессии доступно только его handoff-описание, не сам файл, поэтому точную последовательность отдельных событий нельзя выдавать за заново проверенную.
+- PR [#180](https://github.com/manufact-test/nomusic/pull/180), merge commit `55506ee49069cfe6bf66d6e56a306aa62c47080c`: хранение POST baseline и очистка только по более новому verified NONE/NONE.
+- PR [#181](https://github.com/manufact-test/nomusic/pull/181), merge commit `52b5e3c65f59bbfeffdd8b7686ee2b1e021b67fa`: baseline serial перемещён в top-level window-status payload, добавлена проверка точной формы payload.
+- Build source SHA: `93127e96775b2bc37d71c6114db3d6dad3ba0516`.
+- Текущий main после delivery cleanup: `02e339d495964026c0a9eaa25b4f8cc65ad258fa`. Между build SHA и текущим main изменились только workflow доставки и удалён одноразовый recipient certificate; application source не менялся.
 
-В текущем renderer внутренняя кнопка зависит не только от серверного `NONE/NONE`, но и от:
+### Приватная APK 100.63
+
+- GitHub Actions [#52562392767](https://github.com/manufact-test/nomusic/actions/runs/52562392767) — SUCCESS.
+- Private encrypted transport artifact: ID `18161644767`, `celikom-a1-601-10063-24025691-update-existing-private-encrypted`.
+- Владельцу передан отдельный обычный файл `CELIKOM-10063-24025691.apk`, не ZIP.
+- Размер: 72 667 174 bytes.
+- SHA-256 переданного APK: `582281edd93ba4bd261828925e7e03bf94d3bffe1755d5f120c05e9c31a2f5e1`.
+- Package: `pro.celikom.yandex.nativeclonelab`.
+- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Install mode: `UPDATE_EXISTING` поверх 100.62; first install не разрешён.
+- Публичного Stable/OTA/Floki/Store/release не было.
+
+Одноразовая конфигурация recipient certificate использовалась только для приватной доставки. После сборки стандартный workflow восстановлен, одноразовый сертификат удалён из репозитория. Публичный plaintext APK в Actions artifact не загружался.
+
+## Задача №1 — отдельное расследование внутренней кнопки Suggest
+
+Предмет расследования — именно внутренняя кнопка `[data-suggest-submit]` «Отправить предложение» внутри открытой формы. Не путать её с верхней кнопкой открытия формы «Предложить песню».
+
+Владелец сообщил, что примерно два раза после ухода с песни и возврата к той же песне внутренняя кнопка была визуально тусклой/disabled; при последующих заходах снова становилась активной. Пользователь уже однозначно подтвердил визуальное disabled-состояние; не переспрашивать это.
+
+Предложенный auto-read при смене song/account identity удалён из production JS и тестов: существующий source CI обнаружил второй `suggest-presence` вместо одного. Не возвращать эту схему. Не добавлять polling, retry loops, timers или GET на каждый payload/переключение.
+
+В renderer состояние внутренней кнопки зависит от:
 - совпадения `suggestionReadIdentity` с текущим song/revision/owner/account key;
 - `verifiedSerial > suggestionReadBaseline`;
 - срока `suggestionReuseValidUntil`;
 - актуального `NONE/NONE`.
 
-При изменении song/account identity renderer сбрасывает локальную готовность. `primeSuggestionRead()` работает только при закрытой форме. Открытие формы запускает один существующий `checkSuggestionRequest()`; native `suggest-presence` может повторно использовать свежий verified GET через `resolveVerifiedContributionForSuggest()`, либо запросить read refresh при отсутствии подходящего proof. Это существующая модель, её нельзя заменять безусловным запросом при каждом payload/identity update.
+При изменении song/account identity renderer сбрасывает локальную готовность. `primeSuggestionRead()` работает только при закрытой форме. Открытие формы запускает один существующий `checkSuggestionRequest()`; native `suggest-presence` может повторно использовать свежий verified GET через `resolveVerifiedContributionForSuggest()`, либо запросить read refresh при отсутствии подходящего proof. Эту модель нельзя заменять безусловным запросом при каждом payload/identity update.
 
-Следующий анализ должен установить, почему при конкретном возврате не совпадает read identity / serial / verified reuse или почему native не возвращает `suggest-presence-reused`. Проверять корреляцию по revision, stateSequence, media digest, account scope, verifiedSerial и результату Source check. Не добавлять повторяющиеся GET, polling, таймеры, retry loops или автоматический запрос при каждом изменении песни. Не ослаблять exact ID-B / account / owner / POST gates.
+Следующий анализ должен установить, почему при конкретном возврате не совпадает read identity / serial / verified reuse или почему native не возвращает `suggest-presence-reused`. Проверять корреляцию по revision, stateSequence, media digest, account scope, verifiedSerial и результату Source check. Не ослаблять exact ID-B/account/owner/POST gates.
 
-## Изменённые файлы
+## Дополнительная диагностика HONOR 50 — 29.12.2026
 
-1. `android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java` — только логика очистки stale receipt; автоматический read-on-song-change удалён.
-2. `android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs` — оставлены проверки persisted/in-memory receipt; A→B→A auto-read тесты удалены.
+В личную Library сохранён новый raw diagnostic:
 
-Документы:
-- `docs/android/CELIKOM-A1-601-10062-NORMAL-SUGGEST-AND-STALE-RECEIPT-20261229.md`
-- `docs/android/NEXT-CHAT.md`
+`/CELIKOM/Android/A1-601/Diagnostics/CELIKOM-A1-Diagnostics-1798552410686.txt`
 
-## Проверки и ограничения
+- 1 672 084 bytes; 5 802 lines.
+- SHA-256: `d2144a2acc9bbfbf1c50ee247b53c34814aaa1533937a639159a382c2f744914`.
+- Внутри `WINDOW_BUILD_VERSION=V24025690`: лог относится к 100.62, не к 100.63.
+- `CELIKOM_SONG_STATUS_TRACE`: 1 062.
+- `SUGGEST_PRESENCE_FORM`: 3 (2 OPENED, 1 REUSED).
+- `IDB_PRESENCE_GET`: 65 (18 STARTED, 47 SKIPPED).
+- `IDB_PRESENCE_REFRESH`: 5 STARTED.
+- `WEB_UI_DISPATCH`: 25 STARTED.
+- `WINDOW_STATUS_PAYLOAD`: 4 (3 PENDING, 1 NONE).
+- `WINDOW_STATUS_APPLY`: 7 APPLIED.
+- Два GET skip-события содержат `SOURCE_READY_SESSION_NOT_JOINED`; позже для той же revision встречаются новые exact-ID-B GET. Это направление для read-only сопоставления, но не доказанная причина disabled-кнопки.
+- В quality summary указаны 1 875 775 dropped bytes / 5 796 dropped events, 176 compacted events и 264 dropped priority events. Диагностическая сессия неполная.
+- В логе нет прямого события, фиксирующего DOM-свойство disabled у `[data-suggest-submit]`. Не выдавать косвенную корреляцию за доказанную причину.
 
-- Предыдущий CI на варианте с auto-read провалился: тест `test_embedded_webpanel_native_js_keeps_current_song_and_ctas_atomic` зафиксировал два `suggest-presence` вместо одного. Это и есть причина удаления первой правки.
-- После удаления первой правки и привязки receipt к serial принятого POST требуется повторный source-only CI. До его завершения PASS не заявляется.
-- Разрешена только приватная UPDATE_EXISTING APK 100.63 / 24025691 после PASS source/prebuild gates. Не публиковать в Stable/OTA/Floki/Store; не загружать plaintext APK в публичные Actions artifacts.
-- Не менять ID-A/ID-B resolver, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, аудиоядро, FileInfo/Cipher/renderer/MediaPeriod/cache/Start/Stop, API/server/admin, Windows, Chrome extension, Stable/OTA/Floki/Store.
+Скриншот сохранён рядом в Library: `Screenshot_20261229_165325.webp`. Он показывает активную зелёную квитанцию «Предложение отправлено» для «Предубеждение и гордость — Марсель», а внизу — отдельную подпись «Версия песни CELIKOM ещё не загружена». Это не кадр отказавшей кнопки и не доказательство состояния disabled.
 
-## Следующий шаг
+Ранее handoff ссылался также на `CELIKOM-A1-Diagnostics-1798551108615.txt` (5 466 строк). Не путать два разных файла. Сырые диагностические TXT не коммитить в публичный GitHub.
 
-Проверить source-only CI обновлённого PR #180. После PASS собрать только приватную UPDATE_EXISTING APK 100.63 / `24025691` поверх 100.62. Первая задача остаётся открытой; её неудачная автоматическая проверка удалена и в релиз не входит.
+Если после установки 100.63 появится новая проблема, нужен новый diagnostic TXT именно с `WINDOW_BUILD_VERSION=V24025691`. Текущая диагностика 100.62 не является runtime-доказательством для 100.63.
+
+## Изменённые application files для задачи №2
+
+1. `android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java` — логика очистки stale receipt; auto-read-on-song-change удалён.
+2. `android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs` — regression tests для persisted/in-memory receipt; A→B→A auto-read тесты удалены.
+
+## Жёсткие ограничения
+
+- Не менять ID-A/ID-B resolver/identity/proof, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`.
+- Не менять аудиоядро: FileInfo/Cipher/Exo/DataSource/Renderer/MediaPeriod/cache/source selection/queue/preload/Start/Stop/playback/decoder.
+- Не менять API/server/admin/auth/site, Windows или Chrome extension.
+- Не менять нижний статус аудиоверсии и не смешивать его с Suggest.
+- Не добавлять polling, retries, timers, auto-read при смене identity, GET на каждый payload или второй `suggest-presence`.
+- Не ослаблять exact ID-B/account/owner/POST gates и защищённые CI/GOLDEN checks.
+- Не использовать IDA и не заниматься самостоятельным reverse engineering.
+- Не выпускать Stable/OTA/Floki/Store/public release; не удалять приложение и не очищать данные.
+
+## Текущий следующий шаг
+
+100.63 уже собрана и передана. Сейчас никаких новых изменений и сборок не требуется. Следующий чат должен только прочитать проект, PR #180/#181 и диагностику, доложить подтверждённые факты и ограничения, затем остановиться и ждать владельца. Ручная проверка 100.63 на HONOR 50 остаётся за владельцем; не заявлять runtime PASS до его подтверждения.
+
+Актуальное первое сообщение следующему чату: `docs/android/CELIKOM-A1-601-10063-START-NEXT-CHAT-20261229.md`.
