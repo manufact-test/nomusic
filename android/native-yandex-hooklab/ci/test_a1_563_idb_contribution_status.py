@@ -167,7 +167,8 @@ def main():
     assert 'lastVerifiedContributionAccountScope,live.accountScope' in current_web
     assert 'revision,ownerEpoch,live.accountScope,0L' in current_web
     assert 'lastVerifiedContributionDisplay=null;' in current_web
-    assert 'VERIFIED_CONTRIBUTION_DISPLAY.resolve(state.song' in current_web
+    assert 'VERIFIED_CONTRIBUTION_DISPLAY.resolve(' in current_web
+    assert 'state.song,state.revision,state.ownerEpoch,live' in current_web
     assert 'if(activePanel!=this)return live;' in current_web
     assert 'background.resolveVerifiedContributionForSuggest(' in current_web
     assert 'control.requestTrack(verified.trackIdB,' in current_web
