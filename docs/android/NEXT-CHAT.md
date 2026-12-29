@@ -5,12 +5,12 @@
 **Задача №1 — внутренняя кнопка «Отправить предложение» в обычной форме — НЕ исправлена.** Предложенный auto-read при смене song/account identity удалён из production JS и тестов: существующий source CI обнаружил второй `suggest-presence` вместо одного. Не возвращать эту схему, не добавлять polling/retry/timers и не запускать GET на каждый payload/переключение. Это отдельное read-only расследование; точная причина пока не доказана.
 
 **Что осталось в PR #180:**  
-- Native persisted receipt очищается только по фактическому exact-ID-B status view с `available=true`, `presentationHeld=false`, `requestStatus=NONE`, `audioStatus=NONE` и `verifiedSerial` строго больше serial, сохранённого при принятом POST. Baseline хранится рядом с квитанцией и переносится при миграции account/session scope.
+- Native persisted receipt очищается только по фактическому exact-ID-B status view с `available=true`, `presentationHeld=false`, `requestStatus=NONE`, `audioStatus=NONE` и `verifiedSerial` строго больше serial, сохранённого при принятом POST. Baseline хранится рядом с квитанцией, переносится при миграции account/session scope и приходит renderer отдельным top-level полем `suggestionReceiptVerifiedSerial` в `window-status` payload.
 - Display-only cache с serial 0 и старый NONE GET, serial которого равен baseline POST, не очищают квитанцию.
 - In-memory submitted result очищается только при verified serial новее serial, использованного для принятого POST.
 - Регрессии: display-only NONE; тот же serial до POST сохраняет PENDING receipt после WebView recreation; более новый verified NONE/NONE после удаления заявки очищает его.
 
-**Текущий результат CI:** после удаления auto-read и добавления persisted POST baseline serial выполняется повторный source-only CI. До PASS сборку не запускать.
+**Текущий результат CI:** Android/general/Windows source checks для PR #180 прошли. Private build #605 был запущен, но его артефакт **не использовать**: при финальной проверке обнаружено, что serial baseline был вложен в contribution object, тогда как renderer читает top-level поле. PR #181 добавляет top-level передачу и тест на точную форму payload; нужен повторный source-only CI и private build #606.
 
 **Расследование задачи №1:** исходный runtime handoff ссылается на `CELIKOM-A1-Diagnostics-1798551108615.txt` (5 466 строк; 18 Suggest form opens, 61 ID-B GET, 42 Web UI dispatch). Сырой TXT не коммитить. В текущей сессии доступно только handoff-описание, не сами байты TXT, поэтому не утверждать, что точная цепочка уже повторно проверена. Сопоставлять song/revision/owner/account identity, stateSequence, media digest, verifiedSerial, `suggestionReadIdentity`, `suggestionReadBaseline`, `suggestionReuseValidUntil`, native `suggest-presence` / `suggest-presence-reused` и exact Source proof. Не смешивать с нижним `WINDOW_STATUS_PAYLOAD` — он относится к аудиоверсии, не к заявке Suggest.
 

@@ -4,7 +4,7 @@
 - Scope: only task 2 — persist the verified ID-B serial used by the accepted Suggest POST with its local receipt; a same/older NONE/NONE GET cannot erase a legitimate PENDING receipt after WebView recreation; only a newer exact-ID-B NONE/NONE GET clears the stale receipt after admin deletion.
 - Task 1: intermittent disabled/grey inner Suggest submit button remains unresolved. The failed automatic GET-on-song-change workaround was removed from JavaScript and tests. No polling, retry loop, or per-payload GET is included.
 - Protected areas: no ID-A/ID-B resolver or identity changes, no audio core, no Start/Stop, no API/server/admin, Windows or Chrome extension changes.
-- Source checks: pending for the final A1-601 candidate commit. Build only after all source/prebuild checks PASS.
+- Source checks for PR #180 passed. Private build #605 is superseded and must not be installed: a final payload review found the receipt baseline serial was nested under contribution while the renderer reads it from top-level window-status state. PR #181 moves the field to the top level and adds a static regression assertion; only the next successful build after PR #181 may be used.
 - Delivery: the owner-private workflow encrypts the APK with the pinned CMS recipient certificate and uploads only the encrypted artifact. The matching recipient private key is not available in the connected Library/Project/Conversation files; an installable plaintext APK cannot be delivered until the owner decrypts the artifact locally or provides the matching private key through an approved secure route.
 - Install target: update over 100.62 only; do not uninstall or clear app data. Verify package and signing certificate before installation.
 
