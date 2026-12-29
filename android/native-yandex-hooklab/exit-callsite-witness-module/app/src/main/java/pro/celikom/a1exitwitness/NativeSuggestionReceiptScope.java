@@ -230,7 +230,8 @@ final class NativeSuggestionReceiptScope {
     private static void copyVerifiedSerial(
             Preferences preferences,String fromReceiptKey,String toReceiptKey) {
         String serial=preferences.get(serialKey(fromReceiptKey));
-        if (serial != null) preferences.put(serialKey(toReceiptKey),serial);
+        if (serial != null && !preferences.put(serialKey(toReceiptKey),serial))
+            preferences.put(serialKey(toReceiptKey),Long.toString(Long.MAX_VALUE));
     }
 
     static void clear(

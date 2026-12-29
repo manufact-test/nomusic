@@ -1,6 +1,6 @@
-## A1-601 — 29.12.2026: 100.62: stale Suggest receipt fix; ordinary-form button remains under investigation
+## A1-601 — 29.12.2026: private 100.63 / 24025691 over installed 100.62
 
-**Состав draft PR #180:** оставлена только задача №2 — очистка устаревшей локальной квитанции «Предложение отправлено» после свежего подтверждённого серверного `NONE/NONE`.
+**Состав PR #180:** только задача №2 — очистка устаревшей локальной квитанции «Предложение отправлено» после свежего exact-ID-B `NONE/NONE`, причём GET должен быть новее serial, сохранённого при принятом POST. Кандидат — приватная UPDATE_EXISTING 100.63 / `24025691` поверх установленной 100.62 / `24025690`.
 
 **Задача №1 — внутренняя кнопка «Отправить предложение» в обычной форме — НЕ исправлена.** Предложенный auto-read при смене song/account identity удалён из production JS и тестов: существующий source CI обнаружил второй `suggest-presence` вместо одного. Не возвращать эту схему, не добавлять polling/retry/timers и не запускать GET на каждый payload/переключение. Это отдельное read-only расследование; точная причина пока не доказана.
 
@@ -10,13 +10,13 @@
 - In-memory submitted result очищается только при verified serial новее serial, использованного для принятого POST.
 - Регрессии: display-only NONE; тот же serial до POST сохраняет PENDING receipt после WebView recreation; более новый verified NONE/NONE после удаления заявки очищает его.
 
-**Текущий результат CI:** предыдущий вариант с auto-read провалил `test_embedded_webpanel_native_js_keeps_current_song_and_ctas_atomic`: вместо одного `suggest-presence` появилось два. После удаления auto-read требуется новый source-only CI; PASS пока не заявлять.
+**Текущий результат CI:** после удаления auto-read и добавления persisted POST baseline serial выполняется повторный source-only CI. До PASS сборку не запускать.
 
 **Расследование задачи №1:** исходный runtime handoff ссылается на `CELIKOM-A1-Diagnostics-1798551108615.txt` (5 466 строк; 18 Suggest form opens, 61 ID-B GET, 42 Web UI dispatch). Сырой TXT не коммитить. В текущей сессии доступно только handoff-описание, не сами байты TXT, поэтому не утверждать, что точная цепочка уже повторно проверена. Сопоставлять song/revision/owner/account identity, stateSequence, media digest, verifiedSerial, `suggestionReadIdentity`, `suggestionReadBaseline`, `suggestionReuseValidUntil`, native `suggest-presence` / `suggest-presence-reused` и exact Source proof. Не смешивать с нижним `WINDOW_STATUS_PAYLOAD` — он относится к аудиоверсии, не к заявке Suggest.
 
-**Запрещено:** APK/100.63, merge PR, Stable/OTA/Floki/Store/publication; любые изменения ID-A/ID-B resolver/proof, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, аудиоядра, API/server/admin, Windows или Chrome extension. Не менять нижний статус аудиоверсии.
+**Запрещено:** публичный Stable/OTA/Floki/Store/publication; APK допускается только приватная UPDATE_EXISTING 100.63 после PASS всех source/prebuild gates; любые изменения ID-A/ID-B resolver/proof, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, аудиоядра, API/server/admin, Windows или Chrome extension. Не менять нижний статус аудиоверсии.
 
-**Следующий шаг:** получить source-only CI после очистки PR и продолжить расследование первой задачи без повторных GET. Остановиться, когда обе задачи отдельно исправлены и подтверждены; только после этого переходить к приватной APK.
+**Следующий шаг:** после PASS source-only CI — приватная сборка 100.63 / `24025691` поверх 100.62. Первая задача остаётся открытой; никаких автоматических GET/polling в релизе нет.
 
 **Read next:** `CELIKOM-A1-601-10062-NORMAL-SUGGEST-AND-STALE-RECEIPT-20261229.md`, затем PR #180 diff.
 

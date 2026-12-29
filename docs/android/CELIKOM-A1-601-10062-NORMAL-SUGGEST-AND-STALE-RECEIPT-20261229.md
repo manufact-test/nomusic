@@ -1,8 +1,8 @@
 # CELIKOM A1-601 — 100.62: очистка устаревшей квитанции Suggest после подтверждённого NONE/NONE
 
 **Дата:** 29.12.2026  
-**Статус:** source-only draft PR [#180](https://github.com/manufact-test/nomusic/pull/180), ветка `fix/android-a1-601-normal-suggest-reconcile-20261229`.  
-**Устройство/база:** HONOR 50, CELIKOM 100.62 / versionCode `24025690`.
+**Статус:** кандидат приватного UPDATE_EXISTING 100.63 / versionCode `24025691` поверх 100.62 / `24025690`; исходная ветка PR [#180](https://github.com/manufact-test/nomusic/pull/180), ветка `fix/android-a1-601-normal-suggest-reconcile-20261229`.  
+**Устройство/база:** HONOR 50, установленная CELIKOM 100.62 / versionCode `24025690`; кандидат обновления — 100.63 / `24025691`.
 
 ## Состав этой версии
 
@@ -54,10 +54,10 @@
 ## Проверки и ограничения
 
 - Предыдущий CI на варианте с auto-read провалился: тест `test_embedded_webpanel_native_js_keeps_current_song_and_ctas_atomic` зафиксировал два `suggest-presence` вместо одного. Это и есть причина удаления первой правки.
-- После удаления первой правки требуется повторный source-only CI. До его завершения PASS не заявляется.
+- После удаления первой правки и привязки receipt к serial принятого POST требуется повторный source-only CI. До его завершения PASS не заявляется.
 - APK не собирать, 100.63 не создавать, PR не сливать без отдельного решения владельца.
 - Не менять ID-A/ID-B resolver, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, аудиоядро, FileInfo/Cipher/renderer/MediaPeriod/cache/Start/Stop, API/server/admin, Windows, Chrome extension, Stable/OTA/Floki/Store.
 
 ## Следующий шаг
 
-Проверить source-only CI обновлённого PR #180. Параллельно продолжить read-only расследование обычной формы Suggest. Остановиться после доказанной и протестированной готовности обеих задач; APK выпускать только после этого по отдельному owner build workflow.
+Проверить source-only CI обновлённого PR #180. После PASS собрать только приватную UPDATE_EXISTING APK 100.63 / `24025691` поверх 100.62. Первая задача остаётся открытой; её неудачная автоматическая проверка удалена и в релиз не входит.

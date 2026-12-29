@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A1-496 fail-closed scoped prebuild gate against OWNER GO 24025620 source."""
-# A1-600 private build trigger: source-only gates passed on merge commit ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4; request one owner-signed 100.62 UPDATE_EXISTING artifact only.
+# A1-601 private build gate: task 2 receipt reconciliation only; private 100.63 UPDATE_EXISTING over 100.62; task 1 disabled-button issue remains separate and unchanged.
 from pathlib import Path
 import os,subprocess,sys,json,datetime as dt,ast
 ROOT=Path(__file__).resolve().parents[3]
@@ -84,7 +84,7 @@ def main():
     # A1-591: private 100.58 / 24025686 Upload GET reuse; Suggest 100.57 HONOR 50 runtime PASS; no Stable/OTA/Floki.
     if os.getenv("CELIKOM_A1_EXPECTED_BRANCH",os.getenv("GITHUB_REF_NAME",""))!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
-    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025690":
+    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025691":
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
     if os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED","")!="1":
         raise SystemExit("A1_496_INSTALL_PERMISSION_DISABLED")
@@ -124,7 +124,7 @@ def main():
     # test_a1_495_status.py pins the reviewed ExitCallsiteWitness, background, and identity blobs.
     # Pin complete Java blobs; any later unreviewed change still fails closed.
     idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"
-    # A1-600 approves only same-song verified GET retention across a temporary Source join gap and one final ID-B check before Suggest POST; ID-B identity and audio remain pinned.
+    # A1-601 approves only same-song verified GET retention across a temporary Source join gap and one final ID-B check before Suggest POST; ID-B identity and audio remain pinned.
     # explicit resolution/GET/response/WebView trace plus empty-success normalization.
     # The ID-B proof resolver and one-shot submission wait remain pinned to A1-571.
     approved_status_blobs={
@@ -198,7 +198,7 @@ def main():
     assert '(A1_502_MAIN_BRANCH, 24025687),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025688),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025689),' in builder
-    assert '(A1_502_MAIN_BRANCH, 24025690),' in builder
+    assert '(A1_502_MAIN_BRANCH, 24025691),' in builder
     version_guard = next((line for line in builder.splitlines() if 'int(VERSION) in (' in line), '')
     assert '24025666' in version_guard
     assert '24025668' in version_guard
@@ -221,7 +221,7 @@ def main():
     assert '24025687' in version_guard
     assert '24025688' in version_guard
     assert '24025689' in version_guard
-    assert '24025690' in version_guard
+    assert '24025691' in version_guard
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()
     assert "implementation(files(apksignerJar))" in app_gradle
@@ -240,7 +240,7 @@ def main():
         proof={"schema":1,"status":"PASS","source":git("rev-parse","HEAD"),
                "owner_accepted_source":BASE,
                "accepted_source_versionCode":24025620,
-               "candidate_versionCode":24025690,
+               "candidate_versionCode":24025691,
                "changed_android_paths":sorted(touched),
                "audit_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
         (folder/"A1-497-EXACT-SCOPE-PROOF.json").write_text(

@@ -1,3 +1,15 @@
+## A1-601 — 29.12.2026: PRIVATE 100.63 / 24025691 CANDIDATE — STALE SUGGEST RECEIPT FIX ONLY
+
+- Target: private owner-signed UPDATE_EXISTING 100.63 / versionCode 24025691 over installed 100.62 / 24025690. No Stable/OTA/Floki/Store/public release.
+- Scope: only task 2 — persist the verified ID-B serial used by the accepted Suggest POST with its local receipt; a same/older NONE/NONE GET cannot erase a legitimate PENDING receipt after WebView recreation; only a newer exact-ID-B NONE/NONE GET clears the stale receipt after admin deletion.
+- Task 1: intermittent disabled/grey inner Suggest submit button remains unresolved. The failed automatic GET-on-song-change workaround was removed from JavaScript and tests. No polling, retry loop, or per-payload GET is included.
+- Protected areas: no ID-A/ID-B resolver or identity changes, no audio core, no Start/Stop, no API/server/admin, Windows or Chrome extension changes.
+- Source checks: pending for the final A1-601 candidate commit. Build only after all source/prebuild checks PASS.
+- Delivery: the owner-private workflow encrypts the APK with the pinned CMS recipient certificate and uploads only the encrypted artifact. The matching recipient private key is not available in the connected Library/Project/Conversation files; an installable plaintext APK cannot be delivered until the owner decrypts the artifact locally or provides the matching private key through an approved secure route.
+- Install target: update over 100.62 only; do not uninstall or clear app data. Verify package and signing certificate before installation.
+
+---
+
 ## A1-600 — 29.12.2026: PRIVATE 100.62 / 24025690 — HONOR50 TESTED; INTERMITTENT DISABLED SUGGEST BUTTON UNDER REVIEW
 
 - **State:** implementation is on `feature/android-a1-600-suggest-proof-gap-20261229`; PR #179 merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all four source-only/prebuild workflows PASS. Private build #52511020861 succeeded; encrypted artifact 18140992420 is ready. Direct plaintext delivery awaits the matching CMS recipient private key. Candidate version CELIKOM 100.62 / `24025690`, `UPDATE_EXISTING` over 100.61 / `24025689`.
