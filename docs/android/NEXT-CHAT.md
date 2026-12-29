@@ -1,3 +1,15 @@
+# CELIKOM A1-599 — АКТУАЛЬНО НА 29.12.2026: HONOR 50 100.60 notification Suggest REOPEN сломан; NEXT → узкий UI FIX и ПРИВАТНАЯ APK 100.61
+
+**ВАЖНО: НОВЫЙ TOP PRIORITY.** Пользователь подтвердил на физическом HONOR 50, что новая `100.60 / 24025688` поставилась, но исправление P1 не до конца работает. «Мало мало — Цинк Уродов» (exact selected original ID-B `53151391`) уже server `requestStatus=pending` / audio `none`. Через логотип/первый notification-open зелёная карточка «Предложение уже на проверке», **при повторном входе через Android-шторку** после закрытия панели — карточка исчезает и появляется **disabled** «Отправить предложение». Пользователь прислал два скриншота и `CELIKOM-A1-Diagnostics-1798530186685.txt`. Новое исходное обследование: серверный `PENDING` `GET`/identity `ACCEPTED`/store `APPLIED`, но при новой WebView `IDB_PRESENCE_WEBVIEW_PAYLOAD=UNKNOWN`, `GET=SKIPPED;SOURCE_READY_SESSION_NOT_JOINED`. `WINDOW_STATUS_PAYLOAD=NONE` = **аудиоверсия**, не заявка! Точная причина UI race подлежит доказательству; raw log не коммитить.
+
+**ЧИТАТЬ И ИСПОЛНИТЬ В ЭТОМ ПОРЯДКЕ:** [Первое сообщение для следующего чата](CELIKOM-A1-599-START-NEXT-CHAT-20261229.md), [ПОЛНОЕ ТЗ A1-599](CELIKOM-A1-599-10061-NOTIFICATION-SUGGEST-REOPEN-TZ-20261229.md), [sanitized forensic с номерами строк TXT](CELIKOM-A1-599-10060-HONOR50-NOTIFICATION-SUGGEST-FORENSICS-20261229.md). Там однозначные границы: **ID-A / ID-B / аудиоядро / FileInfo / Cipher / renderer / Start/Stop НЕ ТРОГАТЬ**. Исправлять только notification/WebPanel read-only pending presentation, русскую типографику `у\u00a0администраторов`, добавить воспроизводящий тест второго/следующего notification-open, не делать extra POST. Нельзя считать `UNKNOWN` серверным `NONE` и нельзя делать «Отправить» enabled на pending.
+
+**РАЗРЕШЕНИЕ ВЛАДЕЛЬЦА:** после безопасной правки/полного зелёного CI самостоятельно изготовить и скинуть **ОДНУ ПРИВАТНУЮ owner-signed UPDATE_EXISTING APK**, ориентир `100.61/24025689` поверх установленной `100.60/24025688`, без запроса дополнительного GO. Только прямой APK, signer/provenance/SHA, не ZIP, не Stable/OTA/Floki/Store/first-install. Публичный релиз и audio P0 по-прежнему НЕ подтверждены.
+
+**ОТЛОЖЕННЫЙ АУДИО P0 A1-598:** пользователь НЕ успел проверить reprepare newly-approved same-song в 100.60, потому что обнаружил UI bug. `A1_598_APPROVED_SOURCE_REFRESH` в урезанном TXT нет; **не доказывает ни PASS, ни FAIL**. Код P0 НЕ МЕНЯТЬ в A1-599. После новой APK пользователь отдельно проверит живой transition и сообщит, работает ли.
+
+---
+
 # CELIKOM A1-598 / 29.12.2026 — ПРИВАТНАЯ APK 100.60 ГОТОВА, ЖДЁМ HONOR 50 ПРОВЕРКУ
 
 **Последнее актуальное состояние:** владелец прямо разрешил сборку приватной APK после source-only P0/P1/P2 исправлений. PR [#177](https://github.com/manufact-test/nomusic/pull/177) **squash-merged в main** commit `4434ff592e588b0eb3c09453f5497c1ac099bdec` с ровно одним private-build trigger. **CELIKOM 100.60 / `24025688`** собрана/подписана и передана владельцу отдельной извлечённой APK (не ZIP). 
