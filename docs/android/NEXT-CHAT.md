@@ -1,3 +1,23 @@
+## A1-601 — 29.12.2026: 100.62 normal Suggest A→B→A + stale receipt fix (source-only draft PR #180)
+
+**Критичное уточнение владельца:** первая проблема относится только к обычной встроенной форме CELIKOM. Пользователь обычным способом переключает песни, открывает «Предложить песню» и видит, что внутренняя «Отправить предложение» иногда тусклая/disabled. Системная Android-шторка и уведомления к этому сценарию НЕ относятся. Исторический A1-599 notification workflow ниже не является описанием текущего дефекта.
+
+**Что исправлено в draft PR #180:** https://github.com/manufact-test/nomusic/pull/180
+
+1. При смене song/account identity открытая обычная форма теперь запускает существующий read-only `suggest-presence` для новой identity. До свежего exact-ID-B `NONE/NONE` кнопка остаётся disabled; POST этим refresh не запускается. Это закрывает UI-gap: `renderCurrentSong()` сбрасывал readiness, а `primeSuggestionRead()` прекращал работу, поскольку форма уже была открыта.
+2. Для «Предубеждение и гордость — Марсель» диагностика показала exact-ID-B `requestStatus=NONE` / `audioStatus=NONE`, но локальная квитанция «Предложение отправлено» сохранялась. Теперь fresh actual verified NONE/NONE очищает persisted receipt; display-only `verifiedSerial=0` не может его очистить. In-memory результат очищается только после serial, более нового, чем GET, использованный для принятого POST.
+
+**Ветка:** `fix/android-a1-601-normal-suggest-reconcile-20261229`  
+**Head:** `99e8fb553c5f1aeddfa3f65ae671819ca2ec87df` (плюс документационный коммит A1-601).  
+**Изменены:** `NativeCelikomWebPanel.java`, `webpanel-current-song.test.mjs`, этот handoff и A1-601 report.  
+**Проверки:** extracted real JS renderer V8 harness: ordinary A→B→A PASS; newer verified NONE clears stale receipt PASS. JS/test syntax PASS. Полный Android Java compile / source-only CI пока не заявляется как PASS.
+
+**Жёсткие ограничения:** APK не собирать; не создавать 100.63; PR не сливать без решения владельца. ID-A/ID-B resolver, `NativeIdBCurrentSongIdentity`, `NativeTrackContributionPresence`, `NativeWindowSongPresence`, `ExitCallsiteWitness`, аудиоядро, API/server/admin, Windows и Chrome extension не изменялись. Нет Stable/OTA/Floki/Store/publication.
+
+**Read next:** `CELIKOM-A1-601-10062-NORMAL-SUGGEST-AND-STALE-RECEIPT-20261229.md`, затем PR #180 diff. A1-600 и A1-599 ниже — исторические записи, не переопределяют текущий обычный in-app сценарий.
+
+---
+
 ## A1-600 — 29.12.2026: 100.62 HONOR 50 runtime follow-up — intermittent disabled inner Suggest button (investigation only)
 
 **Текущий статус:** A1-600 PR #179 merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all four source-only/prebuild workflows PASS. Private build 100.62 / versionCode `24025690` был подготовлен. Владелец уже проверяет CELIKOM 100.62 на HONOR 50; его текущий диагностический TXT содержит `WINDOW_BUILD_VERSION=V24025690`. Не повторять сборку и не создавать 100.63.
