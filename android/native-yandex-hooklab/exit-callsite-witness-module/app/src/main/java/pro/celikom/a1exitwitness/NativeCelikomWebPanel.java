@@ -1312,26 +1312,21 @@ final class NativeCelikomWebPanel {
                         background.refreshContributionStatusForRead();
                         return;
                     }
-                    if(!songState.same(suggested,false)
-                            ||!matchesPublisherForAction(suggested,suggestionPublisherId)
-                            ||!canSuggestWindow(suggested)
-                            ||!background.currentSuggestSourceMatches(suggested,verified)) {
+                    if(!songState.same(suggested,false)) {
                         traceSuggestion("SUGGEST_IDB_REUSE","REJECTED","TRACK_OR_ACCOUNT_CHANGED");
                         suggestionRequests.finish(requestTicket);
                         sendSuggestionResult("track_changed",suggestionRequestToken,clientSuggestionIdentity);
                         return;
                     }
                     traceSuggestion("SUGGEST_IDB_REUSE","GET_VERIFIED","NONE_NONE");
-                    traceSuggestion("SUGGEST_IDB_REUSE","CURRENT_MATCH","EXACT_SOURCE");
+                    traceSuggestion("SUGGEST_IDB_REUSE","CURRENT_MATCH","SAME_SONG_ACCOUNT_REVISION");
                     sendSuggestionStage("post",suggestionRequestToken,clientSuggestionIdentity);
-                    traceSuggestion("SUGGEST_POST","STARTED","EXACT_VERIFIED_GET");
+                    traceSuggestion("SUGGEST_POST","STARTED","VERIFIED_GET_FINAL_IDB_CHECK");
                     control.requestTrack(verified.trackIdB,suggested.artist,suggested.title,
-                    ()->matchesPublisherForAction(suggested,suggestionPublisherId)
-                        &&background.currentSuggestSourceMatches(suggested,verified)
+                    ()->songState.same(suggested,false)
+                        &&matchesPublisherForAction(suggested,suggestionPublisherId)
                         &&canSuggestWindow(suggested)
-                        &&!control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
-                        &&!control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
-                        &&!songState.hasSignedGrantApproval(suggested,control.ownerEpoch()),status->{
+                        &&background.currentSuggestSourceMatches(suggested,verified),status->{
                         traceSuggestion("SUGGEST_POST","COMPLETED",status);
                         if(!suggestionRequests.isCurrent(requestTicket)) {
                             traceSuggestion("SUGGEST_RESULT","IGNORED","SUPERSEDED_REQUEST");
