@@ -2,7 +2,7 @@
 
 **Первое сообщение следующему чату:** [CELIKOM-A1-602-10064-APPROVED-AUDIO-ACTUAL-PLAYBACK-GATE-HANDOFF-20261229.md](CELIKOM-A1-602-10064-APPROVED-AUDIO-ACTUAL-PLAYBACK-GATE-HANDOFF-20261229.md). Это действующая передача и полное ТЗ. Она supersedes прежний read-only handoff A1-601; старые A1-601/A1-600 документы остаются историей.
 
-**Текущий main HEAD:** `13e5e55186b8b7f100c4101ed50c5f62bdb1a950` (docs-only handoff commit); application-source HEAD: `eeef7a2bd8873b384d565294a4c2d7935267f9ee`. **Последняя выданная APK:** 100.63 / 24025691, private owner-signed UPDATE_EXISTING; [Actions #52562392767](https://github.com/manufact-test/nomusic/actions/runs/52562392767) SUCCESS; APK SHA-256 `582281edd93ba4bd261828925e7e03bf94d3bffe1755d5f120c05e9c31a2f5e1`. 100.64 / 24025692 — только следующий кандидат после проверки version guards; APK ещё нет.
+**Последний application-source HEAD:** `eeef7a2bd8873b384d565294a4c2d7935267f9ee`; последующие изменения main — только docs-only handoff commits. Перед работой получи актуальный main HEAD. **Последняя выданная APK:** 100.63 / 24025691, private owner-signed UPDATE_EXISTING; [Actions #52562392767](https://github.com/manufact-test/nomusic/actions/runs/52562392767) SUCCESS; APK SHA-256 `582281edd93ba4bd261828925e7e03bf94d3bffe1755d5f120c05e9c31a2f5e1`. 100.64 / 24025692 — только следующий кандидат после проверки version guards; APK ещё нет.
 
 **Задача A1-602:** одобрение не равно работающему аудио. Ожидание до подтверждения CELIKOM bytes + фактического PLAYING для той же песни. Только после первого подтверждённого PLAYING рабочий статус и блокировка обеих кнопок «Загрузить версию» / «Предложить песню» в основном окне и шторке. PAUSED/BUFFERING без предыдущего PLAYING не считать работой.
 

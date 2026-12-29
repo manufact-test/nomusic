@@ -29,7 +29,7 @@
 
 На момент передачи:
 
-- Текущий main HEAD: `b79fb0dded8fd0770a11233b3fedc6c9fbe9407b` (docs-only handoff commits); последний application-source HEAD: `eeef7a2bd8873b384d565294a4c2d7935267f9ee`.
+- Последний application-source HEAD: `eeef7a2bd8873b384d565294a4c2d7935267f9ee`; после него в main добавлены только docs-only handoff commits. Перед началом работы обязательно получи актуальный main HEAD.
 - Последняя выпущенная приватная APK: CELIKOM 100.63 / versionCode 24025691.
 - Build run 100.63: [Actions #52562392767](https://github.com/manufact-test/nomusic/actions/runs/52562392767), SUCCESS.
 - APK: CELIKOM-10063-24025691.apk; 72 667 174 bytes.
