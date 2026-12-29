@@ -135,6 +135,18 @@ final class ModeTransitionSourceReadWitness {
         if(dataSource==null || nativeSource==null || setterGeneration<0L)return;
         Source source=ensure(dataSource);
         if(source==null)return;
+        if(source.selectionGeneration!=setterGeneration) {
+            // A new selected-source generation cannot inherit bytes consumed
+            // by the previous generation, even when Exo reuses the DataSource.
+            source.openObserved=false;
+            source.readObserved=false;
+            source.openedEpoch=-1L;
+            source.openedEnabled=false;
+            source.kind="UNKNOWN";
+            source.patchOrdinal=0L;
+            source.patchEpoch=-1L;
+            source.recordThisOpen=false;
+        }
         source.selectionGeneration=setterGeneration;
         source.setterBirthEpoch=-1L;
         for(SetterBirth birth:setterBirths)

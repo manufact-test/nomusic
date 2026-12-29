@@ -23,12 +23,31 @@ const shadeSource = readFileSync(resolve(
 const backgroundSource = readFileSync(resolve(
   here, "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
 ), "utf8");
+const exitSource = readFileSync(resolve(
+  here, "../app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java"
+), "utf8");
+const readWitnessSource = readFileSync(resolve(
+  here, "../app/src/main/java/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitness.java"
+), "utf8");
 assert.match(shadeSource,/background==null\?this\.catalogue:background\.presence\(\)/,
   "shade actions read the same verified background catalogue as the menu");
 assert.match(shadeSource,/if\(background==null\)\s+catalogue\.observe\(/,
   "shade does not issue a second metadata/HTTP check when background is ready");
 assert.doesNotMatch(backgroundSource,/hasFreshVerifiedNoneForSuggest\(/,
   "the A1-580 byte-pinned background must stay unchanged");
+assert.match(javaSource,/String versionLabel=new NativeWindowSongPresence\.View/);
+assert.match(javaSource,/ExitCallsiteWitness\.hasCurrentSongCelikomPositiveRead\(state\)/,
+  "approved status is shown as active only with current selected CELIKOM read proof");
+assert.match(javaSource,/Версия песни CELIKOM одобрена · ожидаем подключения/,
+  "approval without selected positive bytes remains an honest waiting state");
+assert.match(javaSource,/CELIKOM-аудио поступает в плеер/,
+  "positive CELIKOM bytes plus PLAYING state get the active label");
+assert.match(exitSource,/static boolean hasCurrentSongCelikomPositiveRead\(NativeCurrentSong\.State state\)/,
+  "the UI proof is bound to the exact current song and owner");
+assert.match(exitSource,/a1476HadCelikomRead[\s\S]*?CURRENT_CUSTOMER_SONG\.refresh\(\)/,
+  "first selected positive CELIKOM read refreshes the UI without polling");
+assert.match(readWitnessSource,/if\(source\.selectionGeneration!=setterGeneration\)[\s\S]*?source\.readObserved=false/,
+  "a new selected-source generation cannot inherit the previous read proof");
 assert.match(javaSource,/private static final VerifiedContributionDisplayCache VERIFIED_CONTRIBUTION_DISPLAY/,
   "a recreated WebPanel must reuse the process-scoped verified contribution display cache");
 assert.match(javaSource,/VERIFIED_CONTRIBUTION_DISPLAY\.resolve\(/,

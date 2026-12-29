@@ -21,6 +21,13 @@ public final class ModeTransitionSourceReadWitnessTest {
         String read=w.firstPositiveRead(selected,32,false,1L,true);
         yes(read!=null && read.contains("KIND_CELIKOM"),"positive owner-url read");
         yes(w.firstPositiveRead(selected,64,false,1L,true)==null,"one read per open");
+        w.exactSelectedSource(selected,nativeSelected,18L);
+        yes(!w.hasSelectedCelikomPositiveRead(18L,1L),
+            "new selected-source generation cannot inherit previous CELIKOM bytes");
+        w.opened(selected,grant,false,1L,true);
+        w.firstPositiveRead(selected,32,false,1L,true);
+        yes(w.hasSelectedCelikomPositiveRead(18L,1L),
+            "new selected-source generation requires its own positive CELIKOM read");
         yes(!opened.contains("never-export-this") && !read.contains("never-export-this"),
                 "no private URLs in export");
 

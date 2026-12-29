@@ -738,6 +738,22 @@ final class NativeCelikomWebPanel {
                 "WINDOW_STATUS_PAYLOAD",displayedStatus.toUpperCase(java.util.Locale.ROOT),
                 0L,"CTA_S"+(canSuggest?"1":"0")+"_U"+(canUpload?"1":"0"));
         }
+        String versionLabel=new NativeWindowSongPresence.View(
+            displayedStatus,refreshing,presence.error).label(control.hasSession());
+        if(!refreshing&&"approved".equals(displayedStatus)) {
+            if(ExitCallsiteWitness.hasCurrentSongCelikomPositiveRead(state)) {
+                if("playing".equals(state.playbackStatus))
+                    versionLabel="CELIKOM-аудио поступает в плеер";
+                else if("paused".equals(state.playbackStatus))
+                    versionLabel="CELIKOM-аудио подключено · пауза";
+                else if("buffering".equals(state.playbackStatus))
+                    versionLabel="CELIKOM-аудио подключено · загрузка";
+                else
+                    versionLabel="CELIKOM-аудио подключено";
+            } else {
+                versionLabel="Версия песни CELIKOM одобрена · ожидаем подключения";
+            }
+        }
         send("current-song",json(
             "hasTrack",song!=null,
             "id",song==null?"":song.id,
@@ -753,8 +769,7 @@ final class NativeCelikomWebPanel {
             "versionStatus",displayedStatus,
             "versionStatusRefreshing",refreshing,
             "statusIdentityVerified",identityVerified,
-            "versionLabel",new NativeWindowSongPresence.View(
-                displayedStatus,refreshing,presence.error).label(control.hasSession()),
+            "versionLabel",versionLabel,
             "connectionStatus",state.connectionStatus,
             "playbackStatus",state.playbackStatus,
             "connectionLabel",state.connectionLabel(),
