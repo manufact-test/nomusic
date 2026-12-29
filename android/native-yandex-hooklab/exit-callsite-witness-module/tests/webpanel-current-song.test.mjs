@@ -33,6 +33,8 @@ assert.match(javaSource,/private static final VerifiedContributionDisplayCache V
   "a recreated WebPanel must reuse the process-scoped verified contribution display cache");
 assert.match(javaSource,/VERIFIED_CONTRIBUTION_DISPLAY\.resolve\(/,
   "the new panel must restore the prior verified status through the shared display cache");
+assert.match(javaSource,/synchronized\\(PANEL_LOCK\\)\\s*\\{\\s*if\\(activePanel!=this\\)return live;/,
+  "late callbacks from a dismissed WebPanel must not overwrite the active panel cache");
 assert.match(javaSource,/case "suggest-presence":[\s\S]*?resolveVerifiedContributionForSuggest\(/,
   "form open reuses the already authorized native 60s/account/source proof");
 assert.match(javaSource,/if\(verified!=null&&songState\.same\(pinnedRead,false\)/,
