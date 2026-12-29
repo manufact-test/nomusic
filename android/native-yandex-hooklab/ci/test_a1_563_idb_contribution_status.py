@@ -161,12 +161,15 @@ def main():
     assert 'contribution.available===true' in current_js
     assert 'contribution.requestStatus==="none"' in current_js
     assert 'contribution.audioStatus==="none"' in current_js
-    assert 'lastVerifiedContributionSong==state.song' in current_web
-    assert 'lastVerifiedContributionRevision==state.revision' in current_web
-    assert 'lastVerifiedContributionOwnerEpoch==state.ownerEpoch' in current_web
-    assert 'java.util.Objects.equals(verified.accountScope,live.accountScope)' in current_web
-    assert 'state.revision,state.ownerEpoch,live.accountScope,0L' in current_web
+    assert 'lastVerifiedContributionSong==song' in current_web
+    assert 'lastVerifiedContributionRevision==revision' in current_web
+    assert 'lastVerifiedContributionOwnerEpoch==ownerEpoch' in current_web
+    assert 'lastVerifiedContributionAccountScope,live.accountScope' in current_web
+    assert 'revision,ownerEpoch,live.accountScope,0L' in current_web
     assert 'lastVerifiedContributionDisplay=null;' in current_web
+    assert 'VERIFIED_CONTRIBUTION_DISPLAY.resolve(' in current_web
+    assert 'state.song,state.revision,state.ownerEpoch,live' in current_web
+    assert 'if(activePanel!=this)return live;' in current_web
     assert 'background.resolveVerifiedContributionForSuggest(' in current_web
     assert 'control.requestTrack(verified.trackIdB,' in current_web
     assert 'if(suggestionSubmitting||showSubmitSlot||duplicate||suggestionSubmitted)' in render
@@ -448,7 +451,7 @@ def main():
     assert 'currentSuggestSourceMatches(suggested,verified)' in current_web
 
     # Release guard stays strict for the approved product sources and
-    # only permits private 100.60 UPDATE_EXISTING above 100.59, keeping protected original audio core unchanged.
+    # only permits private A1-599 100.61 UPDATE_EXISTING above 100.60, keeping protected original audio core unchanged.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -456,9 +459,9 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025688"' in prebuild
+    assert '!="24025689"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025688'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025689'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
@@ -560,6 +563,9 @@ def main():
         "android/native-yandex-hooklab/exit-callsite-witness-module/tests/A1598SourceRefreshHarness.java",
         # A1-598 investigation and scoped source implementation record.
         "docs/android/CELIKOM-A1-598-P0-ROUTE-AND-P1-DRAFT-20261229.md",
+        # A1-599 notification-shade status restoration and private update-existing APK handoff.
+        "docs/android/CELIKOM-A1-599-10061-NOTIFICATION-SUGGEST-REOPEN-TZ-20261229.md",
+        "docs/android/CELIKOM-A1-599-START-NEXT-CHAT-20261229.md",
         "docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md",
         # A1-570 owner-approved packaging preparation only. Protected ID-A,
         # audio, exact ID-B source and signing remain checked separately.

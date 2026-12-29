@@ -12,6 +12,7 @@ UPDATER=(SRC/"NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 REPO_ROOT=Path(__file__).resolve().parents[3]
 OWNER_WORKFLOW=(REPO_ROOT/".github/workflows/android-a1-497-owner-private.yml").read_text(encoding="utf-8")
+UPDATE_CHECK_WORKFLOW=(REPO_ROOT/".github/workflows/android-a1-497-owner-update-check.yml").read_text(encoding="utf-8")
 BUILDER=(ROOT/"ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
 
 class SingleStableUpdateSafety(unittest.TestCase):
@@ -76,7 +77,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
                        "PrivateFileInfoTrackIdSourceTarget.java",
                        "AVAILABLE = true",
                        'b"PrivateFileInfoTrackIdSourceTarget"',
-                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025688'"):
+                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025689'"):
             self.assertIn(needle,OWNER_WORKFLOW,needle)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025659),',BUILDER)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025665),',BUILDER)
@@ -97,7 +98,8 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('(A1_502_MAIN_BRANCH, 24025685),',BUILDER)  # prior A1-592 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025686),',BUILDER)  # prior A1-593 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025687),',BUILDER)  # prior A1-594 candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025688),',BUILDER)  # current A1-598 owner candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025688),',BUILDER)  # previous A1-598 owner candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025689),',BUILDER)  # current A1-599 owner candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025666',version_guard)
         self.assertIn('24025667',version_guard)
@@ -118,6 +120,23 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('24025686',version_guard)
         self.assertIn('24025687',version_guard)
         self.assertIn('24025688',version_guard)
+        self.assertIn('24025689',version_guard)
+
+    def test_a1_599_source_only_rehearsal_uses_the_same_private_candidate_version(self):
+        self.assertIn("Rehearse exact main A1-599 100.61 prebuild gate (no APK)", UPDATE_CHECK_WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025689'", UPDATE_CHECK_WORKFLOW)
+
+    def test_a1_599_public_actions_artifact_is_encrypted_and_contains_no_plain_apk(self):
+        self.assertIn("openssl cms -encrypt -binary -aes-256-cbc", OWNER_WORKFLOW)
+        self.assertIn("celikom-a1-private-delivery", OWNER_WORKFLOW)
+        self.assertIn("10061-24025689-update-existing-private-encrypted", OWNER_WORKFLOW)
+        self.assertIn("path: ${{ runner.temp }}/celikom-a1-private-delivery/*", OWNER_WORKFLOW)
+        self.assertNotIn("path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*", OWNER_WORKFLOW)
+        self.assertIn("PRIVATE-DELIVERY-MANIFEST.txt", OWNER_WORKFLOW)
+        self.assertIn("PUBLIC_ARTIFACT_CONTAINS_PLAINTEXT_APK=NO", OWNER_WORKFLOW)
+        self.assertIn("PLAINTEXT_APK_MUST_NOT_BE_UPLOADED", OWNER_WORKFLOW)
+        self.assertNotIn("BEGIN PRIVATE KEY", OWNER_WORKFLOW)
+        self.assertIn("GH_ACTIONS_NO_RELEASE_PERMISSION", OWNER_WORKFLOW)
 
     def test_audio_boundary_is_untouched(self):
         for marker in ('NativeModeAudioCacheKeyScope','CelikoFileInfoResponsePatcher',

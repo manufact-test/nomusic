@@ -29,6 +29,12 @@ assert.match(shadeSource,/if\(background==null\)\s+catalogue\.observe\(/,
   "shade does not issue a second metadata/HTTP check when background is ready");
 assert.doesNotMatch(backgroundSource,/hasFreshVerifiedNoneForSuggest\(/,
   "the A1-580 byte-pinned background must stay unchanged");
+assert.match(javaSource,/private static final VerifiedContributionDisplayCache VERIFIED_CONTRIBUTION_DISPLAY/,
+  "a recreated WebPanel must reuse the process-scoped verified contribution display cache");
+assert.match(javaSource,/VERIFIED_CONTRIBUTION_DISPLAY\.resolve\(/,
+  "the new panel must restore the prior verified status through the shared display cache");
+assert.match(javaSource,/synchronized\(PANEL_LOCK\)\s*\{\s*if\(activePanel!=this\)return live;/,
+  "late callbacks from a dismissed WebPanel must not overwrite the active panel cache");
 assert.match(javaSource,/case "suggest-presence":[\s\S]*?resolveVerifiedContributionForSuggest\(/,
   "form open reuses the already authorized native 60s/account/source proof");
 assert.match(javaSource,/if\(verified!=null&&songState\.same\(pinnedRead,false\)/,
@@ -58,6 +64,11 @@ const ownerSessionPath = resolve(
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java"
 );
 const ownerSessionSource = readFileSync(ownerSessionPath, "utf8");
+const contributionPath = resolve(
+  here,
+  "../app/src/main/java/pro/celikom/a1exitwitness/NativeTrackContributionPresence.java"
+);
+const contributionSource = readFileSync(contributionPath, "utf8");
 const receiptScopePath = resolve(
   here,
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java"
@@ -171,10 +182,20 @@ function extractNestedClass(source, marker) {
 }
 const responseClass = extractNestedClass(ownerSource, "static final class TrackRequestResponse {");
 const gateClass = extractNestedClass(javaSource, "static final class SuggestionRequestGate {");
+const contributionViewClass = extractNestedClass(
+  contributionSource, "static final class View {"
+);
+const displayCacheClass = extractNestedClass(
+  javaSource, "static final class VerifiedContributionDisplayCache {"
+);
 const contractHarness = `package pro.celikom.a1exitwitness;
 final class NativeSuggestContractHarness {
 ${responseClass}
 ${gateClass}
+  static final class NativeTrackContributionPresence {
+${contributionViewClass}
+  }
+${displayCacheClass}
   public static void main(String[] args) {
     equal("track_request_submitted", TrackRequestResponse.resolve(202,false,"pending",91L,"none","pending",""), "new record");
     equal("track_pending", TrackRequestResponse.resolve(202,true,"pending",91L,"none","pending",""), "duplicate pending");
@@ -199,7 +220,64 @@ ${gateClass}
     gate.finish(second);
     if (gate.isCurrent(second)) throw new AssertionError("finished ticket inactive");
     if (gate.begin("account|song-B|revision-2") == null) throw new AssertionError("retry allowed after finish");
+    VerifiedContributionDisplayCache displayCache = new VerifiedContributionDisplayCache();
+    Object songA = new Object();
+    NativeTrackContributionPresence.View pending = new NativeTrackContributionPresence.View(
+        true,false,"pending","none",1L,5L,"account-A",41L);
+    displayCache.resolve(songA,1L,5L,pending);
+    for (int i=0;i<20;i++) {
+      NativeTrackContributionPresence.View restored = displayCache.resolve(
+          songA,1L,5L,NativeTrackContributionPresence.View.unknown(1L,5L,"account-A"));
+      assertDisplay(restored,"pending","none",0L,"reopened pending "+i);
+    }
+    NativeTrackContributionPresence.View reviewed = new NativeTrackContributionPresence.View(
+        true,false,"reviewed","none",1L,5L,"account-A",42L);
+    displayCache.resolve(songA,1L,5L,reviewed);
+    assertDisplay(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),
+        "reviewed","none",0L,"reopened reviewed");
+    NativeTrackContributionPresence.View none = new NativeTrackContributionPresence.View(
+        true,false,"none","none",1L,5L,"account-A",43L);
+    displayCache.resolve(songA,1L,5L,none);
+    assertDisplay(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),
+        "none","none",0L,"reopened NONE remains read-only");
+    NativeTrackContributionPresence.View approved = new NativeTrackContributionPresence.View(
+        true,false,"none","approved",1L,5L,"account-A",44L);
+    displayCache.resolve(songA,1L,5L,approved);
+    assertDisplay(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),
+        "none","approved",0L,"reopened APPROVED remains read-only");
+    displayCache.resolve(songA,1L,5L,pending);
+    Object songB = new Object();
+    assertUnknown(displayCache.resolve(songB,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),"A to B clears cache");
+    assertUnknown(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-A")),"B to A cannot restore stale A");
+    displayCache.resolve(songA,1L,5L,pending);
+    assertUnknown(displayCache.resolve(songA,1L,5L,
+        NativeTrackContributionPresence.View.unknown(1L,5L,"account-B")),"account change clears cache");
+    displayCache.resolve(songA,1L,5L,pending);
+    assertUnknown(displayCache.resolve(songA,2L,5L,
+        NativeTrackContributionPresence.View.unknown(2L,5L,"account-A")),"revision change clears cache");
+    displayCache.resolve(songA,1L,5L,pending);
+    assertUnknown(displayCache.resolve(songA,1L,6L,
+        NativeTrackContributionPresence.View.unknown(1L,6L,"account-A")),"owner epoch change clears cache");
     System.out.println("NATIVE_SUGGEST_CONTRACTS_PASS");
+  }
+  private static void assertDisplay(NativeTrackContributionPresence.View view,
+      String request,String audio,long serial,String label) {
+    if(!view.available || !request.equals(view.requestStatus)
+        || !audio.equals(view.audioStatus) || view.verifiedSerial!=serial) {
+      throw new AssertionError(label+" expected="+request+"/"+audio+"/"+serial
+          +" actual="+view.available+"/"+view.requestStatus+"/"+view.audioStatus+"/"+view.verifiedSerial);
+    }
+  }
+  private static void assertUnknown(NativeTrackContributionPresence.View view,String label) {
+    if(view.available || !"unknown".equals(view.requestStatus)
+        || !"unknown".equals(view.audioStatus)) {
+      throw new AssertionError(label+" must fail closed, got="+view.available+"/"+view.requestStatus+"/"+view.audioStatus);
+    }
   }
   private static void equal(String expected, String actual, String label) {
     if (!expected.equals(actual)) throw new AssertionError(label + " expected=" + expected + " actual=" + actual);
@@ -451,7 +529,7 @@ assert.equal(audioPendingUi.q("[data-suggest-submit]").hidden,false,
 assert.equal(audioPendingUi.q("[data-suggest-submit]").disabled,true,
   "failed send must not immediately repeat POST until another exact GET");
 assert.equal(audioPendingUi.q("[data-suggest-note]").textContent,
-  "Версия этой песни уже находится на проверке. Предложение не отправлено.");
+  "Версия этой песни уже находится на\u00a0проверке. Предложение не отправлено.");
 
 // A reviewed proposal is terminal and blocks a second submission.
 const authoritativePendingUi=buildRenderer();
@@ -461,7 +539,7 @@ authoritativePendingUi.renderCurrentSong(payload({suggestionReceiptStatus:"",con
 }}));
 assert.equal(authoritativePendingUi.q("[data-suggest-result]").hidden,false,
   "a server pending request must show without any local receipt");
-assert.equal(authoritativePendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на проверке");
+assert.equal(authoritativePendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
 assert.equal(authoritativePendingUi.q("[data-suggest-submit]").hidden,true);
 assert.equal(authoritativePendingUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(authoritativePendingUi.suggestionServerStateAllowsSubmit(authoritativePendingUi.state),false,
@@ -481,6 +559,46 @@ assert.equal(reviewedUi.q("[data-suggest-submit]").disabled,true);
 assert.equal(reviewedUi.q("[data-contribution-suggest]").textContent,"Предложение рассмотрено");
 assert.equal(reviewedUi.suggestionServerStateAllowsSubmit(reviewedUi.state),false,
   "reviewed proposal cannot submit or POST");
+
+const reopenedPendingUi=buildRenderer();
+reopenedPendingUi.q("[data-suggest-panel]").hidden=false;
+reopenedPendingUi.renderCurrentSong(payload({suggestionReceiptStatus:"",contribution:{
+  available:true,refreshing:false,requestStatus:"pending",audioStatus:"none",
+  revision:1,ownerEpoch:5,verifiedSerial:0,accountKey:"account-A",can_suggest:false
+}}));
+assert.equal(reopenedPendingUi.q("[data-suggest-result]").hidden,false,
+  "a recreated WebPanel must show the previously verified PENDING without a local receipt");
+assert.equal(reopenedPendingUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
+assert.equal(reopenedPendingUi.q("[data-suggest-result-note]").textContent,
+  "Эта песня уже находится у\u00a0администраторов на\u00a0рассмотрении.");
+assert.equal(reopenedPendingUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(reopenedPendingUi.q("[data-suggest-submit]").disabled,true);
+assert.equal(reopenedPendingUi.suggestionServerStateAllowsSubmit(reopenedPendingUi.state),false,
+  "restored PENDING with verifiedSerial=0 is display-only and cannot authorize POST");
+reopenedPendingUi.checkSuggestionRequest();
+assert.ok(reopenedPendingUi.sent.length>=1,
+  "reopening the panel must keep the native Suggest presence read path available");
+assert.ok(reopenedPendingUi.sent.every(x=>x.name==="suggest-presence"),
+  "a restored PENDING may read presence but must never POST a second proposal");
+assert.ok(reopenedPendingUi.sent.every(x=>x.data.verifiedSerial===0),
+  "a restored display state carries no fresh GET proof");
+
+const duplicateSuggestionUi=buildRenderer();
+duplicateSuggestionUi.q("[data-suggest-panel]").hidden=false;
+duplicateSuggestionUi.renderCurrentSong(payload({versionStatus:"pending",statusIdentityVerified:true}));
+assert.equal(duplicateSuggestionUi.q("[data-suggest-result-title]").textContent,"Версия уже на\u00a0проверке");
+
+const uploadDuplicateUi=buildRenderer();
+uploadDuplicateUi.q("[data-upload-panel]").hidden=false;
+uploadDuplicateUi.renderCurrentSong(payload({versionStatus:"pending",statusIdentityVerified:true}));
+assert.equal(uploadDuplicateUi.q("[data-upload-result]").hidden,false);
+assert.equal(uploadDuplicateUi.q("[data-upload-result-title]").textContent,"Версия уже на\u00a0проверке");
+assert.equal(uploadDuplicateUi.q("[data-upload-result-note]").textContent,
+  "Версия этой песни уже у\u00a0администраторов на\u00a0проверке. Повторная загрузка не нужна.");
+
+assert.ok(script.includes("Эта песня уже находится у\\u00a0администраторов на\\u00a0рассмотрении."));
+assert.ok(script.includes("Версия этой песни уже у\\u00a0администраторов на\\u00a0проверке. Повторно предлагать её не нужно."));
+assert.ok(script.includes("Версия этой песни уже находится на\\u00a0проверке. Предложение не отправлено."));
 
 // Opening the form without a fresh native-validated receipt still requests
 // the same exact-ID-B GET and cannot POST based on a retained UI label.
@@ -506,7 +624,7 @@ openedBeforeIdB.renderCurrentSong(payload({contribution:{
 }}));
 assert.equal(openedBeforeIdB.q("[data-suggest-result]").hidden,false,
   "late exact-ID-B pending state reaches an already-open form");
-assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Предложение уже на проверке");
+assert.equal(openedBeforeIdB.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
 assert.equal(openedBeforeIdB.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(openedBeforeIdB.sent.map(x=>x.name),["suggest-presence"],
   "pending discovery produces zero Suggest POSTs");
@@ -622,7 +740,7 @@ assert.equal(knownPendingReopenUi.state.contribution.available,true);
 assert.equal(knownPendingReopenUi.state.contribution.refreshing,false,
   "verified pending must not flicker to refreshing on form open");
 assert.equal(knownPendingReopenUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на проверке",
+  "Предложение уже на\u00a0проверке",
   "reopening the same verified request must not flash a red error");
 assert.equal(knownPendingReopenUi.q("[data-suggest-submit]").hidden,true);
 assert.deepEqual(knownPendingReopenUi.sent.map(x=>x.name),["suggest-presence"]);
@@ -633,7 +751,7 @@ knownPendingReopenUi.renderCurrentSong(payload({stateSequence:2,contribution:{
 assert.equal(knownPendingReopenUi.q("[data-suggest-result]").hidden,false,
   "pending card remains visible during background GET");
 assert.equal(knownPendingReopenUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на проверке");
+  "Предложение уже на\u00a0проверке");
 assert.equal(knownPendingReopenUi.q("[data-suggest-submit]").hidden,true);
 
 const failedPresenceUi=buildRenderer();
@@ -795,7 +913,7 @@ firstSongPendingUi.applySuggestionResult("track_pending",firstSongPendingUi.sugg
 assert.equal(firstSongPendingUi.q("[data-suggest-result]").hidden,false,
   "the first song's TRACK_PENDING response must be shown as an existing request");
 assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на проверке");
+  "Предложение уже на\u00a0проверке");
 assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
   "TRACK_PENDING must block a second submission");
 firstSongPendingUi.renderCurrentSong(payload({
@@ -804,7 +922,7 @@ firstSongPendingUi.renderCurrentSong(payload({
   suggestionReceiptStatus:"track_pending"
 }));
 assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на проверке");
+  "Предложение уже на\u00a0проверке");
 assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
   "the first song's pending receipt must survive session recreation");
 
@@ -850,9 +968,9 @@ assert.equal(failedSuggestionUi.q("[data-suggest-note]").textContent,
    id:"new-media-session-for-same-track",trackId:"111111111",revision:12,stateSequence:13,
    suggestionReceiptStatus:"track_pending"
  }));
- assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение уже на проверке");
+ assert.equal(persistedReceiptUi.q("[data-suggest-result-title]").textContent,"Предложение уже на\u00a0проверке");
  assert.equal(persistedReceiptUi.q("[data-suggest-result-note]").textContent,
-   "Эта песня уже находится у администраторов на\u00a0рассмотрении.");
+   "Эта песня уже находится у\u00a0администраторов на\u00a0рассмотрении.");
 
  // A song change during the ID-B wait safely cancels the pinned request and
  // shows why it was cancelled instead of silently dropping the callback.
@@ -1407,7 +1525,7 @@ assert.equal(requestUi.q("[data-action=add]").disabled,false,
 assert.equal(requestUi.q("[data-suggest-result]").hidden,false,
   "a verified pending ID-B request must show the existing result card");
 assert.equal(requestUi.q("[data-suggest-result-title]").textContent,
-  "Предложение уже на проверке");
+  "Предложение уже на\u00a0проверке");
 assert.equal(requestUi.q("[data-suggest-submit]").hidden,true,
   "a verified pending ID-B request must prevent a duplicate submission");
 assert.equal(requestUi.q("[data-suggest-submit]").disabled,true);
@@ -1519,8 +1637,8 @@ assert.equal(duplicateUi.q("[data-upload-result]").hidden,false);
 assert.equal(duplicateUi.q("[data-suggest-submit]").hidden,true);
 assert.equal(duplicateUi.q("[data-upload-form]").hidden,true);
 assert.equal(duplicateUi.q("[data-version-status]").textContent,"Версия песни CELIKOM на проверке");
-assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,"Версия уже на проверке");
-assert.match(duplicateUi.q("[data-upload-result-note]").textContent,/администраторов на проверке/);
+assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,"Версия уже на\u00a0проверке");
+assert.match(duplicateUi.q("[data-upload-result-note]").textContent,/администраторов на\u00a0проверке/);
 duplicateUi.renderCurrentSong(payload({stateSequence:2,versionStatus:"approved",
  versionLabel:"Версия песни CELIKOM доступна для подмены",statusIdentityVerified:true,
  canSuggest:false,canUpload:false}));
