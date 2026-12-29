@@ -332,8 +332,8 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
     def test_a1_587_private_higher_code_build_is_monotonic_and_not_public(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025687'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025686',OWNER_WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025688'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025687',OWNER_WORKFLOW)
         self.assertIn('A1-584',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-585',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-588',OWNER_WORKFLOW)
@@ -362,7 +362,8 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('(A1_502_MAIN_BRANCH, 24025684)',BUILDER)  # previous A1-591 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025685)',BUILDER)  # prior A1-592 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025686)',BUILDER)  # prior A1-593 candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025687)',BUILDER)  # current A1-594 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025687)',BUILDER)  # prior A1-594 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025688)',BUILDER)  # current A1-598 candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025664',version_guard)
         self.assertIn('24025665',version_guard)
@@ -384,10 +385,11 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025685',version_guard)
         self.assertIn('24025686',version_guard)
         self.assertIn('24025687',version_guard)
+        self.assertIn('24025688',version_guard)
         self.assertIn('24025659',GATE)
         self.assertIn('24025671',GATE)
-        self.assertIn('candidate_versionCode":24025687',GATE)
-        self.assertIn('24025687-update-center-owner-test',OWNER_WORKFLOW)
+        self.assertIn('candidate_versionCode":24025688',GATE)
+        self.assertIn('24025688-update-center-owner-test',OWNER_WORKFLOW)
         self.assertIn('direct user download',OWNER_WORKFLOW)
         self.assertIn('manual UPDATE_EXISTING installation',OWNER_WORKFLOW)
         self.assertNotIn('Review deployments',OWNER_WORKFLOW)
