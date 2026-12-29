@@ -1,6 +1,6 @@
 ## A1-600 — 29.12.2026: PRIVATE 100.62 / 24025690 — SOURCE FIX IN BRANCH, BUILD PENDING
 
-- **State:** implementation is on `feature/android-a1-600-suggest-proof-gap-20261229`; PR not yet opened. Candidate version CELIKOM 100.62 / `24025690`, `UPDATE_EXISTING` over 100.61 / `24025689`.
+- **State:** implementation is on `feature/android-a1-600-suggest-proof-gap-20261229`; PR #179 is open and mergeable; source-only CI is pending. Candidate version CELIKOM 100.62 / `24025690`, `UPDATE_EXISTING` over 100.61 / `24025689`.
 - **Root cause:** two exact-ID-B GETs returned `NONE/NONE` for «Зачем мне — ТРАВМА, safetypleace» ID-B `141248783` and «Вечно молодой — ГРАНЖ» ID-B `14705437`. A later temporary Source/MediaSession join gap caused `observe(null,...)` to erase the successful GET, leaving the reopened Suggest form with `UNKNOWN`. Repeated Source checks in the resolver, WebPanel and requestTrack compounded the transient failure.
 - **Fix:** retain the fresh verified GET only for the same song object/revision/owner/account; real identity or ID-B changes still invalidate it. Remove duplicate pre-submit Source checks and leave one exact live ID-B guard after auth token acquisition immediately before POST. ID-A/ID-B resolver and audio core unchanged.
 - **Tests:** source contracts added/updated; source-only CI pending. No APK has been built or delivered at this state. Do not record a SHA, artifact or runtime PASS until verified.
