@@ -611,6 +611,8 @@ def main():
         "docs/android/CELIKOM-A1-598-10060-ANDROID-AUDIO-FIRST-PLAY-AND-NOTIFICATION-TZ-20261229.md",
         "docs/android/CELIKOM-A1-602-10064-APPROVED-AUDIO-ACTUAL-PLAYBACK-GATE-HANDOFF-20261229.md",
         "docs/android/CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md",
+        # Existing main-only owner release runbook (2a8c61a35); documentation, no functional scope change.
+        "docs/android/APK-RELEASE-PLAYBOOK.md",
         "docs/android/NEXT-CHAT.md"
     }
     unexpected = sorted(set(changed) - allowed)

@@ -996,6 +996,37 @@ assert.equal(firstSongPendingUi.q("[data-suggest-result-title]").textContent,
 assert.equal(firstSongPendingUi.q("[data-suggest-submit]").hidden,true,
   "the first song's pending receipt must survive session recreation");
 
+// A1-608: definite local pre-POST rejection with unchanged verified NONE/NONE.
+const sourceGapUi=buildRenderer();
+sourceGapUi.q("[data-suggest-panel]").hidden=false;
+sourceGapUi.renderCurrentSong(payload());
+sourceGapUi.checkSuggestionRequest();
+sourceGapUi.receiveNativeResult("suggest-presence-reused",{
+  requestIdentity:"media-session-A|111111111|1|5",verifiedSerial:1,freshForMs:45000});
+assert.equal(sourceGapUi.q("[data-suggest-submit]").disabled,false);
+sourceGapUi.setSuggestionSubmitting(true);
+sourceGapUi.setSuggestionStage("post");
+const gapToken=sourceGapUi.suggestionRequestToken, gapIdentity=sourceGapUi.suggestionRequestIdentity;
+const beforeGap=sourceGapUi.sent.length;
+sourceGapUi.applySuggestionResult("idb_source_gap",gapToken,gapIdentity);
+assert.equal(sourceGapUi.suggestionSubmitting,false);
+assert.equal(sourceGapUi.q("[data-suggest-result]").hidden,true,"no false green receipt");
+assert.equal(sourceGapUi.q("[data-suggest-submit]").disabled,false,"same fresh verified GET permits explicit retry without leaving song");
+assert.equal(sourceGapUi.sent.length,beforeGap,"no extra status read or automatic POST");
+assert.equal(sourceGapUi.q("[data-suggest-note]").textContent,"Не удалось проверить песню. Попробуйте ещё раз.");
+sourceGapUi.setSuggestionSubmitting(true);
+sourceGapUi.applySuggestionResult("track_request_submitted",sourceGapUi.suggestionRequestToken,sourceGapUi.suggestionRequestIdentity);
+assert.equal(sourceGapUi.q("[data-suggest-result]").hidden,false);
+assert.equal(sourceGapUi.q("[data-suggest-submit]").hidden,true,"confirmed result still prevents duplicate POST");
+const staleGapUi=buildRenderer();
+staleGapUi.q("[data-suggest-panel]").hidden=false;
+staleGapUi.renderCurrentSong(payload());
+staleGapUi.setSuggestionSubmitting(true);
+staleGapUi.applySuggestionResult("idb_source_gap",staleGapUi.suggestionRequestToken,staleGapUi.suggestionRequestIdentity);
+assert.equal(staleGapUi.q("[data-suggest-submit]").disabled,true,"unverified display state cannot reopen submit");
+assert.ok(staleGapUi.sent.some(x=>x.name==="suggest-presence"),"invalid lease follows existing read refresh");
+console.log("A1_608_DEFINITE_PREPOST_GAP_RETRY_WITHOUT_NAVIGATION_PASS");
+
 const failedSuggestionUi=buildRenderer();
 failedSuggestionUi.q("[data-suggest-panel]").hidden=false;
 failedSuggestionUi.renderCurrentSong(payload());
@@ -2118,3 +2149,117 @@ public final class A1604ApprovalUiHarness {
   console.log("A1_604_ALREADY_APPROVED_AND_PENDING_TRANSITION_REAL_GATE_PASS");
   console.log("A1_606_PENDING_AUDIO_ACROSS_RESELECTION_PASS");
 } finally {rmSync(a1604Jvm,{recursive:true,force:true});}
+
+// A1-607: runtime signed-read attribution through the exact synchronous
+// outer DataSource call, with all legacy mode evidence unchanged.
+const a1607Jvm=mkdtempSync(join(tmpdir(),"celikom-a1607-"));
+try {
+  const harness=join(a1607Jvm,"A1607UiReadHarness.java");
+  writeFileSync(harness,`package pro.celikom.a1exitwitness;
+public final class A1607UiReadHarness {
+  static void check(boolean value,boolean expected,String what) {
+    if(value!=expected)throw new AssertionError(what+": "+value);
+  }
+  static ModeTransitionSourceReadWitness.UiReadCall begin(ModeTransitionSourceReadWitness w,
+      Object source,byte[] buf,int off,long epoch) {
+    return w.beginUiRead(source,buf,off,16,epoch);
+  }
+  public static void main(String[] args) {
+    check(ModeTransitionSourceReadWitness.exactUiPublisher("501",null,"501",null),true,
+        "missing setter only with independent exact current ID");
+    check(ModeTransitionSourceReadWitness.exactUiPublisher("501",null,null,null),false,
+        "no independent ID cannot release wait");
+    check(ModeTransitionSourceReadWitness.exactUiPublisher("501","502","501",null),false,
+        "setter conflict");
+    check(ModeTransitionSourceReadWitness.exactUiPublisher("501",null,"501","502"),false,
+        "bound UI identity conflict");
+    ModeTransitionSourceReadWitness w=new ModeTransitionSourceReadWitness();
+    byte[] buffer=new byte[32],otherBuffer=new byte[32];
+    Object outer=new Object(),inner=new Object(),other=new Object(),prefetch=new Object();
+    String grant="https://example.invalid/audio?ticket=synthetic-fixture";
+    String nextGrant="https://example.invalid/audio?ticket=other-fixture";
+    w.successfulDtoPatch(grant,1,"501");
+    w.successfulDtoPatch(nextGrant,1,"502");
+    w.opened(outer,null,false,1,true);
+    w.observeUiOnlyOpen(inner,grant,1,true);
+    w.observeUiOnlyOpen(other,nextGrant,1,true);
+    w.observeUiOnlyOpen(prefetch,grant,1,true);
+
+    // Independent inner/prefetch read cannot make the selected outer approved.
+    w.completeUiRead(begin(w,prefetch,buffer,0,1),16,1,true);
+    check(w.hasExactUiRead(outer,"501",1),false,"independent prefetch not proof");
+    // Same exact positive bytes returned through nested publisher call.
+    ModeTransitionSourceReadWitness.UiReadCall parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,inner,buffer,0,1),16,1,true);
+    check(w.hasExactUiRead(outer,"501",1),false,"inner alone before parent returns");
+    w.firstPositiveRead(outer,16,false,1,true);
+    w.completeUiRead(parent,16,1,true);
+    check(w.hasExactUiRead(outer,"501",1),true,"exact returned nested bytes");
+    check(w.hasExactUiRead(outer,"502",1),false,"another publisher rejected");
+    check(w.hasExactUiRead(outer,"501",2),false,"owner boundary");
+    check(w.takeUiReadWake(outer,1),true,"forwarded proof wakes UI");
+    check(w.takeUiReadWake(outer,1),false,"one wake per open");
+    check(w.hasSelectedCelikomPositiveRead(1,1),false,"legacy mode gate not widened");
+
+    // Reopen invalidates old forwarding. A different buffer, byte count or
+    // sibling positive read must never transfer unrelated audio identity.
+    w.opened(outer,null,false,1,true);
+    check(w.hasExactUiRead(outer,"501",1),false,"reopen clears");
+    parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,inner,otherBuffer,0,1),16,1,true);
+    w.completeUiRead(parent,16,1,true);
+    check(w.hasExactUiRead(outer,"501",1),false,"other buffer");
+    parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,inner,buffer,1,1),16,1,true);
+    w.completeUiRead(parent,16,1,true);
+    check(w.hasExactUiRead(outer,"501",1),false,"other offset");
+    parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,inner,buffer,0,1),8,1,true);
+    w.completeUiRead(parent,16,1,true);
+    check(w.hasExactUiRead(outer,"501",1),false,"different count");
+    parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,inner,buffer,0,1),16,1,true);
+    w.completeUiRead(begin(w,other,buffer,0,1),16,1,true);
+    w.completeUiRead(parent,16,1,true);
+    check(w.hasExactUiRead(outer,"501",1),false,"ambiguous siblings");
+    check(w.hasExactUiRead(outer,"502",1),false,"no sibling substitution");
+    parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,inner,buffer,0,1),16,1,true);
+    w.completeUiRead(parent,0,1,true);
+    check(w.hasExactUiRead(outer,"501",1),false,"outer returned zero");
+    parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,inner,buffer,0,1),16,1,true);
+    w.abandonUiRead(parent);
+    check(w.hasExactUiRead(outer,"501",1),false,"failed outer never contributes");
+    parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,inner,buffer,0,1),16,1,true);
+    w.completeUiRead(parent,16,2,true);
+    check(w.hasExactUiRead(outer,"501",2),false,"owner changed in call");
+    // A real source can return proof again after a harmless transient gap.
+    parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,inner,buffer,0,1),16,1,true);
+    w.completeUiRead(parent,16,1,true);
+    check(w.hasExactUiRead(outer,"501",1),true,"subsequent exact return");
+    parent=begin(w,outer,buffer,0,1);
+    w.completeUiRead(begin(w,other,buffer,0,1),16,1,true);
+    w.completeUiRead(parent,16,1,true);
+    check(w.hasExactUiRead(outer,"501",1),false,"contradictory signed path quarantined");
+    check(w.hasExactUiRead(outer,"502",1),false,"cannot borrow another ID");
+    Object legacy=new Object(),legacySource=new Object();
+    w.exactSelectedSource(legacy,legacySource,42);
+    w.opened(legacy,grant,false,1,true);
+    w.firstPositiveRead(legacy,16,false,1,true);
+    check(w.hasSelectedCelikomPositiveRead(42,1),true,"legacy witness intact");
+    Object[] hold=new Object[120];
+    for(int i=0;i<hold.length;i++) {
+      hold[i]=new Object(); w.observeUiOnlyOpen(hold[i],grant,1,true);
+    }
+    check(w.hasSelectedCelikomPositiveRead(42,1),true,"UI-only registry cannot evict legacy evidence");
+    System.out.println("A1_607_EXACT_NESTED_RETURN_UI_PROOF_PASS");
+  }
+}
+`);
+  execFileSync("javac",["--release","17","-d",a1607Jvm,
+    resolve(a1598Root,"ModeTransitionSourceReadWitness.java"),harness],{stdio:"inherit"});
+  execFileSync("java",["-cp",a1607Jvm,"pro.celikom.a1exitwitness.A1607UiReadHarness"],{stdio:"inherit"});
+} finally {rmSync(a1607Jvm,{recursive:true,force:true});}

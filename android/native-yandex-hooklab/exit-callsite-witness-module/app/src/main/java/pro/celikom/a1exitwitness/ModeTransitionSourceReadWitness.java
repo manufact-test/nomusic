@@ -61,6 +61,12 @@ final class ModeTransitionSourceReadWitness {
         String uiPublisherId;
         long uiReadEpoch=-1L;
         boolean uiReadEnabled,uiWakeSent;
+        // A1-607: UI-only proof of a nested exact signed read returned by
+        // this instance. Legacy mode/refresh evidence above is not changed.
+        long uiOpenSerial,uiOpenEpoch=-1L;
+        boolean uiOpenEnabled,uiReturnedConflict;
+        String uiDirectId,uiReturnedId;
+        long uiReturnedEpoch=-1L;
         long lastRecordedEpoch=Long.MIN_VALUE;
         long lastRecordedGeneration=Long.MIN_VALUE;
         int recordedOpens;
@@ -68,8 +74,28 @@ final class ModeTransitionSourceReadWitness {
         Source(Object obj,long id) { this.ref=new WeakReference<>(obj); this.id=id; }
     }
 
+    /** Only the live synchronous read stack; never retain audio buffers. */
+    static final class UiReadCall {
+        final UiReadCall parent;
+        final Object source,buffer;
+        final int offset,requested;
+        final long openSerial,epoch;
+        int positiveChildren;
+        String childId;
+        int childBytes;
+        UiReadCall(UiReadCall parent,Object source,Object buffer,int offset,
+                int requested,long openSerial,long epoch) {
+            this.parent=parent;this.source=source;this.buffer=buffer;this.offset=offset;
+            this.requested=requested;this.openSerial=openSerial;this.epoch=epoch;
+        }
+    }
+    private final ThreadLocal<UiReadCall> uiReadStack=new ThreadLocal<>();
+
     private final ArrayList<GrantDigest> grants=new ArrayList<>();
     private final ArrayList<Source> sources=new ArrayList<>();
+    // The additional CC2 observers must never evict a legacy mode/source
+    // witness or increment a legacy diagnostic source ordinal.
+    private final ArrayList<Source> uiOnlySources=new ArrayList<>();
     private final ArrayList<SetterBirth> setterBirths=new ArrayList<>();
     // Only the UI flushes these events to the existing durable mode timeline.
     // The audio read/open hooks never perform any filesystem I/O.
@@ -114,6 +140,26 @@ final class ModeTransitionSourceReadWitness {
         for(Source source:sources)
             if(source.ref.get()==instance) return source;
         return null;
+    }
+
+    private Source findUiSource(Object instance) {
+        Source legacy=find(instance);
+        if(legacy!=null)return legacy;
+        if(instance!=null)
+            for(Source source:uiOnlySources)if(source.ref.get()==instance)return source;
+        return null;
+    }
+
+    private Source ensureUiOnlySource(Object instance) {
+        if(instance==null)return null;
+        Source found=findUiSource(instance);
+        if(found!=null)return found;
+        for(int i=uiOnlySources.size()-1;i>=0;i--)
+            if(uiOnlySources.get(i).ref.get()==null)uiOnlySources.remove(i);
+        if(uiOnlySources.size()>=MAX_SOURCES)uiOnlySources.remove(0);
+        Source source=new Source(instance,0L);
+        uiOnlySources.add(source);
+        return source;
     }
 
     private Source ensure(Object instance) {
@@ -201,6 +247,7 @@ final class ModeTransitionSourceReadWitness {
         source.uiReadEpoch=-1L;
         source.uiReadEnabled=false;
         source.uiWakeSent=false;
+        rememberUiOpen(source,exact,ownerEpoch,ownerEnabled);
         // A1-477: Exo repeatedly opens the same source/range. Before this
         // change it consumed the bounded 48-event epoch budget on a single
         // item, hiding later songs. Keep up to 3 open/read pairs per exact
@@ -250,21 +297,107 @@ final class ModeTransitionSourceReadWitness {
      * read before being selected: join the exact object, never a generation-
      * wide search, and never an opaque log line or URI prefix.
      */
-    synchronized boolean hasExactUiRead(Object selectedDataSource,String publisherId,
-            long ownerEpoch) {
-        Source source=find(selectedDataSource);
+    /** Missing setter ID is not a match by itself; a verified current ID
+     * independent of the creator is still compulsory. */
+    static boolean exactUiPublisher(String creatorId,Object setterId,String verifiedId,String boundId) {
+        return creatorId!=null&&!creatorId.isEmpty()&&creatorId.equals(verifiedId)
+            &&(setterId==null||creatorId.equals(setterId))
+            &&(boundId==null||creatorId.equals(boundId));
+    }
+
+    private boolean directUiRead(Source source,String publisherId,long ownerEpoch) {
         return source!=null&&publisherId!=null&&publisherId.equals(source.uiPublisherId)
             &&source.openObserved&&source.readObserved&&source.openedEnabled
             &&source.uiReadEnabled&&source.openedEpoch==ownerEpoch
             &&source.uiReadEpoch==ownerEpoch&&source.patchEpoch==ownerEpoch
-            &&source.patchOrdinal>0L&&"CELIKOM".equals(source.kind);
+            &&source.patchOrdinal>0L&&"CELIKOM".equals(source.kind)
+            &&source.uiOpenEpoch==ownerEpoch&&publisherId.equals(source.uiDirectId)
+            &&!source.uiReturnedConflict;
+    }
+
+    synchronized boolean hasExactUiRead(Object selectedDataSource,String publisherId,
+            long ownerEpoch) {
+        Source source=find(selectedDataSource);
+        return directUiRead(source,publisherId,ownerEpoch)
+            ||source!=null&&publisherId!=null&&publisherId.equals(source.uiReturnedId)
+                &&source.uiOpenEnabled&&source.uiOpenEpoch==ownerEpoch
+                &&source.uiReturnedEpoch==ownerEpoch&&!source.uiReturnedConflict;
+    }
+
+    private void rememberUiOpen(Source source,GrantDigest exact,long epoch,boolean enabled) {
+        source.uiOpenSerial++;
+        source.uiOpenEpoch=epoch;source.uiOpenEnabled=enabled;
+        source.uiDirectId=exact!=null&&exact.epoch==epoch?exact.publisherId:null;
+        source.uiReturnedId=null;source.uiReturnedEpoch=-1L;
+        source.uiReturnedConflict=false;source.uiWakeSent=false;
+    }
+
+    /** Other publisher CC2 implementations use the existing read-only hook.
+     * Do not change their legacy Mode/Start/Stop evidence at all. */
+    synchronized void observeUiOnlyOpen(Object dataSource,String actualUri,
+            long epoch,boolean enabled) {
+        Source source=ensureUiOnlySource(dataSource);
+        if(source!=null)rememberUiOpen(source,exactlyPatched(actualUri),epoch,enabled);
+    }
+
+    synchronized UiReadCall beginUiRead(Object dataSource,Object buffer,int offset,
+            int requested,long epoch) {
+        if(dataSource==null||!(buffer instanceof byte[])||offset<0||requested<=0
+                ||offset>((byte[])buffer).length-requested)return null;
+        Source source=findUiSource(dataSource);
+        UiReadCall frame=new UiReadCall(uiReadStack.get(),dataSource,buffer,offset,
+            requested,source==null?-1L:source.uiOpenSerial,epoch);
+        uiReadStack.set(frame);
+        return frame;
+    }
+
+    void abandonUiRead(UiReadCall frame) {
+        if(frame==null||uiReadStack.get()!=frame)return;
+        if(frame.parent==null)uiReadStack.remove();else uiReadStack.set(frame.parent);
+    }
+
+    /** Attribute only one positive child that returned the SAME byte array,
+     * offset and count through the synchronous outer call. No content is
+     * inspected, no timing/last-URL inference, and no positive prefetch alone. */
+    synchronized void completeUiRead(UiReadCall frame,int bytes,long epoch,boolean enabled) {
+        if(frame==null||uiReadStack.get()!=frame)return;
+        try {
+            if(bytes<=0||bytes>frame.requested)return;
+            Source source=findUiSource(frame.source);
+            String proof=null;
+            if(enabled&&frame.epoch==epoch&&source!=null&&source.uiOpenEnabled
+                    &&source.uiOpenEpoch==epoch&&source.uiOpenSerial==frame.openSerial) {
+                if(source.uiDirectId!=null) {
+                    proof=source.uiDirectId;
+                    if(frame.positiveChildren==1&&frame.childId!=null&&!proof.equals(frame.childId))
+                        source.uiReturnedConflict=true;
+                } else if(frame.positiveChildren==1&&frame.childBytes==bytes)
+                    proof=frame.childId;
+                if(proof!=null&&source.uiReturnedId!=null&&!proof.equals(source.uiReturnedId))
+                    source.uiReturnedConflict=true;
+                if(source.uiReturnedConflict)proof=null;
+                if(proof!=null) {
+                    source.uiReturnedId=proof;source.uiReturnedEpoch=epoch;
+                }
+            }
+            UiReadCall parent=frame.parent;
+            if(parent!=null) {
+                parent.positiveChildren++;
+                if(parent.positiveChildren==1&&parent.source!=frame.source
+                        &&parent.buffer==frame.buffer&&parent.offset==frame.offset
+                        &&parent.epoch==epoch&&bytes<=parent.requested) {
+                    parent.childId=proof;parent.childBytes=bytes;
+                } else {parent.childId=null;parent.childBytes=0;}
+            }
+        }finally {abandonUiRead(frame);}
     }
 
     /** One UI wake per positive signed open, independent of bounded logging. */
     synchronized boolean takeUiReadWake(Object dataSource,long ownerEpoch) {
-        Source source=find(dataSource);
-        if(source==null||source.uiWakeSent
-                ||!hasExactUiRead(dataSource,source.uiPublisherId,ownerEpoch))return false;
+        Source source=findUiSource(dataSource);
+        if(source==null||source.uiWakeSent)return false;
+        String id=source.uiReturnedId!=null?source.uiReturnedId:source.uiPublisherId;
+        if(!hasExactUiRead(dataSource,id,ownerEpoch))return false;
         source.uiWakeSent=true;
         return true;
     }
@@ -283,17 +416,19 @@ final class ModeTransitionSourceReadWitness {
         private long revision=-1L,ownerEpoch=-1L;
         private String id,scope;
         private boolean approvedSeen,completed;
+        private volatile boolean hasWaiting;
+        boolean hasWaiting() {return hasWaiting;}
 
         synchronized boolean shouldHold(Object song,long revision,long ownerEpoch,
                 String id,String scope,String audioStatus,boolean playbackConfirmed) {
             if(ownerEpoch<0||scope==null||scope.isEmpty()) {
                 this.song=null;this.id=null;this.scope=null;
                 this.revision=-1L;this.ownerEpoch=-1L;
-                approvedSeen=completed=false;waiting.clear();
+                approvedSeen=completed=false;waiting.clear();hasWaiting=false;
                 return false;
             }
             if(!scope.equals(this.scope)) {
-                waiting.clear();
+                waiting.clear();hasWaiting=false;
                 this.song=null;this.id=null;this.revision=-1L;
                 this.ownerEpoch=ownerEpoch;this.scope=scope;
                 approvedSeen=completed=false;
@@ -309,6 +444,7 @@ final class ModeTransitionSourceReadWitness {
             this.id=id;
             if(playbackConfirmed) {
                 approvedSeen=true;completed=true;waiting.remove(id);
+                hasWaiting=!waiting.isEmpty();
                 return false;
             }
             if("approved".equals(audioStatus)) {
@@ -323,6 +459,7 @@ final class ModeTransitionSourceReadWitness {
                     &&!Boolean.TRUE.equals(waiting.get(id))) {
                 waiting.remove(id);
             }
+            hasWaiting=!waiting.isEmpty();
             return waiting.containsKey(id)&&!completed;
         }
     }

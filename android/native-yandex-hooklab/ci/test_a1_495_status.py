@@ -20,6 +20,17 @@ def without_a1_603_ui_only_delta(name, text):
     the exact restored checkpoint.
     """
     import difflib, hashlib
+    # A1-607 adds only passive presentation attribution and wake-ups.
+    # Keep the older A1-606 / A1-604 / A1-603 exact source checks intact.
+    a1606=old(J+name,"9e4a2769e02437a0d1a7bcec596d91e0d2e7ce7d")
+    read_delta="".join(difflib.unified_diff(a1606.splitlines(keepends=True),
+                                         text.splitlines(keepends=True),n=0))
+    read_expected={
+        "ModeTransitionSourceReadWitness.java":"20ad0ac46869945e83f50a69c860ba8c7dc8dcfaccdc348b15643a1d5a77e3f7",
+        "ExitCallsiteWitness.java":"4823bc0f9372b44f68d238f607e428326636d4bdb8fd9d0eba17e446f429f723",
+    }
+    assert hashlib.sha256(read_delta.encode()).hexdigest()==read_expected[name], "A1-607 UI-only delta changed"
+    text=a1606
     # A1-606 retains unresolved exact-ID moderation across selection changes.
     # Pin only this reviewed UI delta; A1-604 and all older assertions still run.
     a1604=old(J+name,"fdc83d35fb8afd21bc1c75cb31b5734745e56a70")
