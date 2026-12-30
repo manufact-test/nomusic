@@ -124,35 +124,19 @@ SHA-256 Git blob для каждого из этих пяти файлов на 
 
 ## 7. Выпуск и фактический результат
 
-- CELIKOM 100.64 / versionCode 24025692 — установленная базовая версия. Выпущена одна приватная CELIKOM 100.65 / versionCode 24025693, только `UPDATE_EXISTING`.
-- **Финальный owner workflow:** [#52772441338](https://github.com/manufact-test/nomusic/actions/runs/52772441338), оба job SUCCESS. A1-562 [#52772441344](https://github.com/manufact-test/nomusic/actions/runs/52772441344) и A1-563 [#52772441262](https://github.com/manufact-test/nomusic/actions/runs/52772441262) SUCCESS. Artifact ID `18249563380`.
-- Package `pro.celikom.yandex.nativeclonelab`; `UPDATE_EXISTING` over 100.64; first-install=false; product_release=false. Owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- **Обычная installable APK передана владельцу напрямую:** `CELIKOM-10065-24025693.apk`, 72,671,270 bytes; SHA-256 `227d4519e145188e1410b42cdbe2fa3ba631a466c8a31bf9c5bf4d7e4c27d6b0`. Workflow `apksigner verify` PASS; после локальной CMS-расшифровки SHA совпал с manifest.
-- Публичный GitHub Actions artifact остался encrypted CMS transport. Для одноразовой локальной расшифровки создан временный recipient key; после получения APK временный ключ/файлы удалены. Штатный сертификат доставки восстановлен в workflow commit `b468d503ed0ce6c496c17dfc707e9cac2a4b5851`; restore run не запускал вторую сборку (`build-and-deliver` SKIPPED).
-- Никаких Stable/OTA/Floki/Store/public release. HONOR 50 physical installation/playback test is still pending. Build/signature PASS is not runtime acceptance.
+- В `main` находятся и rollback A1-602, и правильная реализация A1-603 (PR #183).
+- Собрана одна приватная CELIKOM **100.65 / 24025693** в режиме `UPDATE_EXISTING` поверх 100.64. Package: `pro.celikom.yandex.nativeclonelab`; постоянная подпись сохранена.
+- Проверки A1-562 и A1-563 прошли; owner workflow [#52772441338](https://github.com/manufact-test/nomusic/actions/runs/52772441338) завершился успешно.
+- Владельцу передан обычный устанавливаемый файл `CELIKOM-10065-24025693.apk`: 72 671 270 байт, SHA-256 `227d4519e145188e1410b42cdbe2fa3ba631a466c8a31bf9c5bf4d7e4c27d6b0`.
+- Устанавливать поверх 100.64, не удаляя приложение и не очищая данные.
+- **HONOR 50 runtime ещё не проверен.** Сборка и подпись подтверждены, но поведение на устройстве пока не принято. Публичный Stable/OTA/Floki/Store не менялся.
 
-## 8. Что следующий чат должен прочитать
+## 8. Что делать следующему чату
 
-1. Этот документ.
-2. docs/android/NEXT-CHAT.md.
-3. docs/android/CELIKOM-A1-602-10064-APPROVED-AUDIO-ACTUAL-PLAYBACK-GATE-HANDOFF-20261229.md — только как историю неправильной реализации; его waiting-label requirement superseded.
-4. docs/android/CELIKOM-A1-598-10060-ANDROID-AUDIO-FIRST-PLAY-AND-NOTIFICATION-TZ-20261229.md.
-5. docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md.
-6. docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md.
-7. docs/android/CELIKOM-A1-601-10063-START-NEXT-CHAT-20261229.md — для baseline 100.63 и сохранённых Suggest behavior.
+1. Прочитать корневой `README.md`, `docs/android/NEXT-CHAT.md`, этот документ, процедуру APK и журнал версий.
+2. Проверить актуальный `main` и ознакомиться с PR #183. Не просить владельца повторять уже записанную историю.
+3. После этого ждать диагностический TXT или прямую обратную связь владельца о том, что работает и что нет.
+4. Если получена диагностика — разобрать её и сопоставить с A1-603. Отделить подтверждённые факты от предположений.
+5. Не менять код, UI, аудиоядро и не собирать новую APK до следующего конкретного поручения владельца.
 
-Сначала самостоятельно изучить diff 38095acb... → текущий main и текущую диагностику. Кратко зафиксировать, какие именно UI изменения будут откатаны/переписаны. Затем выполнить задачу; не заканчивать очередной передачей работы ещё одному чату.
-
----
-
-## Первое сообщение следующему чату (скопировать целиком)
-
-Продолжаем CELIKOM Android. A1-603 уже реализована, включена вместе с rollback A1-602 и собрана. Код повторно не разрабатывать и APK не пересобирать.
-
-- PR #183: https://github.com/manufact-test/nomusic/pull/183
-- A1-603 merge commit: `073c2441833227f1cd7e32082f2b2a667db293a3`; rollback A1-602 `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже включён.
-- Приватная CELIKOM 100.65 / 24025693 передана как обычная installable APK. Размер 72,671,270 байт; SHA-256 `227d4519e145188e1410b42cdbe2fa3ba631a466c8a31bf9c5bf4d7e4c27d6b0`.
-- Финальный owner Actions #52772441338 SUCCESS; A1-562 #52772441344 и A1-563 #52772441262 SUCCESS. Package `pro.celikom.yandex.nativeclonelab`; UPDATE_EXISTING поверх 100.64; owner signer прежний.
-- Временный ключ доставки использован локально и удалён. Штатный workflow certificate восстановлен; build при восстановлении SKIPPED.
-- Никаких Stable/OTA/Floki/Store/public release. HONOR 50 physical install/playback ещё не тестировался.
-- Следующий шаг — установить полученную APK поверх 100.64 без удаления приложения/данных, проверить A1-603 на HONOR 50 и прислать диагностический TXT. Не менять код до анализа фактического результата.
+**Первое сообщение для нового чата уже подготовлено в `docs/android/NEXT-CHAT.md`. Использовать его без добавления новых задач от себя.**
