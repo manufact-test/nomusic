@@ -1,1 +1,0 @@
-2026-11-26: verify Floki root consumer promoted exact Windows 0.24.60 owner candidate and completed full authenticated HTTPS SHA256 checks for versioned EXE and owner latest. Expected signed package SHA256 986294eb51337d1246874c1ffb8e9fac70d368b1ea5e13cb68275d81f2c257e8. Read only public SHA-only receipt; no credentials.

@@ -1,1 +1,0 @@
-2026-11-28: build signed Windows 0.24.65, sequence 12, from verified main (W198 Windows fixes, W197 OTA size-cap fix, Floki mirror repair). Owner candidate artifact only. Do not publish production stable until explicit protected approval.

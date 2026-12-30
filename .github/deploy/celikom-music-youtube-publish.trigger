@@ -1,1 +1,0 @@
-Publish metadata-only evidence from completed YouTube-only run 46751284388. Download its existing Actions artifact, update the 22 named MANUAL_RECOVERY rows, and commit raw results/candidates/failures/query summary/manifest to docs/music. Do not start any provider searches or audio downloads in this publish workflow.
