@@ -516,7 +516,7 @@
       return candidates;
     }
 
-    resolvePlayerDuplicate(result, metadata) {
+    resolvePlayerDuplicate(result, metadata, master) {
       if (!result.ambiguous || !result.ranked.length) return result;
       // Catalog metadata describes a recording, not necessarily its unique
       // Yandex ID. Only a visible title link in the current player can break
@@ -538,6 +538,11 @@
         const candidate = result.ranked.find((entry) => entry.id === id);
         const entry = this.trackCatalog.get(id);
         if (!candidate || !entry || result.ranked[0].score - candidate.score >= 10) return result;
+        const previous = master && this.mediaIdentities.get(master);
+        // The title link can change before the native stream. A duplicate
+        // must not relabel a resource already bound to the other tied ID.
+        if (previous?.id && previous.id !== id && previous.source === (master.src || master.currentSrc || "")
+            && result.ranked.some((item) => item.id === previous.id)) return result;
         const current = core.scoreTrackCatalogEntry(entry, metadata).signals;
         const displayed = core.scoreTrackCatalogEntry(entry, visible).signals;
         const compatible = (signals) => signals.includes("title-exact")
@@ -553,7 +558,7 @@
     trackState(master) {
       const metadata = this.playbackMetadata(master);
       const result = this.resolvePlayerDuplicate(
-        core.pickBestTrackCandidate(this.collectTrackCandidates(metadata, master), 70), metadata);
+        core.pickBestTrackCandidate(this.collectTrackCandidates(metadata, master), 70), metadata, master);
       // Guard validation needs independent catalog duration, not a copy of the
       // selected media duration which would make a mismatch check tautological.
       const canonicalDuration = this.trackCatalog.get(result.selected?.id)?.durationMs;

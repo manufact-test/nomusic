@@ -717,6 +717,8 @@ test("current player title link resolves tied catalog IDs, including the second 
   assert.equal(f.media.paused, false);
   // Re-read the live link each time; never cache the previous duplicate's ID.
   f.setLinks([f.link("155343370")]);
+  assert.equal(f.adapter.trackState(f.media).id, null);
+  f.media.src = f.media.currentSrc = "https://strm.yandex.net/next-duplicate";
   assert.equal(f.adapter.trackState(f.media).id, "155343370");
 });
 

@@ -20,7 +20,8 @@ both Media Session and visible player metadata, catalog duration within 1.5s, an
 score within the existing tie window. Select that catalog candidate and retain the
 current-player evidence. Hidden/foreign/list/route links, conflicting IDs, unrelated
 text, missing artists/duration or weak candidates cannot resolve a tie. No cached
-previous ID fallback. Source/currentSrc and pending-resource/metadata guards remain
+previous ID fallback. A changed duplicate link cannot relabel a resource already
+bound to the other tied ID before the native source changes. Source/currentSrc and pending-resource/metadata guards remain
 in force. Unknown identity still leaves original audible and upload unavailable.
 
 No new delay, pause/seek/reload, UI wording/layout, permissions, server/API/auth,
