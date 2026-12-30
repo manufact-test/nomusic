@@ -1,0 +1,157 @@
+# CELIKOM Android — стандартная процедура приватного APK-релиза
+
+Дата актуализации: 30.12.2026. Основной workflow: `.github/workflows/android-a1-497-owner-private.yml`.
+
+## Назначение и границы
+
+Эта процедура предназначена для выпуска одной приватной APK владельцу на тестирование. Она не является публикацией продукта. Обычный режим — `UPDATE_EXISTING` поверх уже установленной CELIKOM с сохранением данных и прежней постоянной подписи.
+
+Нельзя без отдельного прямого поручения владельца:
+- выпускать first-install APK;
+- удалять/переустанавливать приложение или очищать данные;
+- менять Stable, OTA, Floki, Store, публичные каталоги или публичные релизы;
+- менять UI, audio, ID-A/ID-B, API, POST/Upload или соседние механизмы;
+- запускать несколько сборок «на всякий случай».
+
+## 1. Предрелизная сверка
+
+1. Прочитать `docs/android/NEXT-CHAT.md` и верхнюю актуальную запись `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`.
+2. Проверить GitHub:
+   - репозиторий `manufact-test/nomusic`, ветка `main`;
+   - актуальный HEAD SHA и дерево;
+   - PR действительно merged;
+   - source commit и точный diff относительно принятой базы;
+   - нет ли более свежего релиза или занятого versionCode.
+3. Уточнить базовую установленную версию. Для последнего релиза A1-606 это 100.66 / 24025694. A1-606 APK 100.67 / 24025695 уже выпущена; её versionCode нельзя использовать повторно.
+4. Проверить, что задача действительно требует новой APK и владелец поручил её собрать. Если пользователь прислал только диагностику или просит изучить поведение — сначала анализ, без сборки.
+
+## 2. Версия и область изменений
+
+Не назначать номер по памяти и не считать, что «следующий номер» автоматически свободен. Согласовать versionName и versionCode по ledger, текущему APK/manifest, builder и guard-тестам.
+
+Для новой версии согласованно проверить все места, где версия фиксируется:
+- `CELIKOM_A1_SOURCE_VERSION_CODE` в owner workflow;
+- `android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py`;
+- `android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py` — монотонный guard и разрешённые пары branch/version;
+- `test_a1_497_private_owner_update.py`;
+- `test_a1_498_ota_diagnostics.py`;
+- `test_a1_563_idb_contribution_status.py`;
+- artifact name, README, provenance/manifest assertions и release ledger.
+
+Искать старые номера глобально по репозиторию, но не заменять их механически: исторические тесты и записи должны сохранять старые значения, а текущие guard assertions должны ссылаться на новый кандидат. Менять только те проверки, которые действительно обязаны принять новую версию. Не ослаблять защитные условия и не удалять проверки ради зелёного CI.
+
+## 3. Проверки до запуска сборки
+
+До build должны быть подтверждены:
+- все обязательные PR CI для конкретного PR — SUCCESS;
+- A1-562 — SUCCESS;
+- A1-563 — SUCCESS;
+- owner prebuild/full-diff gate — SUCCESS;
+- точный source diff допустим по `a1_497_prebuild_gate.py`;
+- версия монотонна и свободна;
+- delivery mode — строго `UPDATE_EXISTING`;
+- first-install флаги выключены;
+- signer — прежний постоянный owner signer;
+- изменения не затрагивают запрещённые области.
+
+Если проверка падает:
+1. Не запускать сборку.
+2. Открыть именно failed job/step и его log.
+3. Определить, это реальная регрессия, устаревшая версия в assertion или ошибка инфраструктуры.
+4. Исправить только подтверждённую причину.
+5. Перед следующим запуском проверить текущий HEAD и diff. Не делать слепых повторов.
+
+Полезный урок A1-606: несколько prebuild запусков остановились на устаревших ожиданиях 24025694 в guard-тестах. Были точечно согласованы текущие проверки A1-498 и A1-563 с 24025695, после чего A1-562, A1-563 и owner prebuild прошли. Это не повод заранее переписывать все исторические номера.
+
+## 4. Единственный owner build
+
+Workflow:
+`.github/workflows/android-a1-497-owner-private.yml`
+
+В нём:
+- `validate-private-target-generators` запускает mandatory exact-diff/source/JVM/JS/protected-scope checks;
+- `build-and-deliver` зависит от validate и выполняется только при `workflow_dispatch`, маркере `[build-only-a1-497]` или отдельном first-install маркере.
+
+Для обычной частной APK:
+- только ветка `main`;
+- только `UPDATE_EXISTING`;
+- `CELIKOM_A1_ALLOW_FRESH_INSTALL=0`;
+- `CELIKOM_A1_FIRST_INSTALL_PRIVATE=0`;
+- `CELIKOM_A1_DELIVERY_MODE=UPDATE_EXISTING`;
+- один способ запуска: commit message с `[build-only-a1-497]` **или** ручной `workflow_dispatch`. Не использовать оба для одной версии.
+- никогда не ставить `[first-install-a1-497]` в задаче обычного обновления.
+
+Предпочтительно, чтобы один финальный owner workflow выполнил validate и затем build в рамках одного run. Не запускать заранее validate-only workflow без причины, а затем снова тот же полный validate через marker/dispatch: это лишний повтор. Если нужен отдельный preflight для диагностики, он не должен содержать build marker; build job в таком run должен быть SKIPPED.
+
+Успех сборки означает только то, что оба job завершились SUCCESS. Проверить:
+- run head SHA совпадает с запланированным source commit;
+- `validate-private-target-generators=SUCCESS`;
+- `build-and-deliver=SUCCESS`;
+- artifact создан ровно один и имеет ожидаемое имя.
+
+Если build job SKIPPED — APK не создана. Не сообщать, что сборка готова.
+
+## 5. Проверка и передача APK
+
+GitHub Actions artifact намеренно содержит зашифрованный CMS bundle и metadata, а не plaintext APK. Не отдавать пользователю artifact ZIP и не путать CMS с установочным файлом.
+
+После получения artifact:
+1. Проверить `PRIVATE-DELIVERY-MANIFEST.txt` и `BUILD-PROVENANCE.json`: version, package, install mode, source commit, APK size/SHA, signer.
+2. Расшифровать CMS соответствующим recipient private key в защищённом временном окружении.
+3. Удалить временный private key после успешной расшифровки; не затрагивать постоянный owner keystore.
+4. Проверить обычный файл:
+   - расширение и file type — Android APK;
+   - ровно одна APK, не ZIP;
+   - размер и SHA-256 совпадают с manifest/provenance;
+   - `apksigner verify` проходит;
+   - package name — `pro.celikom.yandex.nativeclonelab`;
+   - versionName/versionCode — ожидаемые;
+   - signer SHA-256 совпадает с постоянной owner-подписью;
+   - install mode — `UPDATE_EXISTING`, база — та версия, которая реально установлена у владельца.
+5. Передать владельцу сам обычный `.apk` и SHA-256. Не заявлять, что APK проверена на телефоне, если был только build/signature gate.
+
+## 6. Обязательная уборка после доставки
+
+Если workflow временно менялся для CMS-транспорта:
+- восстановить исходный стандартный transport certificate из проверенного baseline;
+- сравнить fingerprint с baseline;
+- убедиться, что временный recipient private key удалён;
+- проверить итоговый diff workflow;
+- docs-only cleanup commit не должен содержать `[build-only-a1-497]` и не должен повторно запускать build. Если workflow сработал от paths, допустим validate SUCCESS + build SKIPPED.
+
+Не менять постоянную подпись APK и не коммитить секреты/приватные ключи.
+
+## 7. Документы и честный статус
+
+После успешной передачи обновить:
+- `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`;
+- `docs/android/NEXT-CHAT.md`.
+
+Зафиксировать PR, source/merge commit, workflow run, CI, versionName/versionCode, базовую версию, package, install mode, signer fingerprint, имя файла, размер, SHA-256, artifact ID и cleanup. Отдельно указать runtime:
+- build/signature PASS не равен runtime PASS;
+- Redroid/эмуляторная инфраструктурная ошибка не означает, что приложение проверено;
+- только реальная проверка на целевом HONOR 50 подтверждает поведение на устройстве.
+
+## 8. Безопасная работа с GitHub tree/commit
+
+При работе через GitHub API:
+1. Получить актуальный branch `main` и его commit SHA.
+2. Получить tree SHA именно этого HEAD commit.
+3. Создавать новый tree с `base_tree_sha` текущего HEAD tree и только нужными изменениями.
+4. Создать commit с parent SHA текущего HEAD.
+5. Обновить ref с compare-and-swap `expected_sha=current_HEAD`, `force=false`.
+6. Сразу проверить новый HEAD, commit diff и список изменённых файлов.
+
+Никогда не строить новый tree поверх случайного/старого commit tree и не предполагать, что передача одного файла автоматически сохраняет остальные файлы. Если HEAD изменился — остановиться, перечитать актуальный tree и пересобрать изменения. После каждой правки проверять diff до следующего действия.
+
+---
+
+## Последний подтверждённый релиз A1-606
+
+- PR #185, merge commit `50c70872644b3c9bdbd07c1afb8f921ec7779b9e`.
+- Source commit сборки: `b9148f8c8066a037b3db5411ad7eb73cbe708b36`.
+- Owner workflow run #52814935225 — оба job SUCCESS.
+- CELIKOM 100.67 / 24025695, UPDATE_EXISTING over 100.66 / 24025694.
+- APK: `CELIKOM-10067-24025695.apk`, 72 671 270 bytes.
+- SHA-256: `1031f54d67bf7663cc7820a86f7d555e99792d18680df53b3e22f679d058e10f`.
+- Runtime на HONOR 50 ещё не подтверждён; ждать обратную связь владельца.

@@ -16,6 +16,37 @@ Source-only, никакой APK или Stable/OTA/Floki/Store. Перед час
 
 ---
 
+# CELIKOM Android — передача основного APK-релизного процесса (30.12.2026)
+
+> Этот блок — актуальная точка входа для следующего чата. Историю A1-606/A1-604 ниже не удалять: она остаётся техническим контекстом. Общий порядок APK-релизов — в [APK-RELEASE-PLAYBOOK.md](APK-RELEASE-PLAYBOOK.md).
+
+## Текущий статус
+
+- **Основная роль следующего чата:** сопровождать проект CELIKOM Android и прежде всего выпускать владельцу приватные подписанные APK по штатной процедуре. Не начинать новые изменения кода по собственной инициативе. Если владелец присылает диагностику — сначала изучить и объяснить факты; исправлять только после конкретного поручения.
+- **Последняя задача:** A1-606, PR [#185](https://github.com/manufact-test/nomusic/pull/185), исходный commit `d4a6a49be3776ea7be48efd2462f07cb69c9ea26`; merge в `main` — `50c70872644b3c9bdbd07c1afb8f921ec7779b9e`.
+- **Собранная APK:** CELIKOM **100.67 / versionCode 24025695**, package `pro.celikom.yandex.nativeclonelab`, install mode только `UPDATE_EXISTING` поверх **100.66 / 24025694**, постоянная owner-подпись.
+- **Файл уже передан владельцу:** `CELIKOM-10067-24025695.apk`, 72 671 270 байт, SHA-256 `1031f54d67bf7663cc7820a86f7d555e99792d18680df53b3e22f679d058e10f`. Это обычный APK, не ZIP. Signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Финальная сборка:** owner workflow [#52814935225](https://github.com/manufact-test/nomusic/actions/runs/52814935225), оба job SUCCESS. A1-562 [#52813928594](https://github.com/manufact-test/nomusic/actions/runs/52813928594), A1-563 [#52813928504](https://github.com/manufact-test/nomusic/actions/runs/52813928504), owner prebuild [#52813257659](https://github.com/manufact-test/nomusic/actions/runs/52813257659) — SUCCESS. Все три CI PR #185 прошли.
+- **Runtime не подтверждён:** Redroid guest APEX/init infrastructure failure; `native_runtime_tested=false`. Владелец ещё должен проверить APK на HONOR 50. Не называть сборку runtime-tested и не собирать новую APK без отдельного поручения.
+- После доставки стандартный transport certificate восстановлен; временный закрытый ключ удалён. Проверочный docs-only run [#52816841995](https://github.com/manufact-test/nomusic/actions/runs/52816841995): validate SUCCESS, build-and-deliver SKIPPED — повторной APK-сборки не было.
+- Source commit, из которого собрана APK: `b9148f8c8066a037b3db5411ad7eb73cbe708b36`. Перед любыми новыми действиями получать актуальный HEAD `main` из GitHub; не полагаться на SHA из старой передачи.
+- **Сейчас нет открытого поручения на новую APK или новую правку.** Не запускать повторную сборку 100.67. Следующий шаг — дождаться результата проверки владельцем; если он пришлёт диагностику или новую задачу, сначала определить её границы.
+
+## Обязательный порядок следующего APK-релиза
+
+1. Перед действиями перечитать этот файл, [APK-RELEASE-PLAYBOOK.md](APK-RELEASE-PLAYBOOK.md) и верхнюю запись в [CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md). Проверить актуальный `main`, PR, source commit, статус версии и целевую установленную версию.
+2. Не угадывать следующий `versionCode`/`versionName`. Проверить ledger, builder allowlist, prebuild gate, workflow и все связанные тесты. 24025695 уже занята; 100.67 уже выпущена приватно.
+3. До сборки проверить полный PR CI, A1-562/A1-563 и точный owner prebuild/diff gate. При падении — остановиться, открыть конкретный failing step/log, найти корневую причину и исправить только её. Не делать массовые правки тестов и не перезапускать workflow вслепую.
+4. APK запускается только один раз после прохождения проверок и явного поручения владельца. Использовать только owner workflow `.github/workflows/android-a1-497-owner-private.yml`, режим `UPDATE_EXISTING`, постоянный signer и маркер `[build-only-a1-497]` **либо** `workflow_dispatch` — один способ запуска, не оба. Никогда не использовать `[first-install-a1-497]` для обычного обновления.
+5. Дождаться SUCCESS обоих job: `validate-private-target-generators` и `build-and-deliver`. Сверить, что run собран с ожидаемого commit SHA. Не считать validate-only run сборкой: если build job SKIPPED, APK не создавалась.
+6. GitHub Actions artifact — зашифрованный CMS-транспорт, не установочный ZIP и не готовый APK. Расшифровать только соответствующим временным recipient key, затем проверить manifest/provenance, размер, SHA-256, package, versionName/versionCode, `UPDATE_EXISTING`, `apksigner verify` и совпадение signer с постоянной owner-подписью. Владельцу отдавать только обычный файл `.apk`.
+7. После доставки убрать временный private transport key, восстановить стандартный transport certificate workflow и сверить его fingerprint с исходным. Не трогать постоянный owner keystore. Обновить ledger и NEXT-CHAT фактическими run ID, source SHA, именем APK, размером, SHA, signer и честным статусом runtime.
+8. Не публиковать APK в Stable, OTA, Floki, Store или публичный каталог. Не менять UI, audio, ID-A/ID-B, API, POST/Upload и другие части проекта вне явно порученной задачи.
+
+**Особенно важно:** не повторять прошлую суету с серией исправительных коммитов. Перед созданием Git tree всегда получить текущий SHA ветки `main` и tree SHA именно этого commit; создавать tree поверх него, commit с этим SHA родителем и обновлять ref с `expected_sha`. После записи проверить diff и список файлов — нельзя случайно заменить дерево репозитория деревом из одного изменённого файла. Версионные guard-тесты сначала искать по всем связанным файлам; устаревшие числа менять только после подтверждения новой версии, точечно и согласованно.
+
+---
+
 # CELIKOM Android — A1-606: ожидание после повторного выбора (30.12.2026)
 
 - Владелец проверил 100.66 (24025694): регрессия старых APPROVED версий исчезла, но основной сценарий A1-603 не пройден. «Дворовый — Цинк Уродов» одобрен в админке, после переходов на другие песни и возврата окно показывает «Версия песни CELIKOM доступна для подмены» и блокирует обе кнопки, хотя по слуху подмены ещё нет. Владелец дополнительно проверил Stop/Start: звук не появился даже после перезапуска режима; появился после пролистывания четырёх песен и возвращения. Это не повод добавлять команды перезапуска плеера.
