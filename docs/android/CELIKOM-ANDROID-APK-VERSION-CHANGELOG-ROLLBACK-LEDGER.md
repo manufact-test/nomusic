@@ -3,7 +3,9 @@
 - **Код:** PR [#184](https://github.com/manufact-test/nomusic/pull/184) объединён в `main` (merge commit `ffb6be955ce04b92155f58c14b87fc08a0ded9c9`). A1-604 восстанавливает обычный approved UI для уже одобренных песен; реальный same-song audio PENDING → APPROVED сохраняет playback hold A1-603.
 - **Кандидат:** CELIKOM `100.66 / 24025694`, только приватная `UPDATE_EXISTING` поверх `100.65 / 24025693`; прежняя постоянная подпись. Номер проверен по журналу и свободен.
 - **Границы:** одна APK для ручной проверки владельцем; без first-install, удаления данных, Stable/OTA/Floki/Store или публичной публикации. До успешного owner workflow сборка не считается готовой.
-- **Состояние:** owner build ещё не запущен; ожидается прохождение main source-only gates, затем штатный commit marker `[build-only-a1-497]`.
+- **Промежуточные попытки:** run [#52788137826](https://github.com/manufact-test/nomusic/actions/runs/52788137826) остановлен prebuild gate из-за старого номера в workflow. Run [#52788445494](https://github.com/manufact-test/nomusic/actions/runs/52788445494) собрал APK и подтвердил постоянную подпись, но финальная проверка одного APK ожидала старое имя с `24025693`; файл не был загружен в artifact и не передавался. Исправлен ожидаемый filename.
+- **Проверки:** A1-562 [#52789631140](https://github.com/manufact-test/nomusic/actions/runs/52789631140) PASS. A1-563 [#52789631148](https://github.com/manufact-test/nomusic/actions/runs/52789631148) ещё выполняется; финальную сборку запускать после PASS.
+- **Состояние:** ожидается завершение A1-563 и один финальный owner build через `[build-only-a1-497]`.
 
 ---
 
