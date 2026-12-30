@@ -1,3 +1,12 @@
+## A1-604 — 30.12.2026: PRIVATE 100.66 / 24025694 — OWNER-APPROVED UPDATE_EXISTING BUILD AUTHORIZED
+
+- **Код:** PR [#184](https://github.com/manufact-test/nomusic/pull/184) объединён в `main` (merge commit `ffb6be955ce04b92155f58c14b87fc08a0ded9c9`). A1-604 восстанавливает обычный approved UI для уже одобренных песен; реальный same-song audio PENDING → APPROVED сохраняет playback hold A1-603.
+- **Кандидат:** CELIKOM `100.66 / 24025694`, только приватная `UPDATE_EXISTING` поверх `100.65 / 24025693`; прежняя постоянная подпись. Номер проверен по журналу и свободен.
+- **Границы:** одна APK для ручной проверки владельцем; без first-install, удаления данных, Stable/OTA/Floki/Store или публичной публикации. До успешного owner workflow сборка не считается готовой.
+- **Состояние:** owner build ещё не запущен; ожидается прохождение main source-only gates, затем штатный commit marker `[build-only-a1-497]`.
+
+---
+
 ## A1-603 — 30.12.2026: PRIVATE 100.65 / 24025693 APK DELIVERED; HONOR 50 TEST PENDING
 
 - **Код:** PR [#183](https://github.com/manufact-test/nomusic/pull/183) объединён в `main` (merge commit `073c2441833227f1cd7e32082f2b2a667db293a3`). В эту же версию включён откат ошибочной A1-602 (rollback commit `9ad77e81384a0294fb6bc91fdca1254af70b78d0`).
