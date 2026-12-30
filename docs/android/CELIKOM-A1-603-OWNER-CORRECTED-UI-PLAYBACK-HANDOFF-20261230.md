@@ -2,9 +2,9 @@
 
 **Дата:** 30.12.2026  
 **Репозиторий:** manufact-test/nomusic, ветка main  
-**Статус:** A1-603 реализована в PR #183 (`56dd3152b7f59de90384724dcf29ab73bcc0878f`) и объединена в `main` merge commit `073c2441833227f1cd7e32082f2b2a667db293a3`. Rollback A1-602 `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже включён. Source gates и owner workflow прошли; одна приватная 100.65 / 24025693 `UPDATE_EXISTING` APK собрана. Текущий workflow отдаёт только CMS-encrypted `.apk.cms`, не installable APK; владелец расшифровывает его локально своим private recipient key. HONOR 50 физически ещё не тестировался.
+**Статус:** A1-603 реализована в PR #183 (`56dd3152b7f59de90384724dcf29ab73bcc0878f`) и объединена в `main` merge commit `073c2441833227f1cd7e32082f2b2a667db293a3`. Rollback A1-602 `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже включён. Одна приватная CELIKOM 100.65 / 24025693 `UPDATE_EXISTING` APK собрана и передана владельцу напрямую как обычный `.apk`: 72,671,270 байт, SHA-256 `227d4519e145188e1410b42cdbe2fa3ba631a466c8a31bf9c5bf4d7e4c27d6b0`. Final owner workflow #52772441338 и A1-562/A1-563 PASS. Одноразовый ключ доставки использован только локально и удалён; штатный сертификат workflow восстановлен. HONOR 50 физически ещё не тестировался.
 
-> **Порядок работ:** rollback commit `9ad77e81384a0294fb6bc91fdca1254af70b78d0` и A1-603 PR #183 уже включены в `main`. APK `100.65 / 24025693` собрана один раз штатным owner workflow. Повторно не откатывать, не переписывать A1-603 и не запускать повторную сборку без отдельного разрешения. 
+> **Порядок работ:** rollback commit `9ad77e81384a0294fb6bc91fdca1254af70b78d0` и A1-603 PR #183 уже включены в `main`. Приватная APK `100.65 / 24025693` собрана один раз для получения зашифрованного артефакта, затем один раз повторно упакована с одноразовым сертификатом доставки и передана как обычный APK. Рабочий сертификат workflow восстановлен. Не откатывать и не переписывать A1-603; повторную APK не собирать без отдельного разрешения. 
 **Этот документ и последнее уточнение владельца ПОЛНОСТЬЮ ПЕРЕОПРЕДЕЛЯЮТ пользовательский смысл A1-602. Не следовать тексту старого A1-602 handoff про надпись «одобрена · ожидаем подключения».**
 
 ## 1. Главное: что владелец действительно просит
@@ -124,13 +124,12 @@ SHA-256 Git blob для каждого из этих пяти файлов на 
 
 ## 7. Выпуск и фактический результат
 
-- CELIKOM 100.64 / versionCode 24025692 — установленная базовая версия. 100.65 / 24025693 назначена после проверки ledger и всех version guards.
-- **Одна приватная APK собрана:** owner workflow [#52767286856](https://github.com/manufact-test/nomusic/actions/runs/52767286856), оба job SUCCESS. Source commit `95bc5fb529ca34788236dcada323893ebf9662c2`; build attempt 1; artifact ID `18248527403`.
+- CELIKOM 100.64 / versionCode 24025692 — установленная базовая версия. Выпущена одна приватная CELIKOM 100.65 / versionCode 24025693, только `UPDATE_EXISTING`.
+- **Финальный owner workflow:** [#52772441338](https://github.com/manufact-test/nomusic/actions/runs/52772441338), оба job SUCCESS. A1-562 [#52772441344](https://github.com/manufact-test/nomusic/actions/runs/52772441344) и A1-563 [#52772441262](https://github.com/manufact-test/nomusic/actions/runs/52772441262) SUCCESS. Artifact ID `18249563380`.
 - Package `pro.celikom.yandex.nativeclonelab`; `UPDATE_EXISTING` over 100.64; first-install=false; product_release=false. Owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Plaintext APK SHA-256 `15059ee30a7d1a39f3c7780f313eff06235a10edc7f63573cdbbb6c255d12825`, size 72,671,270 bytes; `apksigner verify` PASS before encryption.
-- Актуальный workflow загружает только encrypted CMS `.apk.cms`, не plaintext APK. CMS SHA-256 `ca73908334c2ba58b3f4fd9221669c725c9b58976ba6ca12d43c29753eac5389`; recipient certificate SHA-256 `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`. Не отключать шифрование и не передавать приватный ключ; владелец расшифровывает локально.
-- A1-562 [#52766090055](https://github.com/manufact-test/nomusic/actions/runs/52766090055) PASS; A1-563 [#52766089971](https://github.com/manufact-test/nomusic/actions/runs/52766089971) PASS including full Android diagnostic-source compile. Owner prebuild and build both PASS.
-- HONOR 50 physical installation/playback test is still pending. Build/signature PASS is not runtime acceptance. No Stable, OTA, Floki, Store or public release.
+- **Обычная installable APK передана владельцу напрямую:** `CELIKOM-10065-24025693.apk`, 72,671,270 bytes; SHA-256 `227d4519e145188e1410b42cdbe2fa3ba631a466c8a31bf9c5bf4d7e4c27d6b0`. Workflow `apksigner verify` PASS; после локальной CMS-расшифровки SHA совпал с manifest.
+- Публичный GitHub Actions artifact остался encrypted CMS transport. Для одноразовой локальной расшифровки создан временный recipient key; после получения APK временный ключ/файлы удалены. Штатный сертификат доставки восстановлен в workflow commit `b468d503ed0ce6c496c17dfc707e9cac2a4b5851`; restore run не запускал вторую сборку (`build-and-deliver` SKIPPED).
+- Никаких Stable/OTA/Floki/Store/public release. HONOR 50 physical installation/playback test is still pending. Build/signature PASS is not runtime acceptance.
 
 ## 8. Что следующий чат должен прочитать
 
@@ -148,12 +147,12 @@ SHA-256 Git blob для каждого из этих пяти файлов на 
 
 ## Первое сообщение следующему чату (скопировать целиком)
 
-Продолжаем CELIKOM Android. A1-603 уже реализована и собрана; повторно код не разрабатывать и APK не пересобирать.
+Продолжаем CELIKOM Android. A1-603 уже реализована, включена вместе с rollback A1-602 и собрана. Код повторно не разрабатывать и APK не пересобирать.
 
 - PR #183: https://github.com/manufact-test/nomusic/pull/183
 - A1-603 merge commit: `073c2441833227f1cd7e32082f2b2a667db293a3`; rollback A1-602 `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже включён.
-- Приватная CELIKOM 100.65 / 24025693 собрана штатно: owner Actions #52767286856 SUCCESS, artifact ID `18248527403`.
-- Package `pro.celikom.yandex.nativeclonelab`; UPDATE_EXISTING over 100.64; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; plaintext APK SHA-256 `15059ee30a7d1a39f3c7780f313eff06235a10edc7f63573cdbbb6c255d12825`.
-- Текущий workflow отдаёт только encrypted CMS transport, не installable APK. CMS SHA-256 `ca73908334c2ba58b3f4fd9221669c725c9b58976ba6ca12d43c29753eac5389`. Владелец расшифровывает локально matching private recipient key; ключ никому не отправлять.
+- Приватная CELIKOM 100.65 / 24025693 передана как обычная installable APK. Размер 72,671,270 байт; SHA-256 `227d4519e145188e1410b42cdbe2fa3ba631a466c8a31bf9c5bf4d7e4c27d6b0`.
+- Финальный owner Actions #52772441338 SUCCESS; A1-562 #52772441344 и A1-563 #52772441262 SUCCESS. Package `pro.celikom.yandex.nativeclonelab`; UPDATE_EXISTING поверх 100.64; owner signer прежний.
+- Временный ключ доставки использован локально и удалён. Штатный workflow certificate восстановлен; build при восстановлении SKIPPED.
 - Никаких Stable/OTA/Floki/Store/public release. HONOR 50 physical install/playback ещё не тестировался.
-- Следующий шаг только после локальной расшифровки владельцем: установить поверх 100.64 без удаления приложения/данных, проверить A1-603 на HONOR 50 и прислать диагностический TXT. Не менять код до анализа фактического результата.
+- Следующий шаг — установить полученную APK поверх 100.64 без удаления приложения/данных, проверить A1-603 на HONOR 50 и прислать диагностический TXT. Не менять код до анализа фактического результата.
