@@ -473,7 +473,7 @@ def main():
     assert request_track.count("stillCurrent.getAsBoolean()")==1
     assert request_track.index("String token=access(generation)") < request_track.index("stillCurrent.getAsBoolean()") < request_track.index("submitTrackMultipart(")
 
-# Release guard stays strict for approved product sources and retains the current private 100.65 / 24025693 UPDATE_EXISTING version guard over 100.64; protected ID-A/ID-B identity and audio core remain unchanged.
+# Release guard stays strict for approved product sources and retains the current private 100.66 / 24025694 UPDATE_EXISTING version guard over 100.65; protected ID-A/ID-B identity and audio core remain unchanged.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -481,9 +481,9 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025693"' in prebuild
+    assert '!="24025694"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025693'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025694'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
