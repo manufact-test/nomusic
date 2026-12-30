@@ -2,9 +2,9 @@
 
 **Дата:** 30.12.2026  
 **Репозиторий:** manufact-test/nomusic, ветка main  
-**Статус:** этап 1 (узкий rollback A1-602 к UI baseline) выполнен и проверен. Владелец 30.12.2026 дал прямое разрешение на этап 2: реализовать только синхронное переключение существующего UI после фактического запуска CELIKOM-подмены. После кода и регрессий остановиться. APK НЕ собирать.
+**Статус:** A1-603 реализована в PR #183 (`56dd3152b7f59de90384724dcf29ab73bcc0878f`) и объединена в `main` merge commit `073c2441833227f1cd7e32082f2b2a667db293a3`. Rollback A1-602 `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже включён. Source gates и owner workflow прошли; одна приватная 100.65 / 24025693 `UPDATE_EXISTING` APK собрана. Текущий workflow отдаёт только CMS-encrypted `.apk.cms`, не installable APK; владелец расшифровывает его локально своим private recipient key. HONOR 50 физически ещё не тестировался.
 
-> **Порядок работ:** rollback commit `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже восстановил прежний UI. Текущий этап — только реализация второй задачи. Владелец отдельно подтвердит последующую единственную APK, которая должна включить и rollback, и исправление. До этого никаких сборок/публикаций. 
+> **Порядок работ:** rollback commit `9ad77e81384a0294fb6bc91fdca1254af70b78d0` и A1-603 PR #183 уже включены в `main`. APK `100.65 / 24025693` собрана один раз штатным owner workflow. Повторно не откатывать, не переписывать A1-603 и не запускать повторную сборку без отдельного разрешения. 
 **Этот документ и последнее уточнение владельца ПОЛНОСТЬЮ ПЕРЕОПРЕДЕЛЯЮТ пользовательский смысл A1-602. Не следовать тексту старого A1-602 handoff про надпись «одобрена · ожидаем подключения».**
 
 ## 1. Главное: что владелец действительно просит
@@ -122,19 +122,15 @@ SHA-256 Git blob для каждого из этих пяти файлов на 
 
 Музыка должна играть как раньше. Если существующих безопасных сигналов недостаточно для доказательства фактического PLAYING, сначала доложить точную причину/ограничение; не менять аудиоядро по собственной инициативе.
 
-## 7. Выпуск
+## 7. Выпуск и фактический результат
 
-- 100.64 / versionCode 24025692 уже собрана, передана и по фактическому UI-результату владельцем не принята.
-- Следующий номер: CELIKOM 100.65 / versionCode 24025693. Перед сборкой проверить, что номер свободен, и добавить его во все monotonic version guards.
-- Package: pro.celikom.yandex.nativeclonelab.
-- Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
-- **Сейчас APK не собирать.** Сначала выполнить этап 2 (source-only + регрессии), доложить владельцу и остановиться. Владелец отдельно решит, запускать ли одну общую сборку.
-- После отдельного разрешения владельца — одна приватная CELIKOM 100.65 / versionCode 24025693, owner-signed `UPDATE_EXISTING` поверх уже установленной 100.64. Эта единственная APK должна включать и уже выполненный rollback UI, и исправление этапа 2; отдельную APK только для rollback не делать.
-- Перед будущей сборкой подтвердить установленную на устройстве версию, повторно проверить все monotonic version guards и release procedure. Никакой first install, uninstall/data wipe, Stable, OTA, Floki, Store или public release.
-- Сборка — только штатным `.github/workflows/android-a1-497-owner-private.yml` после всех source/JVM/JS/A1-506/A1-562/A1-563/GOLDEN/prebuild gates и отдельного GO владельца.
-- Временный A1-602 delivery certificate уже удалён rollback commit `9ad77e8...`; прежний A1-601 recipient certificate восстановлен. Не возвращать временный сертификат и не обходить штатную приватную доставку.
-- 100.64 build: Actions #52625751360 SUCCESS. Delivered APK facts: 72,671,270 bytes; SHA-256 a4eae890129af3b55c611b7bfe7de3e84ed84f9263b467f2ec750f06f90e77bc; package and owner signer as above. Это не означает, что UI/runtime принят.
-- Не объявлять физическую проверку HONOR 50 успешной без нового результата владельца.
+- CELIKOM 100.64 / versionCode 24025692 — установленная базовая версия. 100.65 / 24025693 назначена после проверки ledger и всех version guards.
+- **Одна приватная APK собрана:** owner workflow [#52767286856](https://github.com/manufact-test/nomusic/actions/runs/52767286856), оба job SUCCESS. Source commit `95bc5fb529ca34788236dcada323893ebf9662c2`; build attempt 1; artifact ID `18248527403`.
+- Package `pro.celikom.yandex.nativeclonelab`; `UPDATE_EXISTING` over 100.64; first-install=false; product_release=false. Owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Plaintext APK SHA-256 `15059ee30a7d1a39f3c7780f313eff06235a10edc7f63573cdbbb6c255d12825`, size 72,671,270 bytes; `apksigner verify` PASS before encryption.
+- Актуальный workflow загружает только encrypted CMS `.apk.cms`, не plaintext APK. CMS SHA-256 `ca73908334c2ba58b3f4fd9221669c725c9b58976ba6ca12d43c29753eac5389`; recipient certificate SHA-256 `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`. Не отключать шифрование и не передавать приватный ключ; владелец расшифровывает локально.
+- A1-562 [#52766090055](https://github.com/manufact-test/nomusic/actions/runs/52766090055) PASS; A1-563 [#52766089971](https://github.com/manufact-test/nomusic/actions/runs/52766089971) PASS including full Android diagnostic-source compile. Owner prebuild and build both PASS.
+- HONOR 50 physical installation/playback test is still pending. Build/signature PASS is not runtime acceptance. No Stable, OTA, Floki, Store or public release.
 
 ## 8. Что следующий чат должен прочитать
 
@@ -152,45 +148,12 @@ SHA-256 Git blob для каждого из этих пяти файлов на 
 
 ## Первое сообщение следующему чату (скопировать целиком)
 
-Продолжаем CELIKOM Android.
+Продолжаем CELIKOM Android. A1-603 уже реализована и собрана; повторно код не разрабатывать и APK не пересобирать.
 
-**Репозиторий:** `manufact-test/nomusic`, ветка `main`.
-
-Сначала полностью прочитай этот документ и все документы из раздела 8. Затем проверь актуальный HEAD, rollback commit `9ad77e81384a0294fb6bc91fdca1254af70b78d0`, его diff и PR #182. Не начинай с переписывания кода.
-
-### Этап 1 уже выполнен — повторно ничего не откатывать
-
-- Восстановлен UI baseline `38095acb16111f8d3bf43ca78c4798bca500d0a8`.
-- `ExitCallsiteWitness.java`, `NativeCelikomNotification.java`, `NativeCelikomWebPanel.java`, существующий JS UI test и A1-393 UI stability test побайтно совпадают с baseline.
-- Ошибочная A1-602 proof/waiting UI логика удалена из рабочего кода.
-- A1-602-only proof test и его CI/prebuild вызовы удалены.
-- Временный A1-602 delivery certificate убран; прежний recipient certificate восстановлен.
-- История PR #182, версия 100.64 / 24025692 и monotonic version guards сохранены. Не делать reset/force-push и не удалять историю.
-
-### Теперь разрешён этап 2 — только исправление поведения
-
-Проблема: Windows после одобрения аудиоверсии получает её и сразу работает. Android может получить серверное одобрение и заблокировать кнопки раньше, чем CELIKOM-подмена реально дошла до текущей песни. Фактическое подключение может произойти значительно позже. Ускорять загрузку не требуется и не нужно.
-
-Нужно сохранить исходный интерфейс 100.63 без визуальных изменений:
-
-1. **Песня отправлена на проверку:** привычные зелёные карточки, существующий статус заявки, кнопки работают как раньше.
-2. **Админка одобрила аудиоверсию, но Android ещё не получил и не воспроизводит CELIKOM-подмену:** интерфейс абсолютно тот же, что до одобрения. Никаких новых надписей, карточек, промежуточных состояний. Кнопки остаются доступными. Suggest request status и audio-version status — разные состояния; не смешивать их.
-3. **Точная CELIKOM-подмена этой текущей песни действительно поступила в Android-плеер и воспроизводится:** только тогда одним переходом включить существующее состояние активной подмены. Обе кнопки остаются видимыми, но становятся недоступными; нижний статус переключается на существующую стандартную формулировку активной версии (сверить baseline и другие клиенты; не придумывать новый текст).
-
-Главное — определить достоверный момент фактического появления и воспроизведения замены для той же текущей песни. Не считать доказательством по отдельности: серверный APPROVED, grant, DTO_PATCH=APPLIED, Source selection, очередь/preload, чтение оригинальных байтов или чтение байтов другого DataSource. Диагностика `CELIKOM-A1-Diagnostics-1798616802777.txt` показала `DIFFERENT_DATASOURCE` для CELIKOM_PATCHED read; это не подтверждает playback. Изучи все существующие playback/source witnesses и точную привязку к текущей песне/ID-B. Не выдумывай механизм по одному trace-событию.
-
-### Границы
-
-- Не менять визуальную структуру, стили, тексты и расположение UI; не добавлять карточки/лейблы. Разрешена только внутренняя логика момента переключения уже существующего состояния.
-- Не менять аудиоядро, ExoPlayer/Media3, FileInfo/Cipher, DataSource/Renderer/MediaPeriod/decoder/PCM/cache, Source selection, очередь/preload, Start/Stop.
-- Не менять ID-A/ID-B resolver, identity и protected proof; API/server/admin/auth; POST/Upload/rights gates; Windows и Chrome extension.
-- Не добавлять GET, suggest-presence, polling, timers, retries, loops или фоновые проверки. Не ослаблять тесты/CI.
-- Если существующие сигналы не позволяют безопасно доказать, что именно CELIKOM replacement текущей песни играет, остановись и доложи точную техническую причину. Не меняй аудиоядро самостоятельно.
-
-### Проверки и точка остановки
-
-Сначала коротко опиши план и какие конкретные существующие события доказывают фактическое воспроизведение. Затем реализуй только этап 2, добавь полноценные регрессии для трёх состояний, смены песни A→B→A, revision/owner/account/session и синхронности WebPanel/notification shade. Сохрани все protected gates. Запусти полный source/JVM/JS и A1-506/A1-562/A1-563/GOLDEN/prebuild набор.
-
-**После исправления и успешных проверок остановись и доложи. APK не собирать, build marker не добавлять, owner workflow не запускать, версию/guards не менять.** Следующим отдельным шагом владелец решит вопрос одной общей приватной APK 100.65 / 24025693, которая должна включить и rollback, и исправление. Никакой публичной публикации.
-
-Не передавай задачу третьему чату и не объявляй успех без проверок.
+- PR #183: https://github.com/manufact-test/nomusic/pull/183
+- A1-603 merge commit: `073c2441833227f1cd7e32082f2b2a667db293a3`; rollback A1-602 `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже включён.
+- Приватная CELIKOM 100.65 / 24025693 собрана штатно: owner Actions #52767286856 SUCCESS, artifact ID `18248527403`.
+- Package `pro.celikom.yandex.nativeclonelab`; UPDATE_EXISTING over 100.64; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; plaintext APK SHA-256 `15059ee30a7d1a39f3c7780f313eff06235a10edc7f63573cdbbb6c255d12825`.
+- Текущий workflow отдаёт только encrypted CMS transport, не installable APK. CMS SHA-256 `ca73908334c2ba58b3f4fd9221669c725c9b58976ba6ca12d43c29753eac5389`. Владелец расшифровывает локально matching private recipient key; ключ никому не отправлять.
+- Никаких Stable/OTA/Floki/Store/public release. HONOR 50 physical install/playback ещё не тестировался.
+- Следующий шаг только после локальной расшифровки владельцем: установить поверх 100.64 без удаления приложения/данных, проверить A1-603 на HONOR 50 и прислать диагностический TXT. Не менять код до анализа фактического результата.
