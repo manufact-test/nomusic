@@ -269,43 +269,61 @@ final class ModeTransitionSourceReadWitness {
         return true;
     }
 
-    /** A1-604: only a previously observed audio PENDING for this exact
-     * selected song can hold its subsequent approval presentation. An initial
-     * APPROVED is an already available catalogue entry, not a new approval.
+    /** A1-606: keep an observed audio moderation wait by verified Publisher
+     * ID within the same authenticated session scope, independently of selection
+     * revisions and Stop/Start. A first APPROVED for an untracked song remains normal.
+     * Only the exact, current selected-playback witness may release a wait.
      * Request/proposal status is deliberately not an input. */
     static final class UiApprovalTransition {
+        private static final int MAX_PENDING_TRACKS=512;
+        // Only unresolved waits; value records whether approval was observed.
+        private final java.util.LinkedHashMap<String,Boolean> waiting=
+            new java.util.LinkedHashMap<>();
         private Object song;
         private long revision=-1L,ownerEpoch=-1L;
         private String id,scope;
-        private boolean pendingSeen,approvedSeen,completed;
+        private boolean approvedSeen,completed;
 
         synchronized boolean shouldHold(Object song,long revision,long ownerEpoch,
                 String id,String scope,String audioStatus,boolean playbackConfirmed) {
-            if(song==null||revision<0||ownerEpoch<0||scope==null||scope.isEmpty()) {
+            if(ownerEpoch<0||scope==null||scope.isEmpty()) {
                 this.song=null;this.id=null;this.scope=null;
-                pendingSeen=approvedSeen=completed=false;
+                this.revision=-1L;this.ownerEpoch=-1L;
+                approvedSeen=completed=false;waiting.clear();
                 return false;
+            }
+            if(!scope.equals(this.scope)) {
+                waiting.clear();
+                this.song=null;this.id=null;this.revision=-1L;
+                this.ownerEpoch=ownerEpoch;this.scope=scope;
+                approvedSeen=completed=false;
             }
             if(this.song!=song||this.revision!=revision||this.ownerEpoch!=ownerEpoch
-                    ||!scope.equals(this.scope)
                     ||id!=null&&this.id!=null&&!id.equals(this.id)) {
-                this.song=song;this.revision=revision;this.ownerEpoch=ownerEpoch;
-                this.id=id;this.scope=scope;
-                pendingSeen=approvedSeen=completed=false;
+                this.song=song;this.revision=revision;this.id=null;
+                this.ownerEpoch=ownerEpoch;
+                approvedSeen=completed=false;
             }
-            // A transient missing ID is not a new proof or a different song.
-            if(id==null||id.isEmpty())return false;
+            // A navigation gap or missing exact ID cannot clear or transfer a wait.
+            if(song==null||revision<0||id==null||id.isEmpty())return false;
             this.id=id;
             if(playbackConfirmed) {
-                approvedSeen=true;completed=true;pendingSeen=false;
+                approvedSeen=true;completed=true;waiting.remove(id);
                 return false;
             }
-            if("approved".equals(audioStatus))approvedSeen=true;
-            else if("pending".equals(audioStatus)&&!approvedSeen)pendingSeen=true;
-            else if("none".equals(audioStatus)&&!approvedSeen)pendingSeen=false;
-            // Do not infer pending from unknown/refreshing, from an old
-            // proposal, from a missing read witness, or from a new selection.
-            return pendingSeen&&!completed;
+            if("approved".equals(audioStatus)) {
+                approvedSeen=true;
+                if(waiting.containsKey(id))waiting.put(id,true);
+            } else if("pending".equals(audioStatus)&&!approvedSeen&&!completed
+                    &&!waiting.containsKey(id)) {
+                if(waiting.size()>=MAX_PENDING_TRACKS)
+                    waiting.remove(waiting.keySet().iterator().next());
+                waiting.put(id,false);
+            } else if("none".equals(audioStatus)&&!approvedSeen
+                    &&!Boolean.TRUE.equals(waiting.get(id))) {
+                waiting.remove(id);
+            }
+            return waiting.containsKey(id)&&!completed;
         }
     }
 

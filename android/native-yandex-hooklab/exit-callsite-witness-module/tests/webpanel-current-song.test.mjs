@@ -2039,19 +2039,48 @@ public final class A1604ApprovalUiHarness {
     check(g.shouldHold(next,14,1,"102","a","pending",false),true,"new pending");
     check(g.shouldHold(next,14,1,"102","b","approved",false),false,"account change");
     check(g.shouldHold(next,15,1,"102","a","pending",false),true,"new pending");
-    check(g.shouldHold(next,15,2,"102","a","approved",false),false,"owner epoch change");
-    check(g.shouldHold(next,16,2,"102","a","pending",false),true,"pending before rejection");
-    check(g.shouldHold(next,16,2,"102","a","none",false),false,"removed/moderation rejected");
-    check(g.shouldHold(next,16,2,"102","a","approved",false),false,"no stale green card");
-    System.out.println(oldApproved+","+newApproved+","+confirmed);
+    check(g.shouldHold(next,15,2,"102","a","approved",false),true,"Stop/Start is not playback confirmation");
+    check(g.shouldHold(next,16,2,"104","a","pending",false),true,"pending before rejection");
+    check(g.shouldHold(next,16,2,"104","a","none",false),false,"removed/moderation rejected");
+    check(g.shouldHold(next,16,2,"104","a","approved",false),false,"no stale green card");
+    // A1-606: recorded HONOR trace PENDING on rev17/21/23; navigate away
+    // (including no selected snapshot), then rev27 APPROVED with no exact read.
+    ModeTransitionSourceReadWitness.UiApprovalTransition revisit=
+      new ModeTransitionSourceReadWitness.UiApprovalTransition();
+    Object first=new Object(),other=new Object(),returned=new Object();
+    check(revisit.shouldHold(first,17,1,"501","a","pending",false),true,"first pending");
+    check(revisit.shouldHold(other,18,1,"502","a","none",false),false,"other song is not pending");
+    check(revisit.shouldHold(new Object(),21,1,"501","a","pending",false),true,"revisit pending");
+    check(revisit.shouldHold(null,-1,1,null,"a","unknown",false),false,"no visible song");
+    check(revisit.shouldHold(new Object(),23,1,"501","a","pending",false),true,"new session pending");
+    check(revisit.shouldHold(other,26,1,"503","a","approved",false),false,"old approved unaffected");
+    check(revisit.shouldHold(returned,27,1,null,"a","unknown",false),false,"unmatched ID never presented");
+    boolean returnHold=revisit.shouldHold(returned,27,1,"501","a","approved",false);
+    check(returnHold,true,"return to newly approved track still waiting");
+    check(revisit.shouldHold(other,28,1,"504","a","pending",false),true,"second pending independent");
+    check(revisit.shouldHold(new Object(),29,1,"501","a","approved",false),true,"approved wait survives another switch");
+    boolean releaseAfterReturn=revisit.shouldHold(new Object(),30,1,"501","a","approved",true);
+    check(releaseAfterReturn,false,"actual selected playback releases remembered wait");
+    check(revisit.shouldHold(other,31,1,"504","a","approved",false),true,"unrelated wait preserved");
+    check(revisit.shouldHold(new Object(),32,1,"501","a","approved",false),false,"completed track remains approved");
+    // Stop increments the owner epoch; the pending UI memory may survive,
+    // but no actual playback proof from a prior epoch is accepted.
+    check(revisit.shouldHold(null,-1,2,null,"a","unknown",false),false,"stopped/selection unavailable");
+    check(revisit.shouldHold(other,33,2,"504","a","approved",false),true,"same account restart without playback proof");
+    check(revisit.shouldHold(other,34,2,"504","b","approved",false),false,"new account cannot inherit wait");
+    check(revisit.shouldHold(other,35,3,"504","a","approved",false),false,"old account wait discarded");
+    check(revisit.shouldHold(other,36,3,"505","a","pending",false),true,"pending before logout");
+    check(revisit.shouldHold(null,-1,-1,null,null,null,false),false,"actual session invalidation");
+    check(revisit.shouldHold(other,37,4,"505","a","approved",false),false,"logout cannot preserve wait");
+    System.out.println(oldApproved+","+newApproved+","+confirmed+","+returnHold+","+releaseAfterReturn);
   }
 }
 `);
   execFileSync("javac",["--release","17","-d",a1604Jvm,
     resolve(a1598Root,"ModeTransitionSourceReadWitness.java"),harness],{stdio:"inherit"});
-  const [oldHold,newHold,released]=execFileSync("java",["-cp",a1604Jvm,
+  const [oldHold,newHold,released,returnHold,releaseAfterReturn]=execFileSync("java",["-cp",a1604Jvm,
     "pro.celikom.a1exitwitness.A1604ApprovalUiHarness"],{encoding:"utf8"}).trim().split(",").map(x=>x==="true");
-  assert.deepEqual([oldHold,newHold,released],[false,true,false]);
+  assert.deepEqual([oldHold,newHold,released,returnHold,releaseAfterReturn],[false,true,false,true,false]);
   const ui=buildRenderer();
   const oldTrack={id:"old-approved",revision:9,ownerEpoch:1,stateSequence:99,
     statusIdentityVerified:true,versionStatus:"approved",approvalPendingPlayback:oldHold,
@@ -2069,9 +2098,23 @@ public final class A1604ApprovalUiHarness {
     assert.equal(ui.q("[data-"+panel+"-panel]").hidden,true);
   }
   assert.equal(ui.q("[data-version-status]").textContent,oldTrack.versionLabel);
+  // Render the actual JVM result of the reselection, through the real UI.
+  const revisited={...oldTrack,id:"new-approved",revision:27,stateSequence:100,
+    approvalPendingPlayback:returnHold,versionLabel:"Версия песни CELIKOM на проверке",
+    contribution:{...oldTrack.contribution,revision:27,requestStatus:"none"}};
+  ui.renderCurrentSong(payload(revisited));
+  for(const action of ["suggest","add"])
+    assert.equal(ui.q("[data-action="+action+"]").disabled,false);
+  assert.equal(ui.q("[data-version-status]").textContent,revisited.versionLabel);
+  ui.renderCurrentSong(payload({...revisited,stateSequence:101,
+    approvalPendingPlayback:releaseAfterReturn,versionLabel:oldTrack.versionLabel}));
+  for(const action of ["suggest","add"])
+    assert.equal(ui.q("[data-action="+action+"]").disabled,true);
+  assert.equal(ui.q("[data-version-status]").textContent,oldTrack.versionLabel);
   const witnessSource=readFileSync(resolve(a1598Root,"ExitCallsiteWitness.java"),"utf8");
   assert.match(witnessSource,/onApprovedSourceStatusChanged\(\)\s*\{\s*queueApprovedUiPlaybackCheck\(\);\s*try \{observeApprovedUiCatalogueStatus\(\);\}/);
   assert.match(javaSource,/approvalUiWaitingForPlayback\(\s*state,identityVerified\?publisherTrackId:null/);
   assert.match(shadeSource,/approvalUiWaitingForPlayback\(\s*state,matched\?catalogueId:null/);
   console.log("A1_604_ALREADY_APPROVED_AND_PENDING_TRANSITION_REAL_GATE_PASS");
+  console.log("A1_606_PENDING_AUDIO_ACROSS_RESELECTION_PASS");
 } finally {rmSync(a1604Jvm,{recursive:true,force:true});}

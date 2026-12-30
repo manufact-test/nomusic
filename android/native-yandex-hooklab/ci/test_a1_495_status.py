@@ -20,6 +20,17 @@ def without_a1_603_ui_only_delta(name, text):
     the exact restored checkpoint.
     """
     import difflib, hashlib
+    # A1-606 retains unresolved exact-ID moderation across selection changes.
+    # Pin only this reviewed UI delta; A1-604 and all older assertions still run.
+    a1604=old(J+name,"fdc83d35fb8afd21bc1c75cb31b5734745e56a70")
+    reselection_delta="".join(difflib.unified_diff(a1604.splitlines(keepends=True),
+                                         text.splitlines(keepends=True),n=0))
+    reselection_expected={
+        "ModeTransitionSourceReadWitness.java":"2575ff7c3b87f12c47957dff09094c4a674699576e2869ae158b89c52cc3e347",
+        "ExitCallsiteWitness.java":"f42318c23e5e9f39995fa0eb040b91b61327a370bc71da6e2710d41bf475c28a",
+    }
+    assert hashlib.sha256(reselection_delta.encode()).hexdigest()==reselection_expected[name], "A1-606 UI-only delta changed"
+    text=a1604
     # A1-604 adds only an observed-moderation UI transition guard. Pin its
     # delta independently and run the unchanged A1-603 and older audits.
     a1603=old(J+name,"56dd3152b7f59de90384724dcf29ab73bcc0878f")
