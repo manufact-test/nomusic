@@ -1,15 +1,47 @@
-## A1-603 — 30.12.2026: IMPLEMENTATION MERGED; PRIVATE 100.65 DIRECT APK DELIVERED; HONOR 50 QA PENDING
+# CELIKOM Android — следующее окно работы (30.12.2026)
 
-**Полное ТЗ и передача:** [CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md). A1-603 уже реализована в PR #183 и объединена в `main`; повторно не разрабатывать.
+## Текущий статус
 
-- PR #183 source head `56dd3152b7f59de90384724dcf29ab73bcc0878f`; merge commit `073c2441833227f1cd7e32082f2b2a667db293a3`.
-- Rollback A1-602 commit `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже включён. Повторно не откатывать.
-- Source-only checks: A1-562 [#52766090055](https://github.com/manufact-test/nomusic/actions/runs/52766090055) PASS; A1-563 [#52766089971](https://github.com/manufact-test/nomusic/actions/runs/52766089971) PASS. Delivery reruns A1-562 [#52772441344](https://github.com/manufact-test/nomusic/actions/runs/52772441344) and A1-563 [#52772441262](https://github.com/manufact-test/nomusic/actions/runs/52772441262) also PASS.
-- Final owner run [#52772441338](https://github.com/manufact-test/nomusic/actions/runs/52772441338): `validate-private-target-generators` SUCCESS and `build-and-deliver` SUCCESS. One private CELIKOM 100.65 / versionCode 24025693 built for UPDATE_EXISTING over 100.64; artifact ID `18249563380`.
-- **Direct installable APK delivered:** `CELIKOM-10065-24025693.apk`, 72,671,270 bytes, SHA-256 `227d4519e145188e1410b42cdbe2fa3ba631a466c8a31bf9c5bf4d7e4c27d6b0`. Workflow `apksigner verify` PASS; decrypted APK hash matched the transport manifest. Package `pro.celikom.yandex.nativeclonelab`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; first-install=false; product_release=false.
-- Public GitHub artifact remains encrypted CMS only. A one-time local recipient key was used to decrypt the artifact and then deleted. Original workflow delivery certificate was restored in commit `b468d503ed0ce6c496c17dfc707e9cac2a4b5851`; its owner build job was SKIPPED.
-- No Stable/OTA/Floki/Store/public release. HONOR 50 physical installation/playback test remains pending; do not call runtime accepted.
-- Next step: install the received APK over 100.64 without uninstall/data wipe, test A1-603 on HONOR 50, then send diagnostic TXT. Do not change code or rebuild before reviewing that result.
+- **A1-602 отклонена и откачена.** Её преждевременное переключение интерфейса по серверному APPROVED не является правильным поведением.
+- **A1-603 реализована** в PR [#183](https://github.com/manufact-test/nomusic/pull/183) и объединена в `main`. В итоговый код вошёл rollback A1-602.
+- **CELIKOM 100.65 / 24025693 собрана и передана владельцу обычным APK-файлом.** Это приватное обновление `UPDATE_EXISTING` поверх 100.64, с прежней подписью. APK повторно собирать не нужно.
+- Owner workflow [#52772441338](https://github.com/manufact-test/nomusic/actions/runs/52772441338), A1-562 [#52772441344](https://github.com/manufact-test/nomusic/actions/runs/52772441344) и A1-563 [#52772441262](https://github.com/manufact-test/nomusic/actions/runs/52772441262) прошли успешно.
+- **Проверка на HONOR 50 ещё не получена.** Следующее сообщение владельца будет либо диагностическим TXT, либо описанием того, что работает правильно и что работает неправильно. До этого никаких новых задач по собственной инициативе не начинать.
+
+## Что прочитать перед ответом владельцу
+
+1. Корневой `README.md` — структура репозитория и правила работы.
+2. Этот файл — актуальное состояние и первое сообщение.
+3. [Полное ТЗ и передача A1-603](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md).
+4. [Процедура сборки и передачи APK](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md).
+5. [Журнал версий и откатов](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md).
+6. [PR #183](https://github.com/manufact-test/nomusic/pull/183) — фактическая реализация A1-603.
+
+Сначала самостоятельно изучить эти материалы и актуальный `main`. Не просить владельца повторять уже записанное. Старые разделы ниже — история предыдущих циклов; они не заменяют текущий статус A1-603.
+
+## Режим следующего чата
+
+- Сейчас **ждать** диагностику или прямую обратную связь владельца.
+- Если пришёл TXT — изучить его целиком, сопоставить с ожидаемым поведением A1-603 и сообщить только доказанные факты: что прошло, что не прошло, где именно проблема и чего не хватает для вывода.
+- Если владелец описал, что работает и что нет, зафиксировать его наблюдения и проверить их по коду/документам.
+- Не начинать исправления, не менять UI или аудиоядро и не запускать сборку, пока владелец не поставил следующую задачу.
+- Не повторять rollback A1-602 и не переделывать A1-603 без конкретного подтверждённого дефекта.
+- Не публиковать Stable/OTA/Floki/Store. Текущая 100.65 — только приватная проверочная APK.
+
+---
+
+## Первое сообщение следующему чату — скопировать целиком
+
+Продолжаем CELIKOM Android. Сначала самостоятельно ознакомься с проектом и документами, перечисленными в `docs/android/NEXT-CHAT.md`.
+
+Что уже сделано:
+- Ошибочная реализация A1-602 откатана.
+- Правильная реализация A1-603 внесена через PR #183 и объединена в `main`.
+- A1-603 сохраняет прежний интерфейс до момента, когда CELIKOM-аудио текущей выбранной песни действительно прочитано и воспроизводится в состоянии PLAYING. После подтверждения существующие элементы основного окна и шторки переключаются вместе. Новых промежуточных надписей не добавляли.
+- Собрана и передана обычная подписанная APK CELIKOM **100.65 / 24025693** для обновления поверх 100.64. Это уже готовый файл; не собирай его повторно.
+- Проверки сборки, подписи, A1-562 и A1-563 прошли. Но фактическое поведение на HONOR 50 ещё не подтверждено.
+
+Сейчас ничего не меняй и не собирай. Я пришлю либо диагностический TXT, либо напишу, что именно работает правильно и что неправильно. Изучи полученную информацию, проверь её по проекту, дай короткий вывод о том, что доказано и что требует исправления, и жди следующего поручения. Не придумывай задачу заранее и не трогай другие части CELIKOM.
 
 ## A1-600 — 29.12.2026: 100.62 HONOR 50 runtime follow-up — intermittent disabled inner Suggest button (investigation only)
 
