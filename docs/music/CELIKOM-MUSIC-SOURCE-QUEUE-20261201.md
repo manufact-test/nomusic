@@ -78,6 +78,10 @@
 - New Hitmos passes: 101 search phrases / 101 raw HTML pages / 1,700 deduplicated search rows / 0 search errors. Five new exact MP3s passed validation; one review-only candidate (9mice — Imya vs expected imya2) was retained; six queries remain unresolved with per-query failure rows.
 - The six unresolved Hitmos queries and the review-only candidate remain in MANUAL_RECOVERY. The 94 unnamed rows without artist/title were not blindly searched and remain a separate metadata-recovery task.
 - Hitmos raw artifacts: runs 46730649572 and 46731399172; audio and raw HTML are in Actions artifacts (14-day retention), with URLs, IDs, sizes, durations and SHA-256 in the repository. No production imports or DB writes.
+- Hitmos.fm named MANUAL_RECOVERY backlog is now CLOSED: 22 rows / 17 queries. Five previously validated MP3s from corrected 101-pass were reused (cover 10 rows with ambiguous target Yandex mappings); the remaining 12 queries were searched in two Hitmos-only passes.
+- New Hitmos passes: 101 search phrases / 101 raw HTML pages / 1,700 deduplicated search rows / 0 search errors. Five new exact MP3s passed validation; one review-only candidate (9mice — Imya vs expected imya2) was retained; six queries remain unresolved with per-query failure rows.
+- The six unresolved Hitmos queries and the review-only candidate remain in MANUAL_RECOVERY. The 94 unnamed rows without artist/title were not blindly searched and remain a separate metadata-recovery task.
+- Hitmos raw artifacts: runs 46730649572 and 46731399172; audio and raw HTML are in Actions artifacts (14-day retention), with URLs, IDs, sizes, durations and SHA-256 in the repository. No production imports or DB writes.
 ## 3. Очередь — строго сверху вниз
 
 Статусы:

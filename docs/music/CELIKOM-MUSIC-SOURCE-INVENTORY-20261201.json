@@ -127,6 +127,7 @@
     "2026-12-02 reconciliation correction: 15 best audio candidates are NOT importable; validation run 46677203560 marks all 15 MANUAL_RECOVERY because live Yandex ID and metadata are not verified. The former FINAL-UPLOAD-CANDIDATES file is superseded by FINAL-AUDIO-VALIDATED-15-CANDIDATES.",
     "Synthetic reconciliation: 38 exact-SHA file matches across candidate pools, 35 unique synthetic IDs; all matched Yandex IDs are unverified candidates. After cross-pool dedup: 177 primary candidates, 4 redundant encodes, 7 alternate/mismatch review files.",
     "SoundCloud correction: five, not four, files are the same recordings as synthetic candidates; Ты Не Такая is the fifth. YM Liberty's eight new_candidate files do not yield new tracks: seven track IDs are preflight track_exists and one has file-size/title conflict.",
+    "2026-12-01: Hitmos.fm backlog of 22 named MANUAL_RECOVERY rows closed after two Hitmos-only passes; see CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md. Six failures and one review-only candidate remain documented; no production writes.",
     "2026-12-01: Hitmos.fm backlog of 22 named MANUAL_RECOVERY rows closed after two Hitmos-only passes; see CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md. Six failures and one review-only candidate remain documented; no production writes."
   ],
   "catalogue_state": {
@@ -472,7 +473,7 @@
         "raw_html_pages": 101,
         "deduplicated_result_rows": 1700,
         "search_errors": 0,
-        "new_exact_validated_mp3_files": 11,
+        "new_exact_validated_mp3_files": 17,
         "review_only_validated_mp3_files": 1,
         "unresolved_queries": 6,
         "unnamed_rows_without_metadata_not_searched": 94,
