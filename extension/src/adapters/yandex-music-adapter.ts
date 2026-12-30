@@ -516,9 +516,44 @@
       return candidates;
     }
 
+    resolvePlayerDuplicate(result, metadata) {
+      if (!result.ambiguous || !result.ranked.length) return result;
+      // Catalog metadata describes a recording, not necessarily its unique
+      // Yandex ID. Only a visible title link in the current player can break
+      // a catalog tie; page routes, list rows and stale media bindings cannot.
+      return this.safeCall(() => {
+        const player = this.playerRoot();
+        const visible = this.playerDomMetadata();
+        const title = core.normalizeText(metadata.title);
+        if (!player || !title || core.normalizeText(visible.title) !== title) return result;
+        const ids = new Set();
+        player.querySelectorAll("a[href*='/track/']").forEach((anchor) => {
+          const url = new URL(anchor.href, this.environment.location.href);
+          const id = core.parseTrackIdFromUrl(url.href);
+          if (url.origin === this.environment.location.origin && id
+              && this.visibleElement(anchor) && core.normalizeText(anchor.textContent) === title) ids.add(id);
+        });
+        if (ids.size !== 1) return result;
+        const id = [...ids][0];
+        const candidate = result.ranked.find((entry) => entry.id === id);
+        const entry = this.trackCatalog.get(id);
+        if (!candidate || !entry || result.ranked[0].score - candidate.score >= 10) return result;
+        const current = core.scoreTrackCatalogEntry(entry, metadata).signals;
+        const displayed = core.scoreTrackCatalogEntry(entry, visible).signals;
+        const compatible = (signals) => signals.includes("title-exact")
+          && (signals.includes("artist-exact") || signals.includes("artist-compatible"));
+        if (!compatible(current) || !compatible(displayed) || !current.includes("duration-1.5s")) return result;
+        const selected = { ...candidate, source: "dom-current-player-link",
+          evidence: `${candidate.evidence},current-player-title-link` };
+        return { ...result, selected, ambiguous: false,
+          ranked: result.ranked.map((item) => item.id === id ? selected : item) };
+      }, result);
+    }
+
     trackState(master) {
       const metadata = this.playbackMetadata(master);
-      const result = core.pickBestTrackCandidate(this.collectTrackCandidates(metadata, master), 70);
+      const result = this.resolvePlayerDuplicate(
+        core.pickBestTrackCandidate(this.collectTrackCandidates(metadata, master), 70), metadata);
       // Guard validation needs independent catalog duration, not a copy of the
       // selected media duration which would make a mismatch check tautological.
       const canonicalDuration = this.trackCatalog.get(result.selected?.id)?.durationMs;

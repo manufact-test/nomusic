@@ -1,3 +1,5 @@
+Latest extension candidate: **0.4.122**, current-player link resolves ambiguous catalog duplicates. Read CELIKOM-EXTENSION-122-CURRENT-PLAYER-IDENTITY-20261230.md first. Private owner delivery pending verification; real-song acceptance pending. Preserve all UI copy and other clients.
+
 Latest extension checkpoint: **0.4.121**, privately delivered. ONLY upload Track ID label and readonly input hidden; both nodes/identity logic retained, no layout space. All other copy/status/UI/audio unchanged. Read CELIKOM-EXTENSION-121-HIDDEN-UPLOAD-TRACK-ID-20261229.md first.
 
 ## Private owner0.4.121 delivered —29 December2026

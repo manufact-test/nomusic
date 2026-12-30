@@ -288,6 +288,16 @@ try{
  adapter.mount({onSnapshot:observe,onPlayerEvent:e=>observe(e.snapshot)});
  try{
   check(latest.track.id==='11','native initial identity');
+  const playerBar=document.createElement('section');playerBar.className='PlayerBar_root__fixture';
+  playerBar.innerHTML='<a class="Meta_title__fixture" href="https://music.yandex.ru/album/1/track/13">Fixture A</a><span class="Meta_artistCaption__fixture">CELIKOM</span>';
+  document.body.append(playerBar);
+  try{
+   const duplicateAdapter=__CELIKOM_YANDEX_ADAPTER_V1__.createAdapter({window,document,navigator,location:{href:'https://music.yandex.ru/',origin:'https://music.yandex.ru'}});
+   for(const id of ['11','13'])duplicateAdapter.ingestTrackPayload({id,title:'Fixture A',artists:[{name:'CELIKOM'}],durationMs:Math.round(master.duration*1000)},'native-fixture');
+   check(duplicateAdapter.trackState(master).id==='13','native DOM current title link resolves duplicate recording ID');
+   playerBar.querySelector('a').hidden=true;
+   check(duplicateAdapter.trackState(master).id===null,'native hidden title link cannot resolve duplicate recording');
+  }finally{playerBar.remove();}
   previous=new ReplacementPlayer(window,r=>fatal.push(r));await previous.prepare({url:urls[0],demoLoop:true});previous.applyState({volume:.4,muted:false,playbackRate:1});previous.play();await new Promise(r=>setTimeout(r,50));check(!previous.audio.paused,'native previous replacement plays');
   loaded=ready();master.src=urls[1];
   const playing=master.play();check(previous.destroyed&&previous.audio.paused&&previous.audio.muted,'native old replacement silent before new play');await loaded;await playing;

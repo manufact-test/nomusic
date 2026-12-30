@@ -678,3 +678,77 @@ test('caller summaries distinguish script families and redact full stack URLs, q
  assert.equal(adapter.mediaCaller('Error\n at other (chrome-extension://other-id/content.js:1:1)')[0].hint,'other-extension');
  assert.equal(adapter.mediaCaller('Error\n at native')[0].hint,'unknown');
 });
+
+function duplicatePlayerFixture() {
+  const media = new FakeMedia();
+  const { environment } = createEnvironment(media);
+  const original = environment.__STATE_PATCHES__[0][0];
+  environment.__STATE_PATCHES__[0].push({ ...original, id: "155343371" });
+  let links = [];
+  const metadata = environment.navigator.mediaSession.metadata;
+  const player = {
+    querySelector(selector) {
+      if (selector === "[class*='Meta_title__']") return { textContent: metadata.title };
+      if (selector === "[class*='Meta_artistCaption__']") return { textContent: metadata.artist };
+      return null;
+    },
+    querySelectorAll: () => links
+  };
+  environment.document.querySelector = (selector) => selector === "[class*='PlayerBar_root__']" ? player : null;
+  const link = (id, overrides = {}) => ({
+    href: `https://music.yandex.ru/album/43775051/track/${id}`,
+    textContent: metadata.title,
+    getBoundingClientRect: () => ({ width: 120, height: 20 }),
+    ...overrides
+  });
+  const adapter = createAdapter(environment);
+  return { media, environment, adapter, player, metadata, link, setLinks: (next) => { links = next; } };
+}
+
+test("current player title link resolves tied catalog IDs, including the second duplicate", () => {
+  const f = duplicatePlayerFixture();
+  assert.equal(f.adapter.trackState(f.media).ambiguous, true);
+  f.setLinks([f.link("155343371")]);
+  const resolved = f.adapter.trackState(f.media);
+  assert.equal(resolved.id, "155343371");
+  assert.equal(resolved.ambiguous, false);
+  assert.equal(resolved.source, "dom-current-player-link");
+  assert.match(resolved.evidence, /current-player-title-link/);
+  assert.equal(f.media.paused, false);
+  // Re-read the live link each time; never cache the previous duplicate's ID.
+  f.setLinks([f.link("155343370")]);
+  assert.equal(f.adapter.trackState(f.media).id, "155343370");
+});
+
+test("duplicate identity stays unresolved for hidden, foreign, conflicting or unrelated player links", () => {
+  const f = duplicatePlayerFixture();
+  for (const links of [
+    [], [f.link("155343371", { textContent: "Another song" })],
+    [f.link("155343371", { href: "https://example.com/track/155343371" })],
+    [f.link("155343371", { getBoundingClientRect: () => ({ width: 0, height: 0 }) })],
+    [f.link("155343370"), f.link("155343371")], [f.link("99999")]
+  ]) {
+    f.setLinks(links);
+    assert.equal(f.adapter.trackState(f.media).id, null);
+  }
+  f.setLinks([f.link("155343371")]);
+  const realQuery = f.player.querySelector;
+  f.player.querySelector = (selector) => selector === "[class*='Meta_artistCaption__']"
+    ? { textContent: "Different artist" } : realQuery(selector);
+  assert.equal(f.adapter.trackState(f.media).id, null);
+  f.player.querySelector = realQuery;
+  f.media.duration += 8;
+  assert.equal(f.adapter.trackState(f.media).id, null);
+});
+
+test("duplicate player link cannot bypass source selection or metadata refresh guards", () => {
+  const f = duplicatePlayerFixture();
+  f.setLinks([f.link("155343371")]);
+  assert.equal(f.adapter.trackState(f.media).id, "155343371");
+  f.media.src = "https://strm.yandex.net/next-resource";
+  assert.equal(f.adapter.trackState(f.media).evidence, "awaiting-media-source");
+  f.media.currentSrc = f.media.src;
+  assert.equal(f.adapter.trackState(f.media).evidence, "awaiting-track-refresh");
+  f.environment.navigator.mediaSession.metadata = { ...f.metadata };
+  assert.equal(f.adapter.trackState(f.media).id, "155343371");
+});

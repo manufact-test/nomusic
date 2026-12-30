@@ -10,6 +10,9 @@ on:
       - 'server/src/Admin/AdminPanel.php'
       - 'server/tests/support.php'
       # Popup-source labels share the same support/upload UI and native regression.
+      - 'extension/src/adapters/yandex-music-adapter.ts'
+      - 'extension/tests/yandex-adapter.test.mjs'
+      - 'scripts/test-audio-gain-browser.mjs'
       - 'extension/src/popup/version-status.ts'
       - 'extension/popup/popup.html'
       - 'scripts/test-upload-recovery-browser.mjs'
