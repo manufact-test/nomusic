@@ -202,15 +202,41 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             ||exact!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
                 exact,state.song.revision)
                 ||owner.hasVerifiedCurrentTrackReplacement(exact));
-        boolean actions=showActions(state,view,matched,positiveEvidence,
-            session&&owner.ownerEpoch()==state.ownerEpoch);
+        boolean currentOwner=session&&owner.ownerEpoch()==state.ownerEpoch;
+        String status=NativeWindowSongPresence.selectedVersionStatus(
+            view.status,state.versionStatus,state.hasPublisherIdentity()
+                &&!state.versionStatusRefreshing,
+            songState.hasSignedGrantApproval(state.song,state.ownerEpoch));
+        boolean playbackNotConfirmed=currentOwner&&owner.enabled()
+            &&!ExitCallsiteWitness.approvedUiPlaybackConfirmed(state,catalogueId,
+                NativeCelikomBackgroundPresence.sessionScope(targetContext,owner));
+        boolean approvalPendingPlayback=matched&&playbackNotConfirmed
+            &&"approved".equals(status);
+        // Pending/approved-but-not-playing actions reopen read-only status cards.
+        // The native panel still enforces the unchanged actual version and POST gates.
+        boolean readOnlyPending=matched&&currentOwner&&!state.sessionSuspended
+            &&state.song.canSuggest()
+            &&("pending".equals(status)||approvalPendingPlayback);
+        boolean actions=showActions(state,view,matched,positiveEvidence,currentOwner)
+            ||readOnlyPending;
         ensureChannel();
 
         String content=state.song==null?"Текущая песня не определена":state.song.display();
         NativeTrackContributionPresence.View contributionView=
             background==null?null:background.contributionViewFor(state);
+        // The notification uses the same presentation decision as WebPanel.
+        // Never mutate the verified request or audio status used by submission.
         String contributionLabel=contributionView==null?""
             :contributionView.notificationLabel();
+        // The independent contribution GET can report approval before the
+        // catalogue view catches up. Never let it bypass the same playback latch.
+        if(playbackNotConfirmed&&contributionView!=null
+                &&"approved".equals(contributionView.audioStatus))
+            contributionLabel=new NativeTrackContributionPresence.View(
+                contributionView.available,contributionView.refreshing,
+                contributionView.requestStatus,"pending",contributionView.revision,
+                contributionView.ownerEpoch,contributionView.accountScope,0L)
+                    .notificationLabel();
         // Contribution state is separate from the playback/connection line.
         String header="Яндекс Музыка • CELIKOM";
 
@@ -233,8 +259,8 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PRIVATE);
 
-        // Only a verified NONE may display actions. Approved, pending, checking,
-        // unknown and stale identity must not show buttons in the shade.
+        // Verified NONE permits the original actions; pending opens only the
+        // existing read-only cards. Confirmed active audio disables the actions.
         // The panel still rechecks the exact song and server gates on tap.
         if(actions) {
             PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);

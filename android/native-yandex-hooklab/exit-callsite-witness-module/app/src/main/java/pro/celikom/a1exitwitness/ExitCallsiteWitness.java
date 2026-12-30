@@ -4965,6 +4965,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                         finally {
                             try {
                                 if(frame!=null)NATIVE_RENDERER_EVIDENCE.exitEngine(frame);
+                                // Actual holder/engine transition also wakes presentation.
+                                // Unlike diagnostic renderer samples, this event is not budgeted.
+                                queueApprovedUiPlaybackCheck();
                             } catch (Throwable ignored) { }
                         }
                     });
@@ -5159,6 +5162,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // proof so the same renderer read can consume the new ID-B join.
                 emitCurrentPeriodSourceTrackIdJoin(
                     period,source,identity,relation,selectedMediaItem,lateReadDataSource);
+                queueApprovedUiPlaybackCheck();
             });
         installMediaItemSessionProducerWitness(loader);
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
@@ -5541,6 +5545,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     NATIVE_RENDERER_EVIDENCE
                                         .observeOriginalPlayerEngineAfterSetter(
                                             chain.getThisObject(),originalSource);
+                                    queueApprovedUiPlaybackCheck();
                                 } catch(Throwable ignored) { }
                             }
                         }
@@ -5646,6 +5651,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             MAINLINE_AUDIT.rendererAttached();
                             NATIVE_RENDERER_EVIDENCE.onAttach(
                                 chain.getThisObject(),chain.getArg(1));
+                            queueApprovedUiPlaybackCheck();
                         } catch (Throwable ignored) { }
                         return result;
                     });
@@ -7331,7 +7337,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             try {
                 MODE_TRANSITION_READ_WITNESS.successfulDtoPatch(
-                    grant.audioUrl,owner.ownerEpoch());
+                    grant.audioUrl,patchOwnerEpoch,trackId);
             } catch(Throwable ignored) { }
             emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
             fckFileInfoReplacementEvents.incrementAndGet();
@@ -8807,6 +8813,7 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     /** Called on the existing background status MAIN callback, never audio I/O. */
     private void onApprovedSourceStatusChanged() {
+        queueApprovedUiPlaybackCheck();
         NativeCelikomBackgroundPresence background=approvedRefreshBackground;
         NativeOwnerControlPlane control=nativeOwnerControl;
         NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
@@ -8880,6 +8887,94 @@ public final class ExitCallsiteWitness extends XposedModule {
             finishApprovedSourceRefresh(attempt,false,
                 "GRANT_WAIT_TIMEOUT_OR_OWNER_SUPERSEDED");
         },4500L);
+    }
+
+    // A1-603: UI-only wakeups, no extra source selection, reads, requests or
+    // timer. The same latch is consumed by WebPanel and notification.
+    private static final ModeTransitionSourceReadWitness.UiPlaybackLatch APPROVED_UI_PLAYBACK=
+        new ModeTransitionSourceReadWitness.UiPlaybackLatch();
+    private final java.util.concurrent.atomic.AtomicBoolean approvedUiCheckQueued=
+        new java.util.concurrent.atomic.AtomicBoolean();
+
+    static boolean approvedUiPlaybackConfirmed(NativeCurrentSong.State state,
+            String publisherId,String scope) {
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        return state!=null&&state.song!=null&&state.signedIn&&!state.sessionSuspended
+            &&control!=null&&control.enabled()&&control.hasSession()
+            &&control.ownerEpoch()==state.ownerEpoch
+            &&APPROVED_UI_PLAYBACK.confirmedFor(state.song,state.revision,state.ownerEpoch,
+                publisherId,scope);
+    }
+
+    private void queueApprovedUiPlaybackCheck() {
+        if(!approvedUiCheckQueued.compareAndSet(false,true))return;
+        if(!new android.os.Handler(Looper.getMainLooper()).post(()->{
+            approvedUiCheckQueued.set(false);
+            try { checkApprovedUiPlayback(); } catch(Throwable ignored) { }
+        }))approvedUiCheckQueued.set(false);
+    }
+
+    private void checkApprovedUiPlayback() {
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
+        android.media.session.MediaSession session=selectedPublisherMediaSession();
+        String scope=NativeCelikomBackgroundPresence.sessionScope(approvedRefreshContext,control);
+        APPROVED_UI_PLAYBACK.invalidateUnless(state==null?null:state.song,
+            state==null?-1L:state.revision,state==null?-1L:state.ownerEpoch,scope,session);
+        if(control==null||state==null||state.song==null||scope==null
+                ||!state.signedIn||state.sessionSuspended||!control.enabled()
+                ||!control.hasSession()||control.ownerEpoch()!=state.ownerEpoch
+                ||!"playing".equals(state.playbackStatus)
+                ||!isApprovedSourceSessionPlaying(session,false))return;
+        Object[] selected=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        if(selected==null||selected.length<8||!"MATCH".equals(selected[0])
+                ||!(selected[5] instanceof Long)||!(selected[6] instanceof String))return;
+        String id=(String)selected[6];
+        // The current UI identity is independently bound to this same live
+        // source. A valid grant for another song cannot complete the gate.
+        if(APPROVED_UI_PLAYBACK.confirmedFor(state.song,state.revision,state.ownerEpoch,id,scope))return;
+        StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+            STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(selected[1]);
+        if(identity==null||identity.source!=selected[1]||identity.wrapper!=selected[2]
+                ||identity.track!=selected[3]||identity.album!=selected[4]
+                ||identity.setterEpoch!=((Long)selected[5]).longValue()
+                ||!id.equals(identity.creatorKey))return;
+        Object selectedDataSource=STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(
+            identity.wrapper,identity.source);
+        if(!MODE_TRANSITION_READ_WITNESS.hasExactUiRead(
+                selectedDataSource,id,state.ownerEpoch))return;
+        String exact=state.hasPublisherIdentity()?state.publisherTrackId:
+            currentA1513IdBForStatusRead(state);
+        if(!id.equals(exact))return;
+        // Re-read the same selection and exact DataSource before publication.
+        Object[] after=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+        if(after==null||after.length<8||!"MATCH".equals(after[0])
+                ||after[1]!=selected[1]||after[2]!=selected[2]
+                ||after[3]!=selected[3]||after[4]!=selected[4]
+                ||!selected[5].equals(after[5])||!id.equals(after[6])
+                ||after[7]!=selected[7]||live==null||live.song!=state.song
+                ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch
+                ||!live.signedIn||live.sessionSuspended
+                ||live.hasPublisherIdentity()&&!id.equals(live.publisherTrackId)
+                ||!"playing".equals(live.playbackStatus)
+                ||control!=nativeOwnerControl||control.ownerEpoch()!=state.ownerEpoch
+                ||!control.enabled()||!control.hasSession()
+                ||selectedPublisherMediaSession()!=session
+                ||!isApprovedSourceSessionPlaying(session,false)
+                ||!scope.equals(NativeCelikomBackgroundPresence.sessionScope(
+                    approvedRefreshContext,control)))return;
+        if(STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(identity.wrapper,identity.source)
+                    !=selectedDataSource
+                ||!MODE_TRANSITION_READ_WITNESS.hasExactUiRead(
+                    selectedDataSource,id,state.ownerEpoch))return;
+        if(APPROVED_UI_PLAYBACK.confirm(state.song,state.revision,state.ownerEpoch,
+                id,scope,session,true,true)) {
+            emitCurrentSongStatusTrace(live,"A1_603_UI_PLAYBACK_GATE","CONFIRMED",
+                0L,"SELECTED_EXACT_CELIKOM_READ_AND_PLAYING");
+            NativeCelikomWebPanel.refreshApprovedPlaybackPresentation();
+            if(customerNotification!=null)customerNotification.refresh();
+        }
     }
 
     private boolean isApprovedSourceSessionPlaying(
@@ -11036,6 +11131,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         alternate!=null && alternate.intValue()>0,
                                         a1476Control==null?-1L:a1476Control.ownerEpoch(),
                                         a1476Control!=null&&a1476Control.enabled());
+                                    if(MODE_TRANSITION_READ_WITNESS.takeUiReadWake(
+                                            chain.getThisObject(),
+                                            a1476Control==null?-1L:a1476Control.ownerEpoch()))
+                                        queueApprovedUiPlaybackCheck();
                                     if(a1476Read!=null) {
                                         emit("A1_476_FIRST_POSITIVE_READ","EXO_DATASOURCE",a1476Read);
                                         // A1-561: one read-only owner/Source correlation for
@@ -14245,6 +14344,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         } else if(rebound) {
             scheduleCustomerSongVersionStatusRefresh(false);
         }
+        queueApprovedUiPlaybackCheck();
         if(customerNotification!=null)customerNotification.refresh();
         syncCustomerSongState();
         emitCustomerMediaSessionSnapshotTrace(CURRENT_CUSTOMER_SONG.snapshot(),

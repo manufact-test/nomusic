@@ -13,8 +13,9 @@ import java.util.Arrays;
  * a URL from a SUCCESSFULLY patched FileInfo DTO against an opened UC2 Uri is
  * the only FileInfo-based proof of CELIKOM. Any other URL is UNKNOWN, NEVER
  * assumed ORIGINAL. The native alternate route is independently positive only
- * when its own read returned > 0. No URL, track ID, payload or credential is
- * logged or retained (only ephemeral SHA-256 digests and weak object identity).
+ * when its own read returned > 0. No URL, payload or credential is logged or retained. The presentation-only
+ * correlation retains an exact publisher ID in memory, never exports it; URL
+ * identity is only an ephemeral SHA-256 digest and weak object identity.
  *
  * A source setter generation is reported only after the existing exact
  * player/period/factory witness verifies that same DataSource reference.
@@ -30,8 +31,10 @@ final class ModeTransitionSourceReadWitness {
         final byte[] digest;
         final long epoch;
         final long ordinal;
-        GrantDigest(byte[] digest,long epoch,long ordinal) {
+        final String publisherId;
+        GrantDigest(byte[] digest,long epoch,long ordinal,String publisherId) {
             this.digest=digest; this.epoch=epoch;this.ordinal=ordinal;
+            this.publisherId=publisherId;
         }
     }
 
@@ -55,6 +58,9 @@ final class ModeTransitionSourceReadWitness {
         String kind="UNKNOWN";
         long patchOrdinal;
         long patchEpoch=-1L;
+        String uiPublisherId;
+        long uiReadEpoch=-1L;
+        boolean uiReadEnabled,uiWakeSent;
         long lastRecordedEpoch=Long.MIN_VALUE;
         long lastRecordedGeneration=Long.MIN_VALUE;
         int recordedOpens;
@@ -83,11 +89,15 @@ final class ModeTransitionSourceReadWitness {
     }
 
     synchronized void successfulDtoPatch(String url,long epoch) {
+        successfulDtoPatch(url,epoch,null);
+    }
+
+    synchronized void successfulDtoPatch(String url,long epoch,String publisherId) {
         byte[] value=digest(url);
         if(value==null) return;
         for(int i=grants.size()-1;i>=0;i--)
             if(Arrays.equals(grants.get(i).digest,value)) grants.remove(i);
-        grants.add(new GrantDigest(value,epoch,++nextPatch));
+        grants.add(new GrantDigest(value,epoch,++nextPatch,publisherId));
         if(grants.size()>MAX_GRANTS) grants.remove(0);
     }
 
@@ -187,6 +197,10 @@ final class ModeTransitionSourceReadWitness {
         source.kind=nativeAlternate || exact!=null?"CELIKOM":"UNKNOWN";
         source.patchOrdinal=exact==null?0L:exact.ordinal;
         source.patchEpoch=exact==null?-1L:exact.epoch;
+        source.uiPublisherId=exact==null?null:exact.publisherId;
+        source.uiReadEpoch=-1L;
+        source.uiReadEnabled=false;
+        source.uiWakeSent=false;
         // A1-477: Exo repeatedly opens the same source/range. Before this
         // change it consumed the bounded 48-event epoch budget on a single
         // item, hiding later songs. Keep up to 3 open/read pairs per exact
@@ -230,6 +244,71 @@ final class ModeTransitionSourceReadWitness {
         return false;
     }
 
+    /**
+     * A1-603 presentation-only evidence. The caller must independently verify
+     * the live selected Period/source and MediaSession. A prefetch may have
+     * read before being selected: join the exact object, never a generation-
+     * wide search, and never an opaque log line or URI prefix.
+     */
+    synchronized boolean hasExactUiRead(Object selectedDataSource,String publisherId,
+            long ownerEpoch) {
+        Source source=find(selectedDataSource);
+        return source!=null&&publisherId!=null&&publisherId.equals(source.uiPublisherId)
+            &&source.openObserved&&source.readObserved&&source.openedEnabled
+            &&source.uiReadEnabled&&source.openedEpoch==ownerEpoch
+            &&source.uiReadEpoch==ownerEpoch&&source.patchEpoch==ownerEpoch
+            &&source.patchOrdinal>0L&&"CELIKOM".equals(source.kind);
+    }
+
+    /** One UI wake per positive signed open, independent of bounded logging. */
+    synchronized boolean takeUiReadWake(Object dataSource,long ownerEpoch) {
+        Source source=find(dataSource);
+        if(source==null||source.uiWakeSent
+                ||!hasExactUiRead(dataSource,source.uiPublisherId,ownerEpoch))return false;
+        source.uiWakeSent=true;
+        return true;
+    }
+
+    /** In-memory UI latch only. It cannot confer permission or affect audio. */
+    static final class UiPlaybackLatch {
+        private Object song,session;
+        private long revision=-1L,ownerEpoch=-1L;
+        private String id,scope;
+        synchronized boolean confirm(Object song,long revision,long ownerEpoch,
+                String id,String scope,Object session,boolean playing,boolean exactRead) {
+            if(song==null||revision<0||ownerEpoch<0||id==null||scope==null
+                    ||scope.isEmpty()||session==null||!playing||!exactRead)return false;
+            if(matches(song,revision,ownerEpoch,id,scope)&&this.session==session)return false;
+            this.song=song;this.revision=revision;this.ownerEpoch=ownerEpoch;
+            this.id=id;this.scope=scope;this.session=session;
+            return true;
+        }
+        synchronized boolean matches(Object song,long revision,long ownerEpoch,
+                String id,String scope) {
+            return song!=null&&this.song==song&&this.revision==revision
+                &&this.ownerEpoch==ownerEpoch&&id!=null&&id.equals(this.id)
+                &&scope!=null&&scope.equals(this.scope);
+        }
+        synchronized boolean confirmedFor(Object song,long revision,long ownerEpoch,
+                String id,String scope) {
+            if(matches(song,revision,ownerEpoch,id,scope))return true;
+            if(this.song==song&&this.revision==revision&&this.ownerEpoch==ownerEpoch
+                    &&java.util.Objects.equals(this.scope,scope)
+                    &&id!=null&&this.id!=null&&!id.equals(this.id)) {
+                this.song=null;this.session=null;this.id=null;this.scope=null;
+                this.revision=-1L;this.ownerEpoch=-1L;
+            }
+            return false;
+        }
+        synchronized void invalidateUnless(Object song,long revision,long ownerEpoch,
+                String scope,Object session) {
+            if(this.song==song&&this.revision==revision&&this.ownerEpoch==ownerEpoch
+                    &&java.util.Objects.equals(this.scope,scope)&&this.session==session)return;
+            this.song=null;this.session=null;this.id=null;this.scope=null;
+            this.revision=-1L;this.ownerEpoch=-1L;
+        }
+    }
+
     /** Called only for a positive actual byte read; reports each open once. */
     synchronized String firstPositiveRead(Object dataSource,int bytes,
             boolean nativeAlternate,long observedEpoch,boolean ownerEnabled) {
@@ -237,6 +316,8 @@ final class ModeTransitionSourceReadWitness {
         Source source=ensure(dataSource);
         if(source==null || source.readObserved)return null;
         source.readObserved=true;
+        source.uiReadEpoch=observedEpoch;
+        source.uiReadEnabled=ownerEnabled;
         String kind=nativeAlternate?"CELIKOM":source.kind;
         if(!source.recordThisOpen || !permit(observedEpoch))return null;
         return record("READ","SRC_"+source.id+"_SEL_"+source.selectionGeneration
