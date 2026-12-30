@@ -1,6 +1,24 @@
 # Extension 0.4.122 — current-player duplicate identity, 30 December 2026
 
-Private owner candidate; release receipts to be recorded after verification.
+Private owner 0.4.122 delivered — 30 December 2026. Real-song acceptance pending.
+
+ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.122.zip
+Source 6a9f85e859973a05078d5924ea6f3fa3ecf57e03; build 52825068316 attempt 1.
+2530921 bytes; SHA256 b85a2547ff9b3e0052192d57d876f45bc9fdce23e2b1ee5533153f98b8fb2f0f.
+Independent protected spool verification 52825241992 / job163520832943 SUCCESS.
+Approval/delivery commit d722318053240bd959e1d1cfef39adeba6eba82e.
+Delivery 52825459538 / job163521578772 SUCCESS: trusted approval/spool and exact
+root owner receipt, versioned/latest authenticated HTTPS200 full size/SHA256 and
+anonymous401. public_stable remains null; no Store/customer release.
+
+Exact final source QA: extension scoped 52825068263 / job163520239030 SUCCESS
+(606 tests, build/manifest, global lint, security/checksum, explicit real Chrome
+popup, actual DOM duplicate/hidden title links, native decoded media and upload/
+promo recovery). Support regression 52825068308 / job163520237451 SUCCESS
+(PHP/private evidence roundtrip, same extension suite and full native support UI).
+Artifact run's separate ambient native step was still running after spool/delivery;
+not claimed passed. No virtual Chrome repair performed. Initial intermediate
+source 0e578a6a118b82a1ee18a56ca4805c7369bc1222 is NOT the approved ZIP.
 
 Owner's 0.4.121 diagnostic showed a healthy bridge/controller and a playing original,
 while two catalog IDs tied on title, artists, album, duration and artwork. Neither
@@ -32,9 +50,9 @@ Local validation: 606 extension tests passed, including duplicate-second-ID
 selection, refusal of unsafe evidence and source-refresh protection; production
 build/manifest/security passed. Added actual DOM duplicate/hidden-link case to the
 existing native Chrome media regression (synthetic audio only). Local Chromium
-wrapper has no executable; no repair attempted. Full native CI must pass before
-private promotion. Actual owner's song in Yandex still requires owner confirmation;
+wrapper has no executable; no repair attempted. Full native CI passed before
+private promotion (receipts above). Actual owner's song in Yandex still requires owner confirmation;
 a passing synthetic DOM test does not establish that every page exposes this link.
 
-Owner-only planned URL (not delivery proof):
+Verified owner-only URL:
 https://celikom.com/downloads/extension/celikom-extension-0.4.122.zip

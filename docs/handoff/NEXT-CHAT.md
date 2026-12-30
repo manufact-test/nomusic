@@ -1,4 +1,25 @@
-Latest extension candidate: **0.4.122**, current-player link resolves ambiguous catalog duplicates. Read CELIKOM-EXTENSION-122-CURRENT-PLAYER-IDENTITY-20261230.md first. Private owner delivery pending verification; real-song acceptance pending. Preserve all UI copy and other clients.
+Latest extension checkpoint: **0.4.122**, privately delivered. Current-player title link resolves catalog duplicates with native resource protection. Read CELIKOM-EXTENSION-122-CURRENT-PLAYER-IDENTITY-20261230.md first. Actual owner's song confirmation pending. Preserve all UI copy and other clients.
+
+Private owner 0.4.122 delivered — 30 December 2026. Real-song acceptance pending.
+
+ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.122.zip
+Source 6a9f85e859973a05078d5924ea6f3fa3ecf57e03; build 52825068316 attempt 1.
+2530921 bytes; SHA256 b85a2547ff9b3e0052192d57d876f45bc9fdce23e2b1ee5533153f98b8fb2f0f.
+Independent protected spool verification 52825241992 / job163520832943 SUCCESS.
+Approval/delivery commit d722318053240bd959e1d1cfef39adeba6eba82e.
+Delivery 52825459538 / job163521578772 SUCCESS: trusted approval/spool and exact
+root owner receipt, versioned/latest authenticated HTTPS200 full size/SHA256 and
+anonymous401. public_stable remains null; no Store/customer release.
+
+Exact final source QA: extension scoped 52825068263 / job163520239030 SUCCESS
+(606 tests, build/manifest, global lint, security/checksum, explicit real Chrome
+popup, actual DOM duplicate/hidden title links, native decoded media and upload/
+promo recovery). Support regression 52825068308 / job163520237451 SUCCESS
+(PHP/private evidence roundtrip, same extension suite and full native support UI).
+Artifact run's separate ambient native step was still running after spool/delivery;
+not claimed passed. No virtual Chrome repair performed. Initial intermediate
+source 0e578a6a118b82a1ee18a56ca4805c7369bc1222 is NOT the approved ZIP.
+
 
 Latest extension checkpoint: **0.4.121**, privately delivered. ONLY upload Track ID label and readonly input hidden; both nodes/identity logic retained, no layout space. All other copy/status/UI/audio unchanged. Read CELIKOM-EXTENSION-121-HIDDEN-UPLOAD-TRACK-ID-20261229.md first.
 
