@@ -22,7 +22,7 @@
    - PR действительно merged;
    - source commit и точный diff относительно принятой базы;
    - нет ли более свежего релиза или занятого versionCode.
-3. Уточнить базовую установленную версию. Для последнего релиза A1-607/608 это 100.67 / 24025695. CELIKOM 100.68 / 24025696 уже выпущена; её versionCode нельзя использовать повторно.
+3. Уточнить базовую установленную версию. Для последнего релиза A1-609/610 это 100.68 / 24025696. CELIKOM 100.69 / 24025697 уже выпущена; её versionCode нельзя использовать повторно.
 4. Проверить, что задача действительно требует новой APK и владелец поручил её собрать. Если пользователь прислал только диагностику или просит изучить поведение — сначала анализ, без сборки.
 
 ## 2. Версия и область изменений
@@ -64,6 +64,8 @@
 Полезный урок A1-606: несколько prebuild запусков остановились на устаревших ожиданиях 24025694 в guard-тестах. Были точечно согласованы текущие проверки A1-498 и A1-563 с 24025695, после чего A1-562, A1-563 и owner prebuild прошли. Это не повод заранее переписывать все исторические номера.
 
 A1-607/608: после PR #186 и точечного обновления активных version guards один owner workflow выполнил validate и build в одном запуске; first-install gate остался SKIPPED, A1-562/A1-563 прошли. После расшифровки CMS стандартный transport certificate восстановлен, временный закрытый ключ удалён. Повторную APK-сборку не запускать.
+
+A1-609/610: PR #187 merged; актуальные A1-562/A1-563 и owner validation прошли. Финальный owner workflow #52841199869 выполнил validate и build в одном запуске; first-install gate SKIPPED. APK 100.69/24025697 собрана, расшифрована, сверена по SHA/размеру/manifest; постоянная подпись сохранена. Стандартный transport certificate восстановлен, временный ключ удалён. Runtime на HONOR 50 ещё не подтверждён.
 
 ## 4. Единственный owner build
 
@@ -148,7 +150,7 @@ GitHub Actions artifact намеренно содержит зашифрован
 
 ---
 
-## Последний подтверждённый релиз A1-607/608
+## Предыдущий подтверждённый релиз A1-607/608
 
 - PR #186, merge commit `bc37398493e04b4c04443f646bbe49cf0262cdfd`; PR head `0e2ae50ff5e012e653b3f3d76f3ccc4795de923c`.
 - Source commit сборки: `3f70b0847f802e30c87bbf673bbbcbb0bde88bd8`.
@@ -162,3 +164,20 @@ GitHub Actions artifact намеренно содержит зашифрован
 - CMS artifact #18273705544: ZIP SHA-256 `33368bb2d9a405391ede010c884f58a9cbeddd708814c2910bcadc655333462e`; CMS SHA-256 `0b8ae0114498ca4a30251e0dd6c9139ac89c7dc02552807833b33b485b20f91f`. В GitHub загружался только зашифрованный CMS, не plaintext APK.
 - Временный transport cert SHA-256 `37:D0:E6:6B:12:A4:F2:AC:4E:DC:76:41:88:3D:85:79:A5:85:97:4B:DA:32:20:2C:B4:0D:E0:FD:83:CD:0F:7F`; стандартный cert восстановлен (SHA-256 `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`), временный закрытый ключ удалён.
 - Runtime на HONOR 50 не подтверждён; native_runtime_tested=false, Redroid guest APEX/init infrastructure failure.
+
+## Последний подтверждённый релиз A1-609/610
+
+- PR #187, merge commit `e56f4beba1aa7f1956c5fe9e9555ae3c6cc04a24`; PR head `4b25dabc758b7a5ff7ede3387089cd17a21f3871`.
+- Source commit сборки: `94a0cf4535420280765d133e54bf0ee71ca1c0da`.
+- Owner workflow run #52841199869 — validate и build SUCCESS; first-install gate SKIPPED.
+- A1-562 #52841199789, A1-563 #52841199750 и все три PR CI — SUCCESS.
+- CELIKOM 100.69 / 24025697, UPDATE_EXISTING over 100.68 / 24025696.
+- APK: `CELIKOM-10069-24025697.apk`, **72 683 558 bytes**.
+- SHA-256: `0b6e5f84b59ad8522580c61981be373a1ab0cd5695ea9558999e17f5cfaf6b77`.
+- Package: `pro.celikom.yandex.nativeclonelab`; Android manifest versionName `2025.10.4 #120.1gpr`.
+- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- CMS artifact #18278566387: ZIP SHA-256 `5894921799ef50fe7934968214e5268d8922edd4e52a445fc9d4ea72e193fd11`; CMS SHA-256 `b568dc32572b48cdb0ffbe6eb9a50f098889a24d773475a8748267a3dd405bae`. В GitHub загружался только зашифрованный CMS, не plaintext APK.
+- Temporary transport cert SHA-256 `D2:67:5E:4A:CD:76:39:0E:19:7F:D7:F6:94:9C:DB:EC:2F:FB:99:07:AB:7B:FE:78:B8:44:70:FE:CB:FD:95:77`; стандартный cert восстановлен (SHA-256 `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`), временный закрытый ключ удалён.
+- Runtime на HONOR 50 не подтверждён; `native_runtime_tested=false`, `native_runtime_gate=NOT_TESTED_REDROID_GUEST_APEX_INFRA_FAILURE`.
+- Без first-install, удаления данных, Stable/OTA/Floki/Store или публичной публикации. Следующую APK не собирать без отдельного поручения владельца.
+

@@ -1,6 +1,22 @@
-# CELIKOM Android — A1-609 / A1-610: source-only, APK НЕ СОБИРАЛИ (30.12.2026)
+# CELIKOM Android — A1-609 / A1-610: приватная 100.69 собрана, runtime-тест ожидается (30.12.2026)
 
-Владелец проверил 100.68 / 24025696 на HONOR 50. Цель: вернуть нормальную отправку Suggest/Upload, а интерфейс менять с pending на approved только когда та же реально выбранная подмена уже играет. Никаких изменений дизайна, прав доступа, аудиокоманд/подмены, ID-A, API/бэкенда, публичного релиза.
+Владелец проверил 100.68 / 24025696 на HONOR 50. A1-609/610 объединены и собрана приватная CELIKOM 100.69 / 24025697 для проверки поверх 100.68. Цель: вернуть точную отправку Suggest/Upload и менять UI с pending на approved только когда та же реально выбранная подмена подтверждена signed read и действительно играет. Runtime на HONOR 50 для 100.69 ещё не проверен. Никаких изменений дизайна, прав доступа, аудиокоманд/подмены, ID-A, API/бэкенда или публичного релиза.
+
+## Актуальный статус релиза 100.69
+
+- PR [#187](https://github.com/manufact-test/nomusic/pull/187) объединён в `main`; merge commit `e56f4beba1aa7f1956c5fe9e9555ae3c6cc04a24`, PR head `4b25dabc758b7a5ff7ede3387089cd17a21f3871`.
+- Исходный commit приватной сборки: `94a0cf4535420280765d133e54bf0ee71ca1c0da`.
+- CELIKOM **100.69 / versionCode 24025697**, package `pro.celikom.yandex.nativeclonelab`, install mode только `UPDATE_EXISTING` поверх **100.68 / 24025696**.
+- Обычный APK: `CELIKOM-10069-24025697.apk`, **72 683 558 байт**, SHA-256 `0b6e5f84b59ad8522580c61981be373a1ab0cd5695ea9558999e17f5cfaf6b77`.
+- Android manifest `versionName`: `2025.10.4 #120.1gpr`; CELIKOM release/versionCode — 100.69 / 24025697.
+- Owner workflow [#52841199869](https://github.com/manufact-test/nomusic/actions/runs/52841199869): `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS`; first-install authorization disabled and first-install gate SKIPPED. A1-562 [#52841199789](https://github.com/manufact-test/nomusic/actions/runs/52841199789) и A1-563 [#52841199750](https://github.com/manufact-test/nomusic/actions/runs/52841199750) — SUCCESS; все три обязательные PR CI — SUCCESS.
+- Постоянный owner signer сохранён: SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. `apksigner verify`, package/versionCode gate и owner signer gate прошли.
+- CMS transport: artifact ID `18278566387`, ZIP размер **72 713 491 байт**, ZIP SHA-256 `5894921799ef50fe7934968214e5268d8922edd4e52a445fc9d4ea72e193fd11`; CMS SHA-256 `b568dc32572b48cdb0ffbe6eb9a50f098889a24d773475a8748267a3dd405bae`. Artifact содержал только зашифрованный CMS и метаданные; plaintext APK в GitHub не загружался. Локальная расшифровка успешна; SHA/размер совпали с `PRIVATE-DELIVERY-MANIFEST.txt` и `SHA256SUMS.txt`.
+- Временный transport certificate SHA-256 `D2:67:5E:4A:CD:76:39:0E:19:7F:D7:F6:94:9C:DB:EC:2F:FB:99:07:AB:7B:FE:78:B8:44:70:FE:CB:FD:95:77`. После доставки восстановлен стандартный сертификат: `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`; временный закрытый ключ удалён. Постоянная APK-подпись не менялась.
+- **Runtime не подтверждён:** `native_runtime_tested=false`, `native_runtime_gate=NOT_TESTED_REDROID_GUEST_APEX_INFRA_FAILURE`. Фактический тест на HONOR 50 остаётся за владельцем; не называть APK runtime-tested.
+- Никаких Stable/OTA/Floki/Store или публичных релизов. Следующий шаг — ручная проверка владельцем; новую APK не собирать без отдельного поручения.
+
+---
 
 ## A1-609 — отказ до HTTP POST несмотря на подтверждённый exact GET
 
@@ -14,17 +30,19 @@ TXT `CELIKOM-A1-Diagnostics-1798662063259.txt` (5354 строки, владел�
 
 UI-only наблюдатель теперь учитывает точную запись успешного DTO patch + HTTPS resource ID (не ID трека и не просто домен), в том же epoch; токен/range может обновляться, спорный publisher отклоняется. Учитывает точный scoped cache key от существующего подписанного CacheKeyFactory только для file cache, не меняет key и cache. Исправлен поиск UI-only DataSource, который прежде проверял только legacy ledger. Точное вложенное успешное open с единственным подписанным child и идентичным open serial позволяет связать буферизованный read; требуется реальный positive read у child и у конкретного parent, а не только открытие/approval/marker, никакие байты не читаются. Failed/other/sibling/new open, разные ID и epoch отклоняются. Legacy A1-476/A1-598 audio gates неизменны. UI-specific anchor для того же живого выбранного holder/Period/creator/session/owner/account/revision использует строгую независимую проверку при отсутствии latest-setter owner tuple. UI остаётся прежним pending до точного positive selected read и PLAYING; A1-606 ожидание по проверенному ID не удаляется до подтверждения. Первично APPROVED старой песни остаётся обычным статусом. Trace `A1_607_UI_PLAYBACK_RECHECK` / `A1_603_UI_PLAYBACK_GATE` сохраняются; причины UI_READ_NO_SOURCE_RECORD / NO_CURRENT_OPEN / CONFLICT / OTHER_PUBLISHER / CHILD_NOT_CURRENT_POSITIVE / EXACT_OPEN_NOT_POSITIVE / NO_EXACT_OPEN_RESOURCE позволяют различать конкретный сбой без URL/ID. Регрессия `A1_610_EXACT_SCOPED_CACHE_AND_OWNED_BUFFERED_OPEN_PASS` проверяет direct UI-only, renewal, exact file cache key, buffering, положительный parent/child, reject stale/other/sibling/epoch. Физический прогон ещё НЕ сделан.
 
-## Перед APK
+## Проверка готовой 100.69 на HONOR 50
 
-Следовать актуальному [APK-RELEASE-PLAYBOOK.md](APK-RELEASE-PLAYBOOK.md), `main`/версиям/ledger и текущим source CI. 100.68/24025696 уже выпущена; следующая 100.69/24025697 только если номера свободны. Сделать одну штатную приватную UPDATE_EXISTING APK; постоянный signer и обычный файл .apk, без ZIP, без публичной OTA/Stable/Floki/Store. Не добавлять новых правок и не откатывать старые. HONOR 50: повторить «Новый мерин», несколько других Suggest, Upload, навигацию и ожидание pending→approved, проверить что ранее загруженные песни не возвращаются к pending, а серверное одобрение без реально играющего selected read не открывает approved экран раньше. Не объявлять runtime PASS без телефона.
+Обычная подписанная APK уже собрана: `CELIKOM-10069-24025697.apk`. Устанавливать строго поверх 100.68 / 24025696 через UPDATE_EXISTING; не удалять приложение и не очищать данные. Не собирать APK повторно без отдельного поручения владельца.
+
+Проверить: (1) Suggest для «Новый мерин — MORGENSHTERN» ID-B 57175802 и нескольких других песен — запрос должен быть привязан к тому же выбранному Source/Track/Album, без блокировки валидного действия устаревшим owner proof. (2) Upload с той же точной привязкой. (3) После серверного APPROVED UI остаётся pending, пока именно выбранная подмена не дала подтверждённое signed-read доказательство и реально не играет. (4) Навигация и Stop/Start; ранее загруженные/одобренные песни не должны возвращаться в pending. Проверить отсутствие дублей POST и ложного approved/зелёного статуса. Не объявлять runtime PASS без физического теста на телефоне. Stable/OTA/Floki/Store не затрагивались.
 
 ---
 
-# CELIKOM Android — A1-607 / A1-608: приватная 100.68 собрана (30.12.2026)
+# Архивный релиз A1-607 / A1-608 — приватная 100.68 (30.12.2026)
 
 Владелец проверил 100.67 / 24025695 на HONOR 50. Ранний APPROVED из A1-606 ушёл, но на «Груз — Цинк Уродов» UI оставался pending после слышимой подмены; выход/возвращение исправили показ. Отдельно в Suggest кнопка отправки могла остаться заблокированной после отмены до POST, до повторного выбора песни. Две задачи разделены, без изменения механизма воспроизведения.
 
-## Актуальный статус релиза 100.68
+## Результат релиза 100.68
 
 - PR [#186](https://github.com/manufact-test/nomusic/pull/186) объединён в `main`; merge commit `bc37398493e04b4c04443f646bbe49cf0262cdfd`, PR head `0e2ae50ff5e012e653b3f3d76f3ccc4795de923c`.
 - Исходный commit приватной сборки: `3f70b0847f802e30c87bbf673bbbcbb0bde88bd8`.

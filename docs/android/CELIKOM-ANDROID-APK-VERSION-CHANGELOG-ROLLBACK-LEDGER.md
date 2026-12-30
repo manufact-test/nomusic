@@ -1,3 +1,19 @@
+## A1-609/610 — 30.12.2026: PRIVATE 100.69 / 24025697 APK BUILT AND DECRYPTED; HONOR 50 TEST PENDING
+
+- **Код:** PR [#187](https://github.com/manufact-test/nomusic/pull/187) объединён в `main` (merge commit `e56f4beba1aa7f1956c5fe9e9555ae3c6cc04a24`); PR head `4b25dabc758b7a5ff7ede3387089cd17a21f3871`. Source commit сборки: `94a0cf4535420280765d133e54bf0ee71ca1c0da`.
+- **Поведение:** A1-609 привязывает Suggest/Upload к точному live selected-source action anchor, используя уже проверенный ID-B result; без дополнительного GET/POST, таймеров, fallback или автоматического повтора. A1-610 добавляет точную selected-source signed-read provenance к существующему UI playback gate; не меняет audio/decoder/queue и команды воспроизведения. Существующие owner/session/revision/identity/PLAYING fences сохранены.
+- **Проверки:** все три PR CI — SUCCESS; A1-562 [#52841199789](https://github.com/manufact-test/nomusic/actions/runs/52841199789) SUCCESS; A1-563 [#52841199750](https://github.com/manufact-test/nomusic/actions/runs/52841199750) SUCCESS. Финальный owner workflow [#52841199869](https://github.com/manufact-test/nomusic/actions/runs/52841199869): `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS`; first-install gate SKIPPED.
+- **APK:** CELIKOM `100.69 / 24025697`, package `pro.celikom.yandex.nativeclonelab`, только `UPDATE_EXISTING` поверх 100.68 / 24025696. `first_install_authorized=false`, `product_release=false`; прежняя постоянная owner-подпись, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Переданный файл:** `CELIKOM-10069-24025697.apk`, **72 683 558 байт**, SHA-256 `0b6e5f84b59ad8522580c61981be373a1ab0cd5695ea9558999e17f5cfaf6b77`. Android manifest versionName `2025.10.4 #120.1gpr`; CELIKOM version — 100.69 / 24025697.
+- **Транспорт:** GitHub artifact ID `18278566387`, `celikom-a1-610-10069-24025697-update-existing-private-encrypted.zip`, размер 72 713 491 байт, ZIP SHA-256 `5894921799ef50fe7934968214e5268d8922edd4e52a445fc9d4ea72e193fd11`. CMS SHA-256 `b568dc32572b48cdb0ffbe6eb9a50f098889a24d773475a8748267a3dd405bae`; CMS EnvelopedData AES-256-CBC / RSA-3072. В artifact только CMS и метаданные, plaintext APK отсутствовал. Локальная расшифровка успешна; размер/SHA APK совпали с PRIVATE-DELIVERY-MANIFEST, все файлы ZIP прошли SHA256SUMS.
+- **Подпись:** workflow `apksigner verify` SUCCESS; owner signer SHA совпал с persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Временный transport cert fingerprint `D2:67:5E:4A:CD:76:39:0E:19:7F:D7:F6:94:9C:DB:EC:2F:FB:99:07:AB:7B:FE:78:B8:44:70:FE:CB:FD:95:77`; после доставки стандартный сертификат восстановлен (fingerprint `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`), временный закрытый ключ удалён. Постоянная подпись APK не менялась.
+- **Runtime:** provenance содержит `native_runtime_tested=false`, `native_runtime_gate=NOT_TESTED_REDROID_GUEST_APEX_INFRA_FAILURE`; фактическая проверка на HONOR 50 не выполнена. Не заявлять runtime PASS до подтверждения владельца.
+- **Границы:** одна приватная APK; без first-install, удаления данных, Stable/OTA/Floki/Store или публичной публикации. Новую APK не собирать без отдельного поручения владельца.
+
+**Текущий результат:** обычная подписанная APK собрана, расшифрована, сверена по SHA/размеру/manifest и проверена workflow signer gate. Ждём ручную проверку A1-609/610 на HONOR 50.
+
+---
+
 ## A1-607/608 — 30.12.2026: PRIVATE 100.68 / 24025696 APK BUILT AND DECRYPTED; HONOR 50 TEST PENDING
 
 - **Код:** PR [#186](https://github.com/manufact-test/nomusic/pull/186) объединён в `main` (merge commit `bc37398493e04b4c04443f646bbe49cf0262cdfd`); PR head `0e2ae50ff5e012e653b3f3d76f3ccc4795de923c`. Source commit сборки: `3f70b0847f802e30c87bbf673bbbcbb0bde88bd8`.
