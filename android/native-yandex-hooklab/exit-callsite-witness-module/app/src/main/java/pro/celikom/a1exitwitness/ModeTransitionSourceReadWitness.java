@@ -93,6 +93,9 @@ final class ModeTransitionSourceReadWitness {
 
     private final ArrayList<GrantDigest> grants=new ArrayList<>();
     private final ArrayList<Source> sources=new ArrayList<>();
+    // The additional CC2 observers must never evict a legacy mode/source
+    // witness or increment a legacy diagnostic source ordinal.
+    private final ArrayList<Source> uiOnlySources=new ArrayList<>();
     private final ArrayList<SetterBirth> setterBirths=new ArrayList<>();
     // Only the UI flushes these events to the existing durable mode timeline.
     // The audio read/open hooks never perform any filesystem I/O.
@@ -137,6 +140,26 @@ final class ModeTransitionSourceReadWitness {
         for(Source source:sources)
             if(source.ref.get()==instance) return source;
         return null;
+    }
+
+    private Source findUiSource(Object instance) {
+        Source legacy=find(instance);
+        if(legacy!=null)return legacy;
+        if(instance!=null)
+            for(Source source:uiOnlySources)if(source.ref.get()==instance)return source;
+        return null;
+    }
+
+    private Source ensureUiOnlySource(Object instance) {
+        if(instance==null)return null;
+        Source found=findUiSource(instance);
+        if(found!=null)return found;
+        for(int i=uiOnlySources.size()-1;i>=0;i--)
+            if(uiOnlySources.get(i).ref.get()==null)uiOnlySources.remove(i);
+        if(uiOnlySources.size()>=MAX_SOURCES)uiOnlySources.remove(0);
+        Source source=new Source(instance,0L);
+        uiOnlySources.add(source);
+        return source;
     }
 
     private Source ensure(Object instance) {
@@ -313,7 +336,7 @@ final class ModeTransitionSourceReadWitness {
      * Do not change their legacy Mode/Start/Stop evidence at all. */
     synchronized void observeUiOnlyOpen(Object dataSource,String actualUri,
             long epoch,boolean enabled) {
-        Source source=ensure(dataSource);
+        Source source=ensureUiOnlySource(dataSource);
         if(source!=null)rememberUiOpen(source,exactlyPatched(actualUri),epoch,enabled);
     }
 
@@ -321,7 +344,7 @@ final class ModeTransitionSourceReadWitness {
             int requested,long epoch) {
         if(dataSource==null||!(buffer instanceof byte[])||offset<0||requested<=0
                 ||offset>((byte[])buffer).length-requested)return null;
-        Source source=find(dataSource);
+        Source source=findUiSource(dataSource);
         UiReadCall frame=new UiReadCall(uiReadStack.get(),dataSource,buffer,offset,
             requested,source==null?-1L:source.uiOpenSerial,epoch);
         uiReadStack.set(frame);
@@ -340,7 +363,7 @@ final class ModeTransitionSourceReadWitness {
         if(frame==null||uiReadStack.get()!=frame)return;
         try {
             if(bytes<=0||bytes>frame.requested)return;
-            Source source=find(frame.source);
+            Source source=findUiSource(frame.source);
             String proof=null;
             if(enabled&&frame.epoch==epoch&&source!=null&&source.uiOpenEnabled
                     &&source.uiOpenEpoch==epoch&&source.uiOpenSerial==frame.openSerial) {
@@ -371,7 +394,7 @@ final class ModeTransitionSourceReadWitness {
 
     /** One UI wake per positive signed open, independent of bounded logging. */
     synchronized boolean takeUiReadWake(Object dataSource,long ownerEpoch) {
-        Source source=find(dataSource);
+        Source source=findUiSource(dataSource);
         if(source==null||source.uiWakeSent)return false;
         String id=source.uiReturnedId!=null?source.uiReturnedId:source.uiPublisherId;
         if(!hasExactUiRead(dataSource,id,ownerEpoch))return false;

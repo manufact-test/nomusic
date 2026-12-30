@@ -2245,6 +2245,16 @@ public final class A1607UiReadHarness {
     w.completeUiRead(parent,16,1,true);
     check(w.hasExactUiRead(outer,"501",1),false,"contradictory signed path quarantined");
     check(w.hasExactUiRead(outer,"502",1),false,"cannot borrow another ID");
+    Object legacy=new Object(),legacySource=new Object();
+    w.exactSelectedSource(legacy,legacySource,42);
+    w.opened(legacy,grant,false,1,true);
+    w.firstPositiveRead(legacy,16,false,1,true);
+    check(w.hasSelectedCelikomPositiveRead(42,1),true,"legacy witness intact");
+    Object[] hold=new Object[120];
+    for(int i=0;i<hold.length;i++) {
+      hold[i]=new Object(); w.observeUiOnlyOpen(hold[i],grant,1,true);
+    }
+    check(w.hasSelectedCelikomPositiveRead(42,1),true,"UI-only registry cannot evict legacy evidence");
     System.out.println("A1_607_EXACT_NESTED_RETURN_UI_PROOF_PASS");
   }
 }
