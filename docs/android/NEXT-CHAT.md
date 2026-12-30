@@ -1,15 +1,15 @@
-## A1-603 — 30.12.2026: IMPLEMENTATION MERGED; PRIVATE 100.65 BUILD SUCCESS; HONOR 50 QA PENDING
+## A1-603 — 30.12.2026: IMPLEMENTATION MERGED; PRIVATE 100.65 DIRECT APK DELIVERED; HONOR 50 QA PENDING
 
-**Полное ТЗ:** [CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md). A1-603 уже реализована Dot в PR #183 и объединена в `main`; повторно не разрабатывать.
+**Полное ТЗ и передача:** [CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md). A1-603 уже реализована в PR #183 и объединена в `main`; повторно не разрабатывать.
 
 - PR #183 source head `56dd3152b7f59de90384724dcf29ab73bcc0878f`; merge commit `073c2441833227f1cd7e32082f2b2a667db293a3`.
 - Rollback A1-602 commit `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже включён. Повторно не откатывать.
-- Source-only checks: A1-562 [#52766090055](https://github.com/manufact-test/nomusic/actions/runs/52766090055) PASS; A1-563 [#52766089971](https://github.com/manufact-test/nomusic/actions/runs/52766089971) PASS including full Android diagnostic-source compile.
-- Owner run [#52767286856](https://github.com/manufact-test/nomusic/actions/runs/52767286856): `validate-private-target-generators` SUCCESS and `build-and-deliver` SUCCESS. One private CELIKOM 100.65 / versionCode 24025693 built from `main` source commit `95bc5fb529ca34788236dcada323893ebf9662c2`.
-- Artifact ID `18248527403`, name `celikom-a1-603-10065-24025693-update-existing-private-encrypted`. Package `pro.celikom.yandex.nativeclonelab`; `UPDATE_EXISTING` over 100.64; first-install=false; product_release=false. Owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Plaintext APK SHA-256 `15059ee30a7d1a39f3c7780f313eff06235a10edc7f63573cdbbb6c255d12825`, size 72,671,270 bytes; workflow `apksigner verify` PASS. Current workflow uploads only encrypted CMS transport: CMS SHA-256 `ca73908334c2ba58b3f4fd9221669c725c9b58976ba6ca12d43c29753eac5389`. Owner decrypts locally using matching private recipient key; do not share the key.
+- Source-only checks: A1-562 [#52766090055](https://github.com/manufact-test/nomusic/actions/runs/52766090055) PASS; A1-563 [#52766089971](https://github.com/manufact-test/nomusic/actions/runs/52766089971) PASS. Delivery reruns A1-562 [#52772441344](https://github.com/manufact-test/nomusic/actions/runs/52772441344) and A1-563 [#52772441262](https://github.com/manufact-test/nomusic/actions/runs/52772441262) also PASS.
+- Final owner run [#52772441338](https://github.com/manufact-test/nomusic/actions/runs/52772441338): `validate-private-target-generators` SUCCESS and `build-and-deliver` SUCCESS. One private CELIKOM 100.65 / versionCode 24025693 built for UPDATE_EXISTING over 100.64; artifact ID `18249563380`.
+- **Direct installable APK delivered:** `CELIKOM-10065-24025693.apk`, 72,671,270 bytes, SHA-256 `227d4519e145188e1410b42cdbe2fa3ba631a466c8a31bf9c5bf4d7e4c27d6b0`. Workflow `apksigner verify` PASS; decrypted APK hash matched the transport manifest. Package `pro.celikom.yandex.nativeclonelab`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; first-install=false; product_release=false.
+- Public GitHub artifact remains encrypted CMS only. A one-time local recipient key was used to decrypt the artifact and then deleted. Original workflow delivery certificate was restored in commit `b468d503ed0ce6c496c17dfc707e9cac2a4b5851`; its owner build job was SKIPPED.
 - No Stable/OTA/Floki/Store/public release. HONOR 50 physical installation/playback test remains pending; do not call runtime accepted.
-- Next step: owner decrypts the transport locally, installs the resulting APK over 100.64 without uninstall/data wipe, tests A1-603 on HONOR 50, then sends the diagnostic TXT. Do not change code or rebuild before reviewing that result.
+- Next step: install the received APK over 100.64 without uninstall/data wipe, test A1-603 on HONOR 50, then send diagnostic TXT. Do not change code or rebuild before reviewing that result.
 
 ## A1-600 — 29.12.2026: 100.62 HONOR 50 runtime follow-up — intermittent disabled inner Suggest button (investigation only)
 
