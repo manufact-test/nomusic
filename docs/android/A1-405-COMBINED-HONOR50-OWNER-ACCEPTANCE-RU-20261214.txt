@@ -1,0 +1,116 @@
+ВНИМАНИЕ: ИСТОРИЧЕСКИЙ OWNER README 24025562/24025563.
+17.12.2026 owner проверил 24025564: «Хлоп-Хлоп» исправлена, но минимум две другие уже существующие песни показывают ложный NONE и обе активные кнопки.
+НИЖЕ ИНСТРУКЦИИ ПО «ПОЧИНИТЬ ТОЛЬКО ХЛОП-ХЛОП» УСТАРЕЛИ. НЕ ИСПОЛЬЗОВАТЬ ИХ ДЛЯ НОВОЙ РАЗРАБОТКИ.
+Главное актуальное ТЗ: docs/android/A1-405-NEXT-CHAT-HANDOFF-20261217.md
+Новые owner evidence: docs/android/A1-405-OWNER-24025564-FALSE-NONE-EVIDENCE-20261217.md
+
+---
+
+АКТУАЛЬНО 17.12.2026 — OWNER RESULT AFTER 24025563; ОДИН STATUS BUG ОСТАЛСЯ
+
+Результат владельца:
+- Обычная отсутствующая песня в «Моей волне»: NONE, Suggest/Upload доступны — PASS.
+- Известная собственная песня CELIKOM в «Моей волне» / «Наши песни»: APPROVED, обе кнопки закрыты — PASS.
+- «Хлоп-Хлоп — Птаха, GUF»: ошибочный NONE, обе кнопки доступны — FAIL. В каталоге есть approved-запись service_track_id 42498648.
+
+Скриншот текущего результата не показывает build marker; по контексту это проверка выданной 24025563. Нового diagnostic TXT от 24025563 пока нет.
+
+НЕ НАЖИМАТЬ Suggest/Upload на «Хлоп-Хлоп»: fallback ID может уйти в action path и создать неверную/дублирующую заявку или загрузку.
+
+Следующая работа — только status-only: добавить один последовательный exact metadata lookup с обратным порядком ровно двух artist components (`Птаха, GUF` → `GUF, Птаха`) после исходных/NFC/NFD запросов и до current-ID fallback. Сохранить exact title/album/duration, server unique-row check, existing fallback для отсутствующей My Wave песни. Никаких generic permutations, case folding, fuzzy, title-only, album removal, duration relaxation, server/DB writes или аудиоправок.
+
+Аудиокод заморожен. Последний явно подтверждённый владельцем слышимый audio PASS — 24025560; 24025563 отдельно по звуку не принималась. Следующую APK не собирать до полного status HTTP/Java/JS + Android source compile + protected-diff PASS. После этого — одна UPDATE_EXISTING APK и один owner pass.
+
+---
+
+ИСТОРИЧЕСКАЯ OWNER APK 24025562 — ПРОВЕРЕНА 17.12.2026; СЛЕДУЮЩАЯ STATUS-ONLY КОРРЕКЦИЯ В РАЗРАБОТКЕ.
+24025562 — SUCCESS и owner test получен; этот файл сохраняет её исходные инструкции. НЕ УСТАНАВЛИВАТЬ 24025561.
+GitHub Actions: https://github.com/manufact-test/nomusic/actions/runs/49928917731
+Artifact ID: 17059866405 — celikom-a1-405-honor50-apk
+Прямая страница: https://github.com/manufact-test/nomusic/actions/runs/49928917731/artifacts/17059866405
+Source commit: 7d348f858ca01647d5db8d915b23162387a7ff73
+APK SHA-256: cb91366f7c166702c3983a264efdc5cf4e191284d978c7b0871b40009d95dca4
+Размер APK: 72019948 bytes (архив artifact 52152598 bytes).
+Package и owner-signature проверены build workflow; native_runtime_tested=false.
+Это один полный Android артефакт для одной проверки двух кейсов, НЕ принятая runtime сборка.
+
+Состояние звука: последняя проверенная владельцем APK 24025560 ВЕРНУЛА слышимую подмену. Аудио заморожено.
+Отдельная ранняя 24025561 диагностировала только «Хлоп-хлоп» и НЕ предлагается к установке.
+Единая 24025562 объединяет:
+  A) «Хлоп-хлоп» — статус неизвестен, хотя каталог содержит service_track_id 42498648:
+     статусный trace METADATA_FIELD_AUDIT сопоставляет точные title/artist/album/duration
+     с сохранённой read-only записью (T/A/L/D), не угадывая catalogue ID.
+  B) «Моя волна» — песня без версии у нас показывает прежнее сообщение об ошибке:
+     WINDOW_IDENTITY_AUDIT показывает EXACT_PUBLISHER / METADATA_WITH_ALBUM /
+     METADATA_EMPTY_ALBUM / METADATA_MISSING_TITLE / METADATA_MISSING_ARTIST /
+     METADATA_INVALID_DURATION и т. п.; METADATA_HTTP_RESULT различает
+     NOT_INDEXED, APPROVED, PENDING, NONE и сетевую ошибку.
+     Успешный NOT_INDEXED теперь отображается как
+     «Песня пока не найдена в каталоге CELIKOM», а не как сетевой сбой.
+     Это честный UNKNOWN, не доказанное NONE: Suggest/Upload не открываем.
+
+В обоих случаях не добавляем фальшивое совпадение, не меняем воспроизведение,
+FileInfo, Cipher, renderer, исходный Яндекс, Account/Passport, A1-404, сервер/БД,
+не используем MediaSession ID как Publisher. Никаких fuzzy, reverse artist,
+альтернативного регистра и варианта 3.
+
+Package: pro.celikom.yandex.nativeclonelab
+Подпись owner SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
+Установка: ТОЛЬКО UPDATE_EXISTING поверх установленной APK; ничего не удалять,
+не чистить кэш/данные, не выходить из аккаунта, не удалять оригинальный Яндекс.
+Считать APK существующей только после SUCCESS защищённого GitHub Actions build.
+
+ОДНА УСТАНОВКА — ОДИН ПРОГОН — ОДНА ДИАГНОСТИКА
+1. Один раз включить песню, которая точно подменяется CELIKOM, убедиться на слух.
+2. Включить «Хлоп-Хлоп» — GUF, Птаха, альбом «Город дорог»,
+   дождаться отображения статуса; записать словами, что показано.
+3. Перейти в «Мою волну» и включить одну обычную песню без CELIKOM-версии;
+   дождаться статуса; записать словами, что показано.
+4. Нажать «Скопировать диагностику» один раз после этих трёх песен;
+   приложить диагностический TXT/текст в тот же чат и два коротких наблюдения.
+5. Если появляется системный Android Account/Passport prompt — не подтверждать,
+   ничего не переустанавливать; зафиксировать сообщение.
+
+Эта APK собирает доказательства обеих проблем за один проход.
+Она не обещает окончательно исправить «Хлоп-Хлоп» до получения фактических metadata;
+не подменяет UNKNOWN на NONE и не разблокирует кнопки без verified ID.
+После получения owner TXT — точная диагностика обоих случаев, затем только
+обоснованный status-only фикс; не просить владельца отправлять два отчёта.
+
+Live handoff: docs/android/A1-405-NEXT-CHAT-HANDOFF-20261217.md
+Ledger: docs/android/A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md
+
+=============== ИСТОРИЯ ПРЕДЫДУЩЕЙ СБОРКИ 24025559 ===============
+Build 49894245825, artifact 17042794846, versionCode 24025559, SHA-256 5b2a2225b84c02c0a8573e4862de08a6c836068ee4ad47de8b2271925b358a33, owner signer тот же. Владелец сообщил, что аудиоподмена отсутствует. Эта сборка не является рабочим audio rollback.
+
+
+=============== OWNER CORRECTION — STATUS-ONLY FALLBACK 17.12.2026 ===============
+
+Владелец справедливо указал, что правильная текущая песня уже приходит в CELIKOM.
+Никакой новый детектор/источник не нужен:
+- ExitCallsiteWitness.currentSongMetadata() читает ID/URI, title, artist, album и duration
+  из выбранной активной Yandex MediaSession.
+- NativeCurrentSong.Metadata.from() проверяет ID/URI через NativeYandexTrackLink.trackId();
+  именно этот Snapshot уже отображается в панели CELIKOM.
+- NativeCelikomWebPanel.publishSongState() передаёт те же поля в существующее окно.
+
+В 24025562 статусный consumer игнорировал этот уже имеющийся ID, если отсутствовал
+отдельный Publisher ID, и останавливался на NOT_INDEXED. Исправление узкое и metadata-first:
+1. Сначала точный source-bound Publisher ID, если есть.
+2. Иначе существующий строгий metadata resolver. Уникальный match сохраняет свой
+   catalogue ID/status — это не ломает APPROVED для «Как в 2010».
+3. Только при окончательном NOT_INDEXED — exact status GET по canonical current-song ID,
+   уже имеющемуся в этом же MediaSession snapshot.
+4. Кнопки открываются только после exact NONE. APPROVED/PENDING/errors/ambiguous
+   остаются закрыты. Revision/owner/generation fences сохранены.
+5. Этот fallback действует только в status/action path; audio grants, FileInfo prefetch,
+   source setter, renderer, reselect и playback не трогаются.
+
+Source commit: 98fc50ef8b533cddca74d1d71cc0a5b39c618c28.
+Test-only workflow 50003000516: SUCCESS (HTTP → Java Presence/CTA → embedded JS,
+Java state, WebPanel, retained A1-392/393/396/397 and privacy/artifact contracts).
+Android source compile workflow 50002197569: SUCCESS.
+Следующая owner APK НЕ собрана и НЕ выдавалась. Не просить владельца тестировать промежуточные
+версии; сначала дождаться source compile PASS, затем один build-only APK и один прогон.
+Аудиокод остаётся замороженным.
+

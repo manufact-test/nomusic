@@ -1,0 +1,65 @@
+name: CELIKOM HitMoz v2 named backlog recovery (read-only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/deploy/celikom-hitmoz-v2-recovery.trigger'
+permissions:
+  contents: write
+concurrency:
+  group: celikom-hitmoz-v2-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install HTTP2 and MP3 validation dependencies
+        run: |
+          set -Eeuo pipefail
+          python -m pip install --disable-pip-version-check --quiet 'httpx[http2]>=0.27,<1' 'mutagen==1.47.0'
+      - name: Search 17 named queries through HitMoz v2 and attempt direct MP3 retrieval
+        env:
+          HITMOZ_PROXY: ${{ secrets.HITMOZ_PROXY }}
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-hitmoz-v2-recovery.py
+      - name: Upload all HitMoz API results, direct URLs, failures and MP3 candidates
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-hitmoz-v2-recovery-${{ github.run_id }}
+          path: hitmoz-v2-recovery/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+      - name: Commit HitMoz search metadata and failures
+        if: always() && hashFiles('hitmoz-v2-recovery/summary.json') != ''
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          out=Path('hitmoz-v2-recovery')
+          docs=Path('docs/music')
+          for src,dst in [
+            ('all-results.csv','CELIKOM-MUSIC-HITMOZ-V2-ALL-RESULTS-20261201.csv'),
+            ('candidates.csv','CELIKOM-MUSIC-HITMOZ-V2-CANDIDATES-20261201.csv'),
+            ('downloads.csv','CELIKOM-MUSIC-HITMOZ-V2-DOWNLOADS-20261201.csv'),
+            ('failures.csv','CELIKOM-MUSIC-HITMOZ-V2-FAILURES-20261201.csv')]:
+            (docs/dst).write_bytes((out/src).read_bytes())
+          (docs/'CELIKOM-MUSIC-HITMOZ-V2-SUMMARY-20261201.json').write_bytes((out/'summary.json').read_bytes())
+          (docs/'CELIKOM-MUSIC-HITMOZ-V2-QUERY-SUMMARY-20261201.json').write_bytes((out/'query-summary.json').read_bytes())
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/music/CELIKOM-MUSIC-HITMOZ-V2-*.csv docs/music/CELIKOM-MUSIC-HITMOZ-V2-*.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'data(music): save HitMoz v2 named backlog results'
+          git push origin HEAD:main

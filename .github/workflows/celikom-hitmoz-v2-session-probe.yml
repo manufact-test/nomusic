@@ -1,0 +1,40 @@
+name: CELIKOM HitMoz v2 HTTP2 session probe (read-only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/deploy/celikom-hitmoz-v2-session-probe.trigger'
+permissions:
+  contents: read
+concurrency:
+  group: celikom-hitmoz-v2-session-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install HTTP2 and MP3 validation dependencies
+        run: |
+          set -Eeuo pipefail
+          python -m pip install --disable-pip-version-check --quiet 'httpx[http2]>=0.27,<1' 'mutagen==1.47.0'
+      - name: Establish HitMoz song-page session then fetch MP3 via HTTP2
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-hitmoz-v2-session-probe.py
+      - name: Upload session and MP3 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-hitmoz-v2-session-probe-${{ github.run_id }}
+          path: hitmoz-v2-session-probe/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14

@@ -1,0 +1,56 @@
+name: CELIKOM Android support provenance JVM checks (no APK)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/native-companion/addon/src/pro/celikom/nativeprobe/identitydiag/MobileActions.java'
+      - 'android/native-companion/addon/src/pro/celikom/nativeprobe/identitydiag/AppVersion.java'
+      - 'android/native-companion/addon/src/pro/celikom/nativeprobe/identitydiag/SupportTrace.java'
+      - 'android/native-companion/addon/src/pro/celikom/nativeprobe/identitydiag/RequestBudget.java'
+      - 'android/native-companion/addon/src/pro/celikom/nativeprobe/identitydiag/DiagnosticJournal.java'
+      - 'android/native-companion/addon/TestMobileActions.java'
+      - 'android/native-companion/tests/fakes/pro/celikom/nativeprobe/identitydiag/LogStore.java'
+      - '.github/workflows/android-support-client-provenance-jvm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  support-jvm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download and verify pinned org.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/celikom-support-jvm"
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+            https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar \
+            --output "$RUNNER_TEMP/celikom-support-jvm/json.jar"
+          printf '%s  %s\n' \
+            '3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed' \
+            "$RUNNER_TEMP/celikom-support-jvm/json.jar" | sha256sum --check
+      - name: Compile and run support payload tests only
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/celikom-support-jvm/classes"
+          mkdir -p "$out"
+          src="android/native-companion/addon/src/pro/celikom/nativeprobe/identitydiag"
+          json="$RUNNER_TEMP/celikom-support-jvm/json.jar"
+          javac --release 17 -encoding UTF-8 -cp "$json" -d "$out" \
+            "$src/AppVersion.java" \
+            "$src/DiagnosticJournal.java" \
+            "$src/MobileActions.java" \
+            "$src/RequestBudget.java" \
+            "$src/SupportTrace.java" \
+            "android/native-companion/tests/fakes/pro/celikom/nativeprobe/identitydiag/LogStore.java" \
+            "android/native-companion/addon/TestMobileActions.java"
+          java -cp "$out:$json" pro.celikom.nativeprobe.identitydiag.TestMobileActions

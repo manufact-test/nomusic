@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "channel": "customer-stable",
+  "approved": {
+    "version": "0.24.102",
+    "sequence": 49,
+    "sha256": "9ffc22dfcc5bec0571a2cfd2f5f6770e310550451d644186d7ea836b2361b61b",
+    "owner_accepted": true
+  }
+}

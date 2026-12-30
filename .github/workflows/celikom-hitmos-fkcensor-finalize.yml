@@ -1,0 +1,32 @@
+name: CELIKOM finalize Hitmos FkCensor recovery documentation
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/deploy/celikom-hitmos-fkcensor-finalize.trigger'
+permissions:
+  contents: write
+concurrency:
+  group: celikom-hitmos-fkcensor-finalize
+  cancel-in-progress: false
+jobs:
+  finalize:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Merge Hitmos evidence and close source #4
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-hitmos-fkcensor-finalize.py
+      - name: Commit documentation
+        run: |
+          set -Eeuo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-*.csv docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-*.json docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md docs/music/CELIKOM-MUSIC-SOURCE-INVENTORY-20261201.json docs/handoff/CELIKOM-MUSIC-LIBRARY-NEXT-CHAT-20261201.md
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'docs(music): close Hitmos named manual recovery backlog'
+          git push origin HEAD:main

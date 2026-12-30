@@ -1,0 +1,1 @@
+Verify unsigned Win-x64 single-file PE outputs (Companion and UpdateSupervisor) on FlokiNET .NET SDK 10.0.115. Internal crosspublish feasibility, no signing, no installer, no artifact export.

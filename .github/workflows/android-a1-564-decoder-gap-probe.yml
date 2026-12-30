@@ -1,0 +1,38 @@
+name: CELIKOM A1-564 decoder boundary forensic TXT probe (read-only, no APK)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/android-a1-564-decoder-gap-probe.yml'
+      - 'android/native-yandex-hooklab/ci/a1_564_decoder_gap_probe.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_564_decoder_gap_probe.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decoder-boundary-static-audit:
+    name: Audit existing diagnostic fields only (no source build or APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run offline TXT parser regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          ci="android/native-yandex-hooklab/ci"
+          python3 -B -m py_compile \
+            "$ci/a1_564_decoder_gap_probe.py" \
+            "$ci/test_a1_564_decoder_gap_probe.py"
+          python3 -B -m unittest discover -s "$ci" \
+            -p 'test_a1_564_decoder_gap_probe.py' -v
+      - name: Enforce read-only boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          ! grep -Eq 'subprocess|requests|urllib|socket|adb|gradle|MediaCodec|AudioTrack|ExoPlayer' \
+            android/native-yandex-hooklab/ci/a1_564_decoder_gap_probe.py
+          echo 'A1_564_DECODER_BOUNDARY_OFFLINE_TEST_PASS'

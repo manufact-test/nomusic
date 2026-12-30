@@ -1,0 +1,152 @@
+name: CELIKOM Windows automatic Yandex updates (5-minute)
+
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/windows-yandex-hourly-release-watch.yml
+      - windows-companion/w81/**
+      - .github/scripts/windows-yandex-*.mjs
+      - .github/scripts/tests/windows-yandex-*.mjs
+      - windows-companion/w24/compatibility/official-yandex-builds-v3.json
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    concurrency:
+      group: celikom-yandex-discovery
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      status: ${{ steps.result.outputs.status }}
+      version: ${{ steps.result.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Discover official release and publish real status
+        id: result
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -CatalogPath windows-companion/w24/compatibility/official-yandex-builds-v3.json -ReportPath "$env:RUNNER_TEMP/yandex-watch.json"
+          $r=Get-Content "$env:RUNNER_TEMP/yandex-watch.json" -Raw | ConvertFrom-Json
+          if ($r.status -notin @('already_supported','new_release_detected') -or
+              $r.vendorVersion -notmatch '^5\.[0-9]{1,4}\.[0-9]{1,3}$') { throw 'YANDEX_WATCH_UNEXPECTED_STATE' }
+          "status=$($r.status)" >> $env:GITHUB_OUTPUT
+          "version=$($r.vendorVersion)" >> $env:GITHUB_OUTPUT
+          $state=if ($r.status -eq 'already_supported') { 'ready' } else { 'discovered' }
+          node .github/scripts/windows-yandex-status.mjs $state $r.vendorVersion
+          if ($LASTEXITCODE -ne 0) { throw 'W213_STATUS_PUBLISH_FAILED' }
+          "Yandex $($r.vendorVersion): $($r.status)" >> $env:GITHUB_STEP_SUMMARY
+
+  verify-and-publish:
+    needs: discover
+    if: needs.discover.outputs.status == 'new_release_detected'
+    concurrency:
+      group: celikom-yandex-verify
+      cancel-in-progress: false
+    runs-on: windows-2022
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VENDOR_VERSION: ${{ needs.discover.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Record automatic check start
+        shell: pwsh
+        run: |
+          "WATCH_STARTED_AT=$([DateTimeOffset]::UtcNow.ToString('o'))" >> $env:GITHUB_ENV
+          "CHECKED_SOURCE_COMMIT=$(git rev-parse HEAD)" >> $env:GITHUB_ENV
+          node .github/scripts/windows-yandex-status.mjs downloading $env:VENDOR_VERSION
+          if ($LASTEXITCODE -ne 0) { throw 'W213_STATUS_PUBLISH_FAILED' }
+      - name: Build unchanged module and test compatibility gate
+        shell: pwsh
+        run: |
+          npm install --no-audit --no-fund --prefix windows-companion/w23
+          if ($LASTEXITCODE -ne 0) { throw 'NATIVE_MODULE_DEPENDENCY_BUILD_FAILED' }
+          npm install --no-save --no-package-lock --no-audit --no-fund --prefix windows-companion/w23 acorn@8.15.0
+          if ($LASTEXITCODE -ne 0) { throw 'COMPATIBILITY_PARSER_INSTALL_FAILED' }
+          node windows-companion/w23/build.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'NATIVE_MODULE_BUILD_FAILED' }
+          node --test .github/scripts/tests/windows-yandex-automation.test.mjs windows-companion/w81/automatic-compatibility.test.mjs windows-companion/w81/vendor-hook-contract.test.mjs windows-companion/w23/live-media-provider-hook.test.mjs windows-companion/w23/renderer-relay.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'AUTOMATIC_COMPATIBILITY_CONTRACT_FAILED' }
+      - name: Verify approved reference and new signed vendor build in isolation
+        shell: pwsh
+        run: |
+          ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -CatalogPath windows-companion/w24/compatibility/official-yandex-builds-v3.json -ForceVersion '5.132.0' -ValidateCandidate -StageOnly -RetainAsarPath "$env:RUNNER_TEMP/reference.asar" -ReportPath "$env:RUNNER_TEMP/reference.json"
+          $baseline=Get-Content "$env:RUNNER_TEMP/reference.json" -Raw | ConvertFrom-Json
+          $catalog=Get-Content windows-companion/w24/compatibility/official-yandex-builds-v3.json -Raw | ConvertFrom-Json
+          $pin=@($catalog.builds | Where-Object version -eq $baseline.exeVersion)
+          if ($pin.Count -ne 1 -or $pin[0].exeSha256 -ne $baseline.exeSha256 -or $pin[0].asarSha256 -ne $baseline.asarSha256) { throw 'REFERENCE_PIN_MISMATCH' }
+          $env:CELIKOM_W213_AUTOMATIC='1'
+          try {
+            ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -CatalogPath windows-companion/w24/compatibility/official-yandex-builds-v3.json -ForceVersion $env:VENDOR_VERSION -ValidateCandidate -RetainAsarPath "$env:RUNNER_TEMP/candidate.asar" -ReportPath "$env:RUNNER_TEMP/candidate.json"
+          } finally { Remove-Item Env:CELIKOM_W213_AUTOMATIC -ErrorAction SilentlyContinue }
+      - name: Require matching vendor hook contract and actual method smoke
+        id: contract
+        shell: pwsh
+        run: |
+          node windows-companion/w81/automatic-compatibility.mjs "$env:RUNNER_TEMP/reference.asar" "$env:RUNNER_TEMP/candidate.asar" "$env:RUNNER_TEMP/contract.json"
+          if ($LASTEXITCODE -ne 0) { throw 'RUNTIME_CONTRACT_CHANGED' }
+      - name: Verify companion before publication
+        shell: pwsh
+        run: |
+          dotnet run --project windows-companion/w15/Celikom.Companion.Tests/Celikom.Companion.Tests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'COMPANION_CONTRACT_FAILED' }
+          dotnet build windows-companion/w15/Celikom.Companion/Celikom.Companion.csproj -c Release -warnaserror
+          if ($LASTEXITCODE -ne 0) { throw 'GUI_BUILD_FAILED' }
+      - name: Publish exact verified compatibility without approval
+        shell: pwsh
+        run: |
+          node .github/scripts/windows-yandex-status.mjs publishing $env:VENDOR_VERSION
+          if ($LASTEXITCODE -ne 0) { throw 'W213_STATUS_PUBLISH_FAILED' }
+          node .github/scripts/windows-yandex-publish-catalog.mjs "$env:RUNNER_TEMP/candidate.json" "$env:RUNNER_TEMP/contract.json"
+          if ($LASTEXITCODE -ne 0) { throw 'AUTOMATIC_CATALOG_PUBLICATION_FAILED' }
+          node .github/scripts/windows-yandex-status.mjs ready $env:VENDOR_VERSION
+          if ($LASTEXITCODE -ne 0) { throw 'W213_STATUS_PUBLISH_FAILED' }
+      - name: Publish automatic failure state
+        if: failure()
+        shell: pwsh
+        env:
+          CONTRACT_OUTCOME: ${{ steps.contract.outcome }}
+        run: |
+          $reason='AUTOMATIC_CHECK_FAILED'
+          if (Test-Path "$env:RUNNER_TEMP/contract.json") {
+            $contract=Get-Content "$env:RUNNER_TEMP/contract.json" -Raw | ConvertFrom-Json
+            if ($contract.compatible -eq $false) { $reason='RUNTIME_CONTRACT_CHANGED' }
+            if ($contract.reasonCode -in @('PLAYER_LAYOUT_CHANGED','RUNTIME_CONTRACT_CHANGED','VENDOR_SMOKE_FAILED')) { $reason=$contract.reasonCode }
+          }
+          node .github/scripts/windows-yandex-status.mjs failed $env:VENDOR_VERSION $reason
+          if ($LASTEXITCODE -ne 0) { throw 'W213_FAILURE_STATUS_PUBLISH_FAILED' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: yandex-automatic-compatibility-report
+          path: |
+            ${{ runner.temp }}/reference.json
+            ${{ runner.temp }}/candidate.json
+            ${{ runner.temp }}/contract.json
+          if-no-files-found: warn
+          retention-days: 14

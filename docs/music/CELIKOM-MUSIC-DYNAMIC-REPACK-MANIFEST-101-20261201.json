@@ -1,0 +1,597 @@
+{
+  "purpose": "Transport split only; source search was not repeated and MP3 bytes were not modified.",
+  "source_run_id": 46694760770,
+  "source_artifact_id": 15514322382,
+  "source_artifact_name": "celikom-dynamic-source-scan-46694760770",
+  "source_artifact_size_bytes": 692693470,
+  "query_count": 101,
+  "provider_result_counts": {
+    "hitmoz": 0,
+    "hitmos_fm": 2450,
+    "soundcloud": 115,
+    "youtube": 115
+  },
+  "downloaded_valid_audio_copies": 93,
+  "unique_downloaded_audio_files": 93,
+  "manual_source_matches": 2479,
+  "errors": 101,
+  "metadata_files": [
+    {
+      "path": "all_source_matches.csv",
+      "bytes": 813117
+    },
+    {
+      "path": "downloadable_audio.csv",
+      "bytes": 54776
+    },
+    {
+      "path": "summary.json",
+      "bytes": 10797
+    }
+  ],
+  "audio_files": [
+    {
+      "path": "downloads/q001_hitmos_fm_11795650.mp3",
+      "bytes": 8547309,
+      "sha256": "335cd5f04170d16f3281f7330de78d063161c9766a5aaaae4f79e13a7f14e5aa",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q011_soundcloud.mp3",
+      "bytes": 1495544,
+      "sha256": "85e3d04afdf4ef662e24c5162d3ebc80845b2128fe91934c7730abc02ca8d0a2",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q016_hitmos_fm_11876497.mp3",
+      "bytes": 10310640,
+      "sha256": "b3bbf5a0ff9b5a6eff73fc25ce50d1660a870353dfe344274df0dc4093b9334f",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q017_hitmos_fm_11876481.mp3",
+      "bytes": 5692074,
+      "sha256": "0b13b273837a1f1f56950be563047b80c27e54e37a25af9dc9aac0eec9b03d67",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q020_hitmos_fm_11876480.mp3",
+      "bytes": 9054550,
+      "sha256": "d9c1e75bb5786df995c5f8e525efb62672a19bc6a3a2227e3707b4f1f3ed35a1",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q023_hitmos_fm_11876474.mp3",
+      "bytes": 9253108,
+      "sha256": "e96b8882120b2964d1b127727478c6d504e3972eedbf01762a5454cdae51f5a3",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q029_hitmos_fm_9766489.mp3",
+      "bytes": 9605313,
+      "sha256": "ef3ff43b7531d58d038e3faf063de8eac714f97d42226510526b631c5b4a7619",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q033_hitmos_fm_9766474.mp3",
+      "bytes": 9303337,
+      "sha256": "c412f98a0b0360c163b10d0f15b1f3df4895f7397edbd5c77d886046bb42a255",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q034_hitmos_fm_8953433.mp3",
+      "bytes": 4506498,
+      "sha256": "4d7679c9ff3e0d344a0a9aa14633c3e055d6ba019e774fc4ebadb395b80bc529",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q036_hitmos_fm_7139907.mp3",
+      "bytes": 8447000,
+      "sha256": "692a830af0b35f2dfcee44bfb9c30468f4b53e58f55cad74ea8cda053fd03e55",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q038_hitmos_fm_7705161.mp3",
+      "bytes": 8837978,
+      "sha256": "cfe3a31886c793eec1dd784735c6f899fa3526dfaeb2bf063caae7559cefd709",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q040_hitmos_fm_7978418.mp3",
+      "bytes": 10597462,
+      "sha256": "a178ce144d14936610e4493de603262b847ecf009dd2ba66c22feb75d32feba8",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q041_hitmos_fm_9766493.mp3",
+      "bytes": 3419152,
+      "sha256": "b601838559ae451ef07ea7d665aa85f437a91dc403e98238c8d3312094593c3c",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q043_hitmos_fm_10674194.mp3",
+      "bytes": 11373389,
+      "sha256": "bebcc20331f0a7e2d7ef68093b302112f265b83780f652b129cbb8de3ad1d847",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q049_hitmos_fm_10674179.mp3",
+      "bytes": 7107079,
+      "sha256": "bf94921fc7a5bf952a8521b5fd66d0e5d9bd5b5a33b0171674653f850edd5cb1",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q050_hitmos_fm_10674184.mp3",
+      "bytes": 9939797,
+      "sha256": "66484a45caffb9d76e4f96207a190d471c964ab1484e135e61d3e12a5ea8860e",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q051_hitmos_fm_10674160.mp3",
+      "bytes": 7541742,
+      "sha256": "29fd8026b36e320122102dd72cc491cc2dbd85334465f804cb908a5f9e163fad",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q053_hitmos_fm_10674178.mp3",
+      "bytes": 5880357,
+      "sha256": "d0b8ad11fea254d30b2741d0527849061a17467778a982a6d349390dbc4b46ef",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q056_hitmos_fm_10674164.mp3",
+      "bytes": 7945071,
+      "sha256": "3a1b84e045eec7991743db7183a269d3491c1af5121f42a96105ac47628ea589",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q061_hitmos_fm_10674195.mp3",
+      "bytes": 6256280,
+      "sha256": "c9ebca942dc36999715b7e06ae906246924d4eede09dbaf3e8375e439756fe31",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q061_hitmos_fm_12653023.mp3",
+      "bytes": 6165120,
+      "sha256": "038aa9a6ae22886226e46429dfad7f84613bb366ab4889c927d1833bb8ea30c8",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q063_hitmos_fm_8921274.mp3",
+      "bytes": 2494473,
+      "sha256": "3fe7aa67857655ce401de01018badf55bd155f184a365836eee2828228e1ed28",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q064_hitmos_fm_10674191.mp3",
+      "bytes": 7323101,
+      "sha256": "156d4d388c08dbbcd215ac01bc4caaf7a94e317a1cd9f6054ab44813530679f8",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q069_hitmos_fm_10674186.mp3",
+      "bytes": 5499774,
+      "sha256": "b23d73bfbb23f37d41ecd39d305646bf541910da1eb728a464bef7a16c8a94ef",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q071_hitmos_fm_10674185.mp3",
+      "bytes": 8120162,
+      "sha256": "bdf726b926062ac757c602323486cd9fb38ee086b837251218b372746740f048",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q072_hitmos_fm_10674167.mp3",
+      "bytes": 17034167,
+      "sha256": "c74e48d12061c5127bf958a0cdea5995591d3ea30d11057e424846be09065239",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q074_hitmos_fm_10674190.mp3",
+      "bytes": 7779522,
+      "sha256": "e6e20bc21043f4114738b48b0d164d39c3134cbb1f72dbaedf7c84afe7bc9aa2",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q078_hitmos_fm_10674182.mp3",
+      "bytes": 12295554,
+      "sha256": "15d11ef50583acbe06a307f847f40f3c96ad060dbe42049005b31a6e7be77e9c",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q079_soundcloud.mp3",
+      "bytes": 4914095,
+      "sha256": "d02ff7df073e6862949fcfcf3c5e0a1f600ebc24c0bdcdd233c344b4774f14a2",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q089_soundcloud.mp3",
+      "bytes": 4382569,
+      "sha256": "c3c4005f0297e86d704bcb81a65828be4f0557f334748471373952b7a22c4593",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q090_hitmos_fm_12428881.mp3",
+      "bytes": 6520361,
+      "sha256": "5fe38107da78b8610b46763d6ff4cea204600430ef11f3b1b3bca391b2f9ae3e",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-01"
+    },
+    {
+      "path": "downloads/q001_hitmos_fm_15145352.mp3",
+      "bytes": 8533772,
+      "sha256": "eaa2c9cb95b35642dfd3074ff0a6e4e95344fb91b44dc3e094bdd3414fbf197b",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q004_soundcloud.mp3",
+      "bytes": 2827691,
+      "sha256": "d765345f12c6056e47d3695a0e697deb316bc216ebfc6bd286de87bde37ef566",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q010_hitmos_fm_11876458.mp3",
+      "bytes": 7181167,
+      "sha256": "74426e2c13d543b006866aa5e56c2e7b41e5b9d75cd16781936bbe76b1a0f7a7",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q012_soundcloud.mp3",
+      "bytes": 4983206,
+      "sha256": "68198320157f5e2882934cb9f4014b8c0341acb0006ad9817d86b88ed0d828fe",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q014_hitmos_fm_15362031.mp3",
+      "bytes": 1261191,
+      "sha256": "2eebd5af4cd80f0579aec2d658af68de99f26919dbd16d3f3249c56ae849b77c",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q018_hitmos_fm_11876443.mp3",
+      "bytes": 5932389,
+      "sha256": "2e22205e1ec4fb9d946d9649bcc568df4375b426737720050127c82e79c49692",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q019_hitmos_fm_11876467.mp3",
+      "bytes": 5839383,
+      "sha256": "21d1d4cb354fef32e8871ef16a72e31b07cb3021d514cdca39583d56a405b2a8",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q022_hitmos_fm_11876439.mp3",
+      "bytes": 5948038,
+      "sha256": "760aa2f205270736c4311d27075d80f620288d767d8d4e8d0da423347e72b994",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q024_hitmos_fm_11286348.mp3",
+      "bytes": 4709439,
+      "sha256": "bb4bca7d581a7cbb3854d2d2cbd48ee2c65f59a7b65cef36b4e7e4f34288843f",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q024_hitmos_fm_11876484.mp3",
+      "bytes": 7908301,
+      "sha256": "2f78b78815363079a043b991b85a29423c3e8c80824433255bce1128148f47d4",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q027_hitmos_fm_10674173.mp3",
+      "bytes": 9684582,
+      "sha256": "28da4d4ca6dcf1ad6ab52068eb6f259a2a94c20b9828d5f17aa6454cabc1258a",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q031_hitmos_fm_7675124.mp3",
+      "bytes": 9187197,
+      "sha256": "d9efd783019d0415beadb3dbcae98b6f0498ecf159573dcf6f0a1ae24391cb11",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q037_hitmos_fm_7245664.mp3",
+      "bytes": 8925517,
+      "sha256": "7c9a9be69a34fcfed4e48b0c4a71f8f5c0dfccc7b064561d56ea98aa35a00c1a",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q039_hitmos_fm_7177525.mp3",
+      "bytes": 3965056,
+      "sha256": "a9c61d71af925cb2f9a2466ebcc111a0bbe13fd8d1074194cf02dd2c26ef6bbf",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q042_hitmos_fm_10674158.mp3",
+      "bytes": 9286738,
+      "sha256": "8a1f5f909d23725a09154ed88118832a2af895e455e89ca4efddc6f8a3c1e9e4",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q044_hitmos_fm_10674196.mp3",
+      "bytes": 12990891,
+      "sha256": "fdc04589311716e64e085b43ac5a6bdc874c6333b82183a661a90576ea6e7bbe",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q054_hitmos_fm_10674161.mp3",
+      "bytes": 8722479,
+      "sha256": "96863402bdec2df096c652e9cd4d738e49ff26f8d326fdbedb8549a0f649b495",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q055_hitmos_fm_10674170.mp3",
+      "bytes": 10459122,
+      "sha256": "fce73a7a96aa70bcbb7649ead2ecfe1446bfd2a3d0c2f5abd24981c305790533",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q059_hitmos_fm_10674181.mp3",
+      "bytes": 6933374,
+      "sha256": "19e397a9f8c9f7b7ebb07f40ee16860f67ce2390876b0ec82e9e68174880de0c",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q062_hitmos_fm_10674187.mp3",
+      "bytes": 11753518,
+      "sha256": "613d1dea67078672df209c9c9c6902bad2f73f01db36d2202e58794e3571dacf",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q065_hitmos_fm_10674166.mp3",
+      "bytes": 14262294,
+      "sha256": "6902de069c736841ec09d9041b6063023582135dc26d9f52c8fd2d717168c75c",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q066_hitmos_fm_10674169.mp3",
+      "bytes": 8293831,
+      "sha256": "56b588d0b63668b899d054687232b5f19041d6fd049c82ec81caa612c6e5f431",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q068_hitmos_fm_10674175.mp3",
+      "bytes": 6577061,
+      "sha256": "07286c65ac90c29296841bbcd4ac4b733b2f280d22503e602b6e252589db011c",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q071_hitmos_fm_12653092.mp3",
+      "bytes": 8067656,
+      "sha256": "0953741fcc5106d8e9d22caacf836b861667304a11785bd90e6c3c125c23782b",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q075_hitmos_fm_10674189.mp3",
+      "bytes": 10147260,
+      "sha256": "21d25e174e55c7f97aa40edaf60c2a4f3fcf709601a602c42996ed7d9eb3ee4b",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q082_soundcloud.mp3",
+      "bytes": 5218587,
+      "sha256": "2cdab631f03aef43dd4c11b45ced0506fdc815176a569faae581cf3e0282b768",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q083_soundcloud.mp3",
+      "bytes": 6415402,
+      "sha256": "38e8b8f49307ead989af927379535b972b53a873e8224f7722bc1a360e29b2ea",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q086_hitmos_fm_12249579.mp3",
+      "bytes": 9515790,
+      "sha256": "14821e3eff67f0f4d52fca7bb703451373bdc484b7799c3d63260a926548fda0",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q094_hitmos_fm_7763693.mp3",
+      "bytes": 3674735,
+      "sha256": "2f90a89a915e95856021d2400eabb2d01dc0a46e03936d9de40e889820b18371",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q096_hitmos_fm_12831632.mp3",
+      "bytes": 10620342,
+      "sha256": "9650482af50f7327f62ad6881183184287a42bed8cf96ae4e827e0e4714191fc",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q099_hitmos_fm_11157373.mp3",
+      "bytes": 7775777,
+      "sha256": "d24cb3d4ad687185ccf8afb6d10fc9efca00ec6fd25c2f7d5eed515fd1031802",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-02"
+    },
+    {
+      "path": "downloads/q001_hitmos_fm_7404559.mp3",
+      "bytes": 6214336,
+      "sha256": "a523f335a3574188f0448a01cbdea7c3cc87c2e37bf26d66ed0f238e612a0755",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q002_soundcloud.mp3",
+      "bytes": 4838546,
+      "sha256": "d474a3eccd8a283b2664a74c497c1bbd37dfc2c6304af12240c8d15a50b062ff",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q003_hitmos_fm_12386927.mp3",
+      "bytes": 4330007,
+      "sha256": "b430dcc07a85323152376e01af3e6265c31c14ed140ca826de85f43c4b995725",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q007_soundcloud.mp3",
+      "bytes": 3478109,
+      "sha256": "03f90f3a16640e746df4bd4ede2a556e3a66aaaf49476bb16e2a9edf97f13c69",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q009_hitmos_fm_11876495.mp3",
+      "bytes": 7234480,
+      "sha256": "c7d55de9c54299d499349e72771f89ac587b9378d36f93a6217b926a4a43d69f",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q013_hitmos_fm_11876502.mp3",
+      "bytes": 9107978,
+      "sha256": "b7f4df7fcd76bcbac859461cb8688eb30fcf45e11f9a938b69ee49a658697a5c",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q015_hitmos_fm_11876507.mp3",
+      "bytes": 8427732,
+      "sha256": "a30a3207d64f8aa52a5d9f6393f1b8c6110fdef1bca155bd2ac81df0215db243",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q021_hitmos_fm_11876489.mp3",
+      "bytes": 5594885,
+      "sha256": "c9fa7886395d3641997208cc6dcb659e5298f175d375034d5333771d2073ad29",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q025_soundcloud.mp3",
+      "bytes": 5937631,
+      "sha256": "e67d8664908e94dd86012ed4524eb11e6ec28664c081ee45d06d5a27465f44e3",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q030_hitmos_fm_7328980.mp3",
+      "bytes": 2249797,
+      "sha256": "0d91891cce7871b20ea6a0e4145246e6207fecb61928ee8d1e205a6f3635bc9b",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q035_hitmos_fm_8447780.mp3",
+      "bytes": 10107782,
+      "sha256": "ca6c53677e213879f6ab1e5ac0f810020a3201a8c24e2fef3d6cea647003eb00",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q045_hitmos_fm_10674174.mp3",
+      "bytes": 8876083,
+      "sha256": "461fcd46f357f2367d25c03a9e5b0a66674a0f4d1c455564de499a4ab6b92741",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q046_hitmos_fm_10674172.mp3",
+      "bytes": 9437189,
+      "sha256": "3c069e8875362dcc62d453f6d31010ba1f734026e86cd36e0f241c95e4218f03",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q047_hitmos_fm_10674183.mp3",
+      "bytes": 7878212,
+      "sha256": "4ad61bbdd3ef4decfdd75d065bec21a361f6c5b844d774981421f20be061bcf0",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q048_hitmos_fm_10674156.mp3",
+      "bytes": 8463350,
+      "sha256": "b279cbc1442ab6cdb7284325ad0eb5e2bcdf007c220fef9e3986d20e3dfe7afd",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q052_hitmos_fm_10674163.mp3",
+      "bytes": 7732969,
+      "sha256": "0c3eb0ad15a08afc7535ca5db14822ee773f2ff7f33b839ba0485747dcda4832",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q057_hitmos_fm_10674176.mp3",
+      "bytes": 9615887,
+      "sha256": "349a1fb779c9106d42f6473d72f654abb1e9bbc8db4ffc9f688066c5cc9963dc",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q058_hitmos_fm_10674177.mp3",
+      "bytes": 10454682,
+      "sha256": "53086891aa8cd6e3744b90e3de33d4260c40d8adeb40baf549ebe6e6f8674a69",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q060_hitmos_fm_10674180.mp3",
+      "bytes": 13246659,
+      "sha256": "dbe298ed1bd247057af4a2ee3f6647b8719652fadb0f4a32ec177d41f73eb33d",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q063_hitmos_fm_10674168.mp3",
+      "bytes": 6833061,
+      "sha256": "38f920f6200b8559626e75c25acbca35a4e10e52b842504044904d67616988eb",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q067_hitmos_fm_10674171.mp3",
+      "bytes": 11123408,
+      "sha256": "59b389a06a32de5e6e45a7e57a5f53692e60690ea1c99dead3ab95cd70d0cd97",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q070_hitmos_fm_10674188.mp3",
+      "bytes": 6789182,
+      "sha256": "f076632cd5337a192c72a912b94607bc0daec6660ac977b2db63fd2db11c03ff",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q073_hitmos_fm_10674192.mp3",
+      "bytes": 13822138,
+      "sha256": "c9f3a62db62d01c4a295cca1af06094978dfc851478a6fb35526b954aec852fe",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q076_hitmos_fm_10674165.mp3",
+      "bytes": 9253841,
+      "sha256": "97d0dd3e377b71b932244e24c6088f0c374c4dcf1e099406bfb73b6159224028",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q077_hitmos_fm_10674193.mp3",
+      "bytes": 11823253,
+      "sha256": "e46d9a6a737a0967fe5cf74b6565e0b15c6fc56d4559daab2f753dd3fc2aeb5b",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q081_soundcloud.mp3",
+      "bytes": 5981459,
+      "sha256": "76dd298b3114971cf0a5d575dfc2d8aa7062fd2fd16daccf72e5272f29517ddd",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q084_hitmos_fm_8897787.mp3",
+      "bytes": 4526767,
+      "sha256": "7e1edfe49ddf84e35db0a3f2c2f5d71855149318e62be1e7b29a8dfd5bf8b2b5",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q085_hitmos_fm_7525982.mp3",
+      "bytes": 2090718,
+      "sha256": "6ad8e51d610fc92a163dba5020230fabfbebcc7ca2fa7fb4f5bb33b7305a91c8",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q088_hitmos_fm_12526317.mp3",
+      "bytes": 5781210,
+      "sha256": "0267fe1b633eadb2499e88ccbe846ff0075551d54f8dfbbd73076109faf53086",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q093_hitmos_fm_12719453.mp3",
+      "bytes": 8040535,
+      "sha256": "653d40fdd42ebd12c7e1317db63e6b2d7991ffd79683df2aa9a70944596c4a65",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    },
+    {
+      "path": "downloads/q101_hitmos_fm_12790489.mp3",
+      "bytes": 8721763,
+      "sha256": "52101dee7ef2736b52504bfc7c7fe3101c70424c1e01139564e9cd37dda07c35",
+      "artifact": "celikom-dynamic-scan-46694760770-audio-03"
+    }
+  ],
+  "audio_bucket_sizes_bytes": [
+    237642578,
+    237601786,
+    238013649
+  ]
+}

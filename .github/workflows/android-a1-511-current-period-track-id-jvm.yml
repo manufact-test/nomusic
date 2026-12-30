@@ -1,0 +1,323 @@
+name: CELIKOM A1-563 ID-B shared status and decoder boundary (source-only, no APK)
+# A1-563: source-only decoder boundary and shared ID-B contribution status; no audio/ID-A scope change and no APK.
+
+on:
+  push:
+    branches:
+      - main
+      - feature/android-a1-550-idb-track-bound-fileinfo-20261225
+      - fix/android-a1-577-suggest-receipt-identity-20261227
+    paths:
+      - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
+      - 'android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_track_id_api_provenance.py'
+      - 'android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py'
+      - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
+      - '.github/workflows/android-a1-497-owner-private.yml'
+      - 'android/native-yandex-hooklab/ci/a1_441_future_source_choice_callgraph.py'
+      - 'android/native-yandex-hooklab/ci/a1_440_fileinfo_upper_source_edge_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_fileinfo_identity_annotation.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_441_future_source_choice_callgraph.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_440_fileinfo_upper_source_edge_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_signed_mediasession_source_producer_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_narrow_mediaitem_handoff_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_narrow_mediaitem_handoff_audit.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentity.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBSubmissionWait.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackContributionPresence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBStatusReadLatch.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerSession.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSuggestionReceiptScope.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSuggestionReceiptScopeTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBStatusReadLatchTest.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py'
+      - 'docs/android/CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md'
+      - 'docs/android/NEXT-CHAT.md'
+      - 'docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1530IdBSessionAudit.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentity.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBSubmissionWait.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackContributionPresence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBStatusReadLatch.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBStatusReadLatchTest.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py'
+      - 'docs/android/CELIKOM-A1-563-DECODER-NO-GO-AND-IDB-CONTRIBUTION-STATUS-20261226.md'
+      - 'docs/android/NEXT-CHAT.md'
+      - 'docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md'
+      - 'android/native-yandex-hooklab/ci/test_a1_495_status.py'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java'
+      - 'docs/android/CELIKOM-A1-550-IDB-TRACK-BOUND-FILEINFO-20261225.md'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java'
+      - 'docs/android/CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md'
+      - 'docs/android/NEXT-CHAT.md'
+      - 'docs/android/CELIKOM-A1-577-SUGGEST-RECEIPT-SONG-IDENTITY-AND-CTA-CLEANUP-20261227.md'
+      - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
+  workflow_dispatch:
+
+# Write permission is required only to read the pinned draft XAPK release asset.
+# This workflow performs no repository/release writes and never publishes an APK.
+permissions:
+  contents: write
+
+jobs:
+  source-and-jvm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Prepare Android 35 and pinned AAPT2
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null
+          mkdir -p "$RUNNER_TEMP/celikom-native-aapt2"
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+            https://github.com/Commit451/android-arm-build-tools/releases/download/platform-tools-35.0.1/aapt2 \
+            --output "$RUNNER_TEMP/celikom-native-aapt2/aapt2"
+          echo "c57d02d2986d7d68147d74525ad8a5fbb105f12723b33f1ce9eab12acd238cf0  $RUNNER_TEMP/celikom-native-aapt2/aapt2" | sha256sum --check --status
+          chmod 700 "$RUNNER_TEMP/celikom-native-aapt2/aapt2"
+          "$RUNNER_TEMP/celikom-native-aapt2/aapt2" version
+          mkdir -p "$HOME/.gradle"
+          echo "android.aapt2FromMavenOverride=$RUNNER_TEMP/celikom-native-aapt2/aapt2" >> "$HOME/.gradle/gradle.properties"
+
+      - name: Provision pinned GitHub CLI for private source-XAPK retrieval
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if command -v gh >/dev/null 2>&1; then exit 0; fi
+          bin="$RUNNER_TEMP/celikom-a1-gh/bin"
+          mkdir -p "$bin"
+          archive="$RUNNER_TEMP/gh_2.105.0_linux_arm64.tar.gz"
+          curl -fLsS --connect-timeout 12 --max-time 90 --retry 1 \
+            -o "$archive" "https://github.com/cli/cli/releases/download/v2.105.0/gh_2.105.0_linux_arm64.tar.gz"
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          install -m 700 "$RUNNER_TEMP/gh_2.105.0_linux_arm64/bin/gh" "$bin/gh"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Download and verify the exact publisher-signed source XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-lspatch2-private"
+          gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" --pattern yandex-music-2025-10-4-120-1gpr.xapk --dir "$RUNNER_TEMP/celikom-lspatch2-private" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Install host APK signing and metadata tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo timeout 120 apt-get update -qq
+          sudo timeout 120 env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign
+
+      - name: Prepare Android package tools without starting an emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:?ANDROID_SDK_ROOT must be set by setup-android}"
+          mkdir -p "$sdk/build-tools/35.0.0"
+          for tool in aapt apksigner zipalign; do
+            ln -sf "$(command -v "$tool")" "$sdk/build-tools/35.0.0/$tool"
+          done
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+
+      - name: Generate existing read-only source, Period and TCA targets from pinned signed XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ci-test-tmp"
+          export TMPDIR="$RUNNER_TEMP/ci-test-tmp"
+          ci="android/native-yandex-hooklab/ci"
+          src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+          xapk="$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          tca_target="$src/PrivateTcaTrackCreatorTarget.java"
+          queue_target="$src/PrivateNativeQueueSlotTarget.java"
+          period_target="$src/PrivateNativeActivePeriodTarget.java"
+          player_target="$src/PrivateNativePlayerPeriodTarget.java"
+          item_target="$src/PrivateNativeCurrentMediaItemTarget.java"
+          child_target="$src/PrivateOriginalChildSourceTarget.java"
+          mediaitem_session_target="$src/PrivateMediaItemSessionProducerTarget.java"
+          cache_factory_target="$src/PrivateA1480CacheKeyFactoryTarget.java"
+          trackid_source_target="$src/PrivateFileInfoTrackIdSourceTarget.java"
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target" "$trackid_source_target"; do
+            test ! -e "$target"
+          done
+          python3 -B -m py_compile \
+            "$ci/lca9_tca_birth_origin.py" \
+            "$ci/a1_private_live_queue_slot_target.py" \
+            "$ci/a1_private_active_period_source_target.py" \
+            "$ci/a1_private_player_period_current_target.py" \
+            "$ci/a1_private_current_mediaitem_source_target.py" \
+            "$ci/a1_private_original_child_item_field_witness.py" \
+            "$ci/a1_private_mediasession_mediaitem_edge_target.py"
+          python3 -B -m unittest discover -s "$ci" -p test_lca9_tca_birth_origin.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
+          python3 -B "$ci/lca9_tca_birth_origin.py" --xapk "$xapk" --private-java "$tca_target"
+          python3 -B "$ci/a1_private_live_queue_slot_target.py" --xapk "$xapk" --private-java "$queue_target"
+          python3 -B "$ci/a1_private_active_period_source_target.py" --xapk "$xapk" --private-java "$period_target"
+          python3 -B "$ci/a1_private_player_period_current_target.py" --xapk "$xapk" --private-java "$player_target"
+          python3 -B "$ci/a1_private_current_mediaitem_source_target.py" --xapk "$xapk" --private-java "$item_target"
+          python3 -B "$ci/a1_private_original_child_item_field_witness.py" --xapk "$xapk" --private-java "$child_target"
+          python3 -B "$ci/a1_private_mediasession_mediaitem_edge_target.py" --xapk "$xapk" --private-java "$mediaitem_session_target"
+          python3 -B "$ci/a1_480_private_exact_cache_factory_target.py" --xapk "$xapk" --private-java "$cache_factory_target"
+          python3 -B -m py_compile "$ci/a1_private_track_id_api_provenance.py"
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_track_id_api_provenance.py -v
+          python3 -B -m py_compile "$ci/a1_441_future_source_choice_callgraph.py" "$ci/a1_440_fileinfo_upper_source_edge_audit.py" "$ci/a1_private_fileinfo_identity_annotation.py"
+          python3 -B -m py_compile "$ci/a1_405_signed_mediasession_source_producer_audit.py" "$ci/a1_405_narrow_mediaitem_handoff_audit.py"
+          python3 -B "$ci/a1_405_signed_mediasession_source_producer_audit.py" --selftest
+          python3 -B -m unittest discover -s "$ci" -p test_a1_405_narrow_mediaitem_handoff_audit.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_441_future_source_choice_callgraph.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_440_fileinfo_upper_source_edge_audit.py -v
+          echo "A1_550_SIGNED_FILEINFO_TRACK_ID_PROVENANCE"
+          python3 -B "$ci/a1_private_track_id_api_provenance.py" --xapk "$xapk" --private-java "$trackid_source_target"
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target" "$trackid_source_target"; do
+            test -s "$target"
+          done
+
+      - name: Compile Android diagnostic Java source only (no APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module \
+            :app:compileDebugJavaWithJavac --no-daemon --no-build-cache
+          test -f android/native-yandex-hooklab/exit-callsite-witness-module/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/pro/celikom/a1exitwitness/ExitCallsiteWitness.class
+
+      - name: Run ID-A, WebPanel and ID-B contribution regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          ci="android/native-yandex-hooklab/ci"
+          python3 -B -m py_compile \
+            "$ci/test_a1_392_fileinfo_publisher_id_status_buttons.py" \
+            "$ci/test_a1_393_presence_state_ui_stability.py" \
+            "$ci/test_a1_485_golden_status_and_contribution_gates.py" \
+            "$ci/test_a1_563_idb_contribution_status.py"
+          python3 -B "$ci/test_a1_392_fileinfo_publisher_id_status_buttons.py"
+          python3 -B "$ci/test_a1_393_presence_state_ui_stability.py"
+          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+
+      - name: Compile and run pure-Java regression suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          module_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java"
+          native_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/app/src/main/java"
+          test_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/tests/src"
+          out="$RUNNER_TEMP/a1-511-jvm-regressions"
+          android_jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir -p "$out"
+          javac --release 17 -encoding UTF-8 \
+            -cp "$android_jar" \
+            -sourcepath "$module_src:$native_src:$test_src" \
+            -d "$out" \
+            "$test_src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeIdBCurrentSongIdentityTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeIdBSubmissionWaitTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeTrackContributionPresenceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeIdBStatusReadLatchTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeSuggestionReceiptScopeTest.java"
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1513IdBReadOnlyWitnessTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1530IdBSessionAuditTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeCurrentSongTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBCurrentSongIdentityTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBSubmissionWaitTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeTrackContributionPresenceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeIdBStatusReadLatchTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSuggestionReceiptScopeTest
+
+      - name: Remove ephemeral private target source files
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+          rm -f \
+            "$src/PrivateTcaTrackCreatorTarget.java" \
+            "$src/PrivateNativeQueueSlotTarget.java" \
+            "$src/PrivateNativeActivePeriodTarget.java" \
+            "$src/PrivateNativePlayerPeriodTarget.java" \
+            "$src/PrivateNativeCurrentMediaItemTarget.java" \
+            "$src/PrivateOriginalChildSourceTarget.java" \
+            "$src/PrivateMediaItemSessionProducerTarget.java" \
+            "$src/PrivateA1480CacheKeyFactoryTarget.java" \
+            "$src/PrivateFileInfoTrackIdSourceTarget.java"
+          for target in "$src/PrivateTcaTrackCreatorTarget.java" "$src/PrivateNativeQueueSlotTarget.java" "$src/PrivateNativeActivePeriodTarget.java" "$src/PrivateNativePlayerPeriodTarget.java" "$src/PrivateNativeCurrentMediaItemTarget.java" "$src/PrivateOriginalChildSourceTarget.java" "$src/PrivateMediaItemSessionProducerTarget.java" "$src/PrivateA1480CacheKeyFactoryTarget.java" "$src/PrivateFileInfoTrackIdSourceTarget.java"; do
+            test ! -e "$target"
+          done
+
+      - name: Verify protected ID-A, status, admin and audio files are untouched
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="461885c5355645edf6b98564a067e21f7477acc5"
+          git diff --quiet "$base" HEAD -- \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/CelikomMode0SourceFirstChild120.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/CelikomOriginalFB0Factory120.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/CelikomLocalFB0DataSource120.java
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py "$base"
+          echo "A1_563_READ_ONLY_SCOPE_OK"

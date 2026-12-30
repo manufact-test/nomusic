@@ -1,0 +1,40 @@
+name: CELIKOM FkCensorData Yandex album tracklists (READ ONLY)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/deploy/celikom-fkcensor-yandex-album-tracklists.trigger'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-fkcensor-yandex-album-tracklists
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout CELIKOM source mapping
+        uses: actions/checkout@v4
+
+      - name: Retrieve all mapped Yandex album tracklists and verify direct track candidates
+        env:
+          YANDEX_OAUTH_TOKEN: ${{ secrets.YANDEX_OAUTH_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+          python3 .github/deploy/celikom-fkcensor-yandex-album-tracklists.py
+
+      - name: Upload complete source evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-fkcensor-yandex-album-tracklists-${{ github.run_id }}
+          path: fkcensor-yandex-album-tracklists/
+          if-no-files-found: warn
+          retention-days: 14

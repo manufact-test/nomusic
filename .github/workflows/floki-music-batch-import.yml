@@ -1,0 +1,102 @@
+name: CELIKOM FlokiNET music batch import
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/deploy/floki-music-batch-request.sh'
+      - '.github/workflows/floki-music-batch-import.yml'
+permissions:
+  actions: read
+  contents: read
+  statuses: write
+concurrency:
+  group: celikom-floki-music-batch-import
+  cancel-in-progress: false
+jobs:
+  music-batch:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: floki-deploy
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Run the exact owner-requested private music operation
+        env:
+          FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "${GITHUB_REPOSITORY:-}" == manufact-test/nomusic ]]
+          [[ "${GITHUB_REF:-}" == refs/heads/main ]]
+          request=.github/deploy/floki-music-batch-request.sh
+          changed=$(git diff --name-only "${GITHUB_SHA}^" "${GITHUB_SHA}")
+          if ! grep -Fxq "$request" <<<"$changed"; then
+            echo FLOKI_MUSIC_NO_REQUEST_CHANGE
+            exit 0
+          fi
+          while IFS= read -r path; do
+            case "$path" in
+              .github/deploy/floki-music-batch-request.sh|.github/workflows/floki-music-batch-import.yml) ;;
+              *) echo FLOKI_MUSIC_UNEXPECTED_CHANGED_PATH; exit 64 ;;
+            esac
+          done <<<"$changed"
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || {
+            echo FLOKI_MUSIC_STALE_REQUEST_REFUSED
+            exit 1
+          }
+          [[ -n "$FLOKI_DEPLOY_CONNECTION" ]] || { echo FLOKI_DEPLOY_SECRET_MISSING; exit 2; }
+          test -f "$request" && test ! -L "$request"
+          test "$(wc -c < "$request")" -le 131072
+          bash -n "$request"
+          tmp=$(mktemp -d)
+          trap 'rm -rf -- "$tmp"' EXIT
+          printf '%s\n' "$FLOKI_DEPLOY_CONNECTION" | tr -d '\r' > "$tmp/bundle"
+          unset FLOKI_DEPLOY_CONNECTION
+          head -n 1 "$tmp/bundle" > "$tmp/known_hosts"
+          tail -n +2 "$tmp/bundle" > "$tmp/key"
+          rm "$tmp/bundle"
+          grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$tmp/known_hosts"
+          ssh-keygen -y -P '' -f "$tmp/key" >/dev/null
+          sshargs=(-T -i "$tmp/key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$tmp/known_hosts"
+            -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20
+            -o ClearAllForwardings=yes)
+          request_payload="$tmp/request-with-token.sh"
+          GH_TOKEN="$GH_TOKEN" python3 - "$request" "$request_payload" <<'PY'
+          import base64
+          import os
+          import sys
+
+          source = open(sys.argv[1], encoding="utf-8").read()
+          token = os.environ.get("GH_TOKEN", "")
+          marker = "GITHUB_TOKEN_B64=__CELIKOM_GH_TOKEN_B64__"
+          if source.count(marker) != 1 or not token or "\\n" in token or "\\r" in token:
+              raise SystemExit("FLOKI_MUSIC_TOKEN_INJECTION_REFUSED")
+          encoded = base64.b64encode(token.encode("ascii")).decode("ascii")
+          with open(sys.argv[2], "w", encoding="utf-8") as target:
+              target.write(source.replace(marker, "GITHUB_TOKEN_B64=" + encoded))
+          PY
+          chmod 600 "$request_payload"
+          bash -n "$request_payload"
+          set +e
+          ssh "${sshargs[@]}" celikom-deploy@95.133.160.111 maintenance < "$request_payload" > "$tmp/output" 2>&1
+          rc=$?
+          set -e
+          cat "$tmp/output"
+          if [[ "$rc" == 0 ]]; then
+            state=success
+            description="Floki music operation completed"
+          else
+            state=failure
+            description="Floki music operation failed"
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state="$state" -f context="CELIKOM/music-batch" \
+            -f description="$description" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          exit "$rc"

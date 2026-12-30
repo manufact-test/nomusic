@@ -1,0 +1,10 @@
+{
+    "schema": 3,
+    "channel": "stable",
+    "version_code": 24025660,
+    "sha256": "06b584fee355f14ab727e412696ddc993d6dfc3f3b445c0055c48f7daf9b5842",
+    "build_run": 51838709377,
+    "verify_run": 51839755995,
+    "source_commit": "4cac2b704693d4b02055400b698cb1af9e8a2601",
+    "publish": true
+}

@@ -1,0 +1,64 @@
+# CELIKOM A1-534 — передача новому чату: 100.20 опубликована, СТОП. Ждать диагностику HONOR 50
+
+**Дата:** 24.12.2026. **Актуальный статус:** ПУБЛИЧНАЯ CELIKOM 100.20 ВЫПУЩЕНА; устройство и ID-B runtime ЕЩЁ НЕ ПОДТВЕРЖДЕНЫ. **Следующее разрешённое действие:** прочитать документы и **ждать**, пока владелец сам пришлёт новый TXT с телефона. Никакой разработки, правок, APK, публикаций или ручных установок до получения и анализа диагностики, а новый выпуск — только по отдельной прямой команде владельца.
+
+## 1. Где остановились — подтверждённые факты, а не планы
+
+Репозиторий `manufact-test/nomusic` (частный). Производственная ветка **`main`**. Для protected-owner approval исторически используется строго `feature/android-main-update-center-20261220` — это НЕ ветка разработки. На момент этой передачи исходники/документы в main до handoff были `29a86c2a30369f16d2831fb55d7f7f6fbedbe999`; этот документ и записи в NEXT-CHAT/ledger добавлены следующим **docs-only** commit. Точную голову `main` в новом чате читать заново, не полагаться на исторический SHA как текущий.
+
+- **PUBLIC STABLE:** CELIKOM **100.20**, `versionCode=24025648`. Выложена на Floki с подтверждёнными HTTPS, APK SHA, root receipt и рабочим таймером OTA; не путать публичное размещение с установкой на телефон.
+- APK: `CELIKOM-A1-497-24025648-UPDATE-CENTER-OWNER-CANDIDATE.apk`, размер **72 577 062 байта**; SHA-256 `0d6939f0271e2c6fc554fc0b89bf23ee6b06985505142517ff9f07741bc4397a`. Пакет `pro.celikom.yandex.nativeclonelab`; постоянный owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Установка только `UPDATE_EXISTING`.
+- Исходный commit подписанной сборки: `7a07ff29a4f646ad91e5cc80e116b76e0e2830f3`. Исправление ID-B: A1-532, `c35642036a45039c5a2e22d4e240cc9402d9023f`. В 100.20 изменены только read-only ID-B и служебные release/version gates. ID-A, audio, общие статусы, логика кнопок, сервер/админка и Windows не менялись.
+- Все обязательные запуски закончены: source/JVM [51599967825](https://github.com/manufact-test/nomusic/actions/runs/51599967825) SUCCESS; owner signed build [51599967968](https://github.com/manufact-test/nomusic/actions/runs/51599967968) SUCCESS; independent APK verify [51601486835](https://github.com/manufact-test/nomusic/actions/runs/51601486835) SUCCESS; isolated CI Floki [51601682758](https://github.com/manufact-test/nomusic/actions/runs/51601682758) SUCCESS **attempt 2**; owner approval [51605178076](https://github.com/manufact-test/nomusic/actions/runs/51605178076) SUCCESS **attempt 2**; root publish + HTTPS + timer [51612772636](https://github.com/manufact-test/nomusic/actions/runs/51612772636) SUCCESS; mandatory root no-op cleanup [51613533692](https://github.com/manufact-test/nomusic/actions/runs/51613533692) SUCCESS.
+- `main:.github/release/android-a1-customer-stable.json`: `approved.version_code=24025648`, `approved.approval_run=51605178076`, `approved.source_run=51599967968`, exact SHA выше. `main:.github/deploy/floki-maintenance-request.sh` возвращён к **безопасному no-op**, лог `A1_533_10020_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`. **Никаких ожидающих approvals, root-публикаций или maintenance-задач.**
+- HTTPS: `https://celikom.com/updates/android/a1-stable.json`; immutable `https://celikom.com/releases/android/a1/24025648-0d6939f0271e2c6fc554fc0b89bf23ee6b06985505142517ff9f07741bc4397a.apk`; generic `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`. Ссылки только для технической сверки, не предлагать ставить APK вручную.
+- **Владелец НЕ подтвердил в завершённом чате установку 100.20 на HONOR 50 и НЕ прислал новый 100.20 TXT.** Его последнее указание: «сохранимся, передай следующему чату, пусть ознакомится и ждёт диагностику». Не писать, что OTA/ID-B на телефоне уже протестированы.
+
+## 2. Жёсткая граница ID-A / ID-B — читать буквально
+
+**ID-A (ОСНОВНОЙ, ПРОДУКТОВЫЙ) — НЕ ТРОГАТЬ:** весь существующий механизм определения текущей песни, определения доступности альтернативной версии, проверки найдено/не найдено, исходные ID и запросы, общие статусы, видимость/доступность/открытие/закрытие окон «Загрузить версию» и «Предложить песню», все действия, аудио и подмена. Нельзя заменять ID-A ID-B, «улучшать» его, присоединять к нему другой ID или менять fallback, даже если диагностика указывает на проблему в соседнем участке. В частности, **не менять** `publisherTrackIdForState()`, `publisherForAction()`, `windowVersionStatus()`, `canSuggestWindow()`, `canUploadWindow()`, `NativeWindowSongPresence`, FileInfo strict gate и связанную бизнес-логику.
+
+**ID-B (ВТОРОЙ, ТОЛЬКО READ-ONLY НА ЭТОМ ЭТАПЕ):** настоящий публичный Yandex Track ID **конкретно той композиции, которая сейчас действительно воспроизводится**, доказанный точной объектной связью selected `Period → Source → Child → DataSource → MediaItem` и соответствующим creator/issuer, а не по названию, времени, порядку очереди, snapshot, prefetch или следующему треку. Это **не** основной ID; не участвует в подмене, наличии версии, статусах или видимости кнопок.
+
+Будущее назначение ID-B, **НЕ РЕАЛИЗОВЫВАТЬ СЕЙЧАС**: дополнительные зелёные надписи **внутри** уже существующих двух окон («уже предложена» в «Предложить песню» и «уже загружена» в «Загрузить версию»); затем точная ссылка/идентификатор в админке. Только после **полной ручной проверки владельцем** на реальных треках и отдельного задания на UI/admin/API. Никаких внешних/общих новых статусов или изменения доступности кнопок.
+
+При отсутствии доказанного ID-B — консервативный `NO`/недоступно, никакого короткого внутреннего ID вроде `93`, соседней песни, ID-A, выдуманного совпадения или принудительного `YES`.
+
+**Отдельно НЕ ТРОГАТЬ:** audio MAIN/GOLD 24025620, плеер/Exo/Media3/decoder, My Wave, Stop/Start, исходный Yandex XAPK и LSPatch/signer, FileInfo строгую привязку, текущую OTA-систему, сервер Floki/root/релизы, backend, API/админку, Windows, тексты и поведение текущих кнопок/статусов, отдельную задачу первой установки A1-514. Рабочие проблемы с первой установкой/расширением/Windows живут отдельно; не смешивать их с ID-B.
+
+## 3. Что сделано по ID-B и почему нужен именно новый TXT
+
+В прежней диагностике **100.19** `CELIKOM-A1-Diagnostics-1798119357191.txt`, `WINDOW_BUILD_VERSION=V24025647`: 104 чтения, 20 выбранных MediaItem, 20 Factory probes, 20 retained frames, каждый из 20 Factory probes давал `INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE`; child factory `u24` не равен nested typed `Kf4$a`; **ID-B complete = 0**. Наблюдавшийся `producer_exact=false` не считается доказательством producer; некоторые display snapshots не соответствовали текущему selected item.
+
+A1-532 исследовала signed original DEX и исправила только read-only диагностику:
+- Две **разные** оригинальные Factory-ветви `u24 → t24 → RetryingBalancingDataSource$b` и `Or2$a → RetryingBalancingDataSource$b → Kf4$a`. Старое требование ссылочного равенства разных ветвей ложно.
+- На выбранном `Of6` signed поле `Of6.case:Lgg6;` для metadata; `gg6.if` / `gg6.for` / `gg6.new` — title/artist/album, вместо несуществующего прямого `mediaMetadata`. В TXT появились `a1532_signed_media_id/title/artist/album/status` (проверять их точные поля и значения).
+- Точная цепочка source/issuer/selected item остаётся обязательной; fail-closed. JVM/Android gates SUCCESS, но это **не гарантия runtime ID-B и не 100% совпадений**. 100.20 — первая опубликованная сборка с таким исправлением, проверка только после TXT на HONOR 50.
+
+При последующих исследованиях трогать можно **только** read-only ID-B диагностику после анализа и решения владельца. Связанные файлы читать в основном `android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/`: `A1530IdBSessionAudit.java`, `StageBAudioEvidence.java`, `ExitCallsiteWitness.java`, `A1513IdBReadOnlyWitness.java`, `NativeExoFactoryProductWitness.java` и `android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java`. Чтение кода разрешено, правки пока запрещены.
+
+## 4. Следующий чат: точное действие и строгая последовательность
+
+**СРАЗУ, БЕЗ ОЖИДАНИЯ TXT:**
+1. Прочитать этот A1-534, актуальный `docs/android/NEXT-CHAT.md`, [A1-533](CELIKOM-A1-533-10020-PUBLISHED-OTA-READY-IDB-SIGNED-BRANCH-HANDOFF-20261224.md), [A1-532](CELIKOM-A1-532-SIGNED-FACTORY-OF6-IDB-SOURCE-ONLY-READY-STOP-BEFORE-RELEASE-20261224.md), [A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md), `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`, [standard release procedure](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Технические архивы A1-531/A1-530/A1-510 — для истории причин, не более высокого приоритета, чем этот документ.
+2. Убедиться, что `main` и approved marker соответствуют 100.20/24025648; maintenance `no-op`. **Только чтение**. Не запускать GitHub Actions, не менять код/документацию без новой задачи, не предлагать очередной APK.
+3. Одним коротким сообщением подтвердить, что материалы прочитаны, версия 100.20 опубликована, а **установка, работа и ID-B на HONOR 50 пока не подтверждены**; **ждать новый TXT, который владелец пришлёт сам**. Не требовать перечислить песни, не спрашивать повторно про OTA и не запускать диагностику за пользователя.
+
+**ПОСЛЕ получения владельческого TXT:**
+1. Читать весь **новый** файл, не старый 100.19 TXT. Проверить `WINDOW_BUILD_VERSION=V24025648` / `version_code=24025648`; если другая версия — прямо сказать, не выдавать её за доказательство 100.20. Проверить `A1_530_IDB_AUDIT_SECTION` BEGIN/END, summary, retained/evicted frames и ошибки.
+2. По отдельным выбранным эпохам сопоставить `A1_530_IDB_CHILD_EVIDENCE`, `A1_530_IDB_PERIOD_EVIDENCE`, `A1_530_IDB_FACTORY_TOPOLOGY`, `A1_530_IDB_GATE_HISTOGRAM`, `A1_525_IDB_FACTORY_FIELD_PROBE`, `A1_513_IDB_CURRENT_PERIOD_MEDIAITEM`, `A1_516_IDB_SELECTED_READ_DATASOURCE`, `a1532_signed_media_id/title/artist/album/status`, `producer_exact`, `idb_complete`, issuer/source/Period/Child/DataSource/MediaItem и возможный prefetch/display lag. Не складывать повторы логов как независимые события.
+3. Отделить достоверные `YES` от `NO`, указать точные причины оставшихся отказов. Проверить, относятся ли найденные публичные Yandex Track ID именно к **текущим звучащим** песням; предоставлять проверяемые Yandex-ссылки владельцу на ручное подтверждение, **не считать автосовпадение или совпадение заголовка доказательством**.
+4. Дать пользователю **короткий вывод**: фактическая версия; сколько selected frames; сколько `idb_complete=YES/NO`; какие кейсы действительно доказаны; что сломано, что дальше предлагается, какие риски. **Не менять код, не запускать сборки/релизы/публикации** до обсуждения и отдельного решения пользователя.
+
+## 5. Процедура будущих версий — ТОЛЬКО ЕСЛИ владелец позже разрешит
+
+1. Исходники и конфигурации — **только `main`**; owner-signer постоянный, `UPDATE_EXISTING`, строго новый versionCode; исходный MAIN/GOLD audio неизменен.
+2. Сначала source-only tests и строгий diff по ID-A/audio/UI/API, затем приватная подписанная owner CI `android-a1-497-owner-private.yml` (обычно `[build-only-a1-497]`), **одна** конкретная подписанная сборка.
+3. Exact owner verify `android-a1-497-owner-stage.yml` с точными APK SHA/size/version/signer → isolated CI spool `android-a1-497-floki-owner.yml` (spool НЕ Floki root).
+4. `feature/android-main-update-center-20261220` — **только** защищённый promotion request; единственное обычное действие владельца `Review deployments → Approve and deploy` для `android-stable-production`. Отметку owner approval не писать вручную; при сбоях проверять уже принятое одобрение и номера attempts.
+5. Только после `SUCCESS` GitHub owner approval — root Floki импортирует конкретный GitHub artifact, проверяет сертификат/SHA/manifest, настоящий GitHub approval и защищённый HTTPS receipt → публикует immutable+generic APK и OTA feed с HTTPS сверкой.
+6. После root `SUCCESS` **обязательно** вернуть `.github/deploy/floki-maintenance-request.sh` к безопасному no-op и дождаться SUCCESS cleanup; проверить active timer. Не обращаться к владельцу с просьбой ручной подписи, SSH, `Run workflow`, ручной загрузки или установки APK.
+7. Из релиза 100.20 уроки: isolated CI first attempt зависла на Azure artifact download — повторили **только упавший job** с тем же APK; protected approval first attempt записала marker, но упала из-за eventual-consistency readback, после повторного запуска потребовался **второй** owner approval; root корректно верифицировал **attempt 2**, без обхода. Всё уже завершено, никаких дополнительных действий по старому релизу.
+
+**Главное правило:** текущая задача — **ЖДАТЬ свежую диагностику Android 100.20**. До её появления не делать ничего, что меняет продукт или сервер. При получении сначала читать и анализировать, только потом обсуждать следующие шаги с владельцем.
+

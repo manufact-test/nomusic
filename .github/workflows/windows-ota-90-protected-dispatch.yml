@@ -1,0 +1,74 @@
+name: CELIKOM Windows 90 protected stable publish request
+# One-shot release dispatch. Uses the exact signed owner candidate already built
+# from main; the stable workflow retains its existing protected production gate.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-ota-90-protected-dispatch.yml"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  request-protected-90:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Verify the exact signed owner candidate and main ancestry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          repo=manufact-test/nomusic
+          owner_run=47305925080
+          source=e6fe60f323cb428c32e18a597b4f23097495a7b3
+
+          for check in 47305925105 47305925121 47305925242 47305925112 47305925190; do
+            gh run watch "$check" --repo "$repo" --interval 15 --exit-status
+          done
+          gh run watch "$owner_run" --repo "$repo" --interval 15 --exit-status
+
+          gh api "repos/$repo/actions/runs/$owner_run" --jq '
+            [.id,.status,.conclusion,.event,.head_branch,.head_sha,.path] | @tsv
+          ' | grep -Fx "$owner_run"$'\tcompleted\tsuccess\tpush\tmain\t'"$source"$'\t.github/workflows/windows-stable-signed-release.yml'
+
+          gh api "repos/$repo/compare/$source...${GITHUB_SHA}" --jq '.status' |
+            grep -E '^(ahead|identical)$'
+
+          gh api "repos/$repo/compare/$source...${GITHUB_SHA}" --jq '
+            (.files | length) < 300 and
+            all(.files[]; (.filename | startswith("docs/") or startswith(".github/workflows/")))
+          ' | grep -Fx true
+          gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq '
+            .artifacts[] | select(.id==15825987904) | .digest
+          ' | grep -Fx 'sha256:876eba6cd07b5e1ab220d86ac4f4a31a28aa560ba611240c59049310cacaabad'
+
+          gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq '
+            [.artifacts[] | select(.expired==false and
+              (.name | startswith("CELIKOM-Windows-P256-stable-0.24.90-")))] | length
+          ' | grep -Fx 1
+          gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq '
+            [.artifacts[] | select(.expired==false and
+              (.name | startswith("CELIKOM-Windows-P256-transfer-0.24.90-")))] | length
+          ' | grep -Fx 1
+
+      - name: Dispatch exact signed 0.24.90 through protected Floki stable flow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh workflow run windows-stable-signed-release.yml \
+            --repo manufact-test/nomusic \
+            --ref main \
+            -f version=0.24.90 \
+            -f sequence=37 \
+            -f reuse_owner_run_id=47305925080 \
+            -f publish_target=floki \
+            -F publish_to_production=true
+          echo "CELIKOM_WINDOWS_0_24_90_EXACT_SIGNED_OWNER_BYTES_DISPATCHED" >> "$GITHUB_STEP_SUMMARY"
+          echo "This run reuses owner run 47305925080; production publication remains protected by windows-stable-production approval." >> "$GITHUB_STEP_SUMMARY"

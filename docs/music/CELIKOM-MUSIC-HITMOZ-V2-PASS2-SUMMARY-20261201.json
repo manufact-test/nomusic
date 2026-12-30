@@ -1,0 +1,300 @@
+{
+  "source": "HitMoz v2 targeted second pass",
+  "variant_queries": 22,
+  "variant_results": 346,
+  "variant_search_404": 17,
+  "variant_search_errors": 0,
+  "new_exact_rows": 1,
+  "new_possible_rows": 1,
+  "unique_stream_preview_urls": 9,
+  "stream_attempts": 9,
+  "stream_successes": 0,
+  "stream_403": 9,
+  "proxy_configured": false,
+  "production_db_touched": false,
+  "other_providers_started": false,
+  "query_variant_status": [
+    {
+      "query_id": "q005",
+      "term": "9mice Imya",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q005",
+      "term": "9mice",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q006",
+      "term": "Kai Angel 9mice",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q006",
+      "term": "9mice щ",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q006",
+      "term": "Kai Angel щ",
+      "status": 200,
+      "songs": 301,
+      "error": ""
+    },
+    {
+      "query_id": "q032",
+      "term": "Иван Дорн Синими Жёлтыми Красными",
+      "status": 200,
+      "songs": 16,
+      "error": ""
+    },
+    {
+      "query_id": "q032",
+      "term": "Иван Дорн Apolo Monkeys",
+      "status": 200,
+      "songs": 1,
+      "error": ""
+    },
+    {
+      "query_id": "q032",
+      "term": "Синими Жёлтыми Красными Apolo Monkeys Version",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q080",
+      "term": "Валентин Стрыкало три",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q080",
+      "term": "Valentin Strikalo 3",
+      "status": 200,
+      "songs": 2,
+      "error": ""
+    },
+    {
+      "query_id": "q091",
+      "term": "CUPSIZE",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q091",
+      "term": "CUPSIZE ты уебалась",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q091",
+      "term": "CUPSIZE ты у*****сь головой",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q092",
+      "term": "DJ NARODNII",
+      "status": 200,
+      "songs": 26,
+      "error": ""
+    },
+    {
+      "query_id": "q092",
+      "term": "DJ NARODNII Ты моя",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q092",
+      "term": "DJ Narodnii Ты моя",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q097",
+      "term": "GUF Три нити",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q097",
+      "term": "Гуф Три нити",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q097",
+      "term": "Три нити GUF",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q098",
+      "term": "кис-кис Подруга",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q098",
+      "term": "Kis-Kis Подруга",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    },
+    {
+      "query_id": "q098",
+      "term": "кис кис Подруга",
+      "status": 404,
+      "songs": 0,
+      "error": "Nothing found"
+    }
+  ],
+  "stream_results": [
+    {
+      "query_id": "q027",
+      "hitmoz_track_id": "47843577",
+      "found_artist": "Валентин Стрыкало",
+      "found_title": "Ты не такая",
+      "page_url": "https://ru.hitmox.com/song/47843577",
+      "stream_url": "https://ru.hitmox.com/get/cuts/2f/39/2f3929ab6923238d3ec84da57d6040db/47843577/Valentin_Strykalo_-_Ty_ne_takaya_b128f0d237.mp3",
+      "proxy_configured": false,
+      "page_status": 403,
+      "stream_status": 403,
+      "stream_error": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <title>Hitmo - Слушать и скачать ",
+      "final_url": "https://ru.hitmox.com/get/cuts/2f/39/2f3929ab6923238d3ec84da57d6040db/47843577/Valentin_Strykalo_-_Ty_ne_takaya_b128f0d237.mp3",
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "query_id": "q027",
+      "hitmoz_track_id": "62946523",
+      "found_artist": "Валентин Стрыкало",
+      "found_title": "Ты Не Такая",
+      "page_url": "https://ru.hitmox.com/song/62946523",
+      "stream_url": "https://ru.hitmox.com/get/cuts/d8/ab/d8ab3ca8e62fb4bbce5816d1ce20425d/62946523/Valentin_Strykalo_-_Ty_Ne_Takaya_b128f0d238.mp3",
+      "proxy_configured": false,
+      "page_status": 403,
+      "stream_status": 403,
+      "stream_error": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <title>Hitmo - Слушать и скачать ",
+      "final_url": "https://ru.hitmox.com/get/cuts/d8/ab/d8ab3ca8e62fb4bbce5816d1ce20425d/62946523/Valentin_Strykalo_-_Ty_Ne_Takaya_b128f0d238.mp3",
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "query_id": "q049",
+      "hitmoz_track_id": "47843118",
+      "found_artist": "Валентин Стрыкало",
+      "found_title": "Лишь однажды",
+      "page_url": "https://ru.hitmox.com/song/47843118",
+      "stream_url": "https://ru.hitmox.com/get/cuts/90/f9/90f9ec9317117cb431e532963bfb2184/47843118/Valentin_Strykalo_-_Lish_odnazhdy_b128f0d172.mp3",
+      "proxy_configured": false,
+      "page_status": 403,
+      "stream_status": 403,
+      "stream_error": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <title>Hitmo - Слушать и скачать ",
+      "final_url": "https://ru.hitmox.com/get/cuts/90/f9/90f9ec9317117cb431e532963bfb2184/47843118/Valentin_Strykalo_-_Lish_odnazhdy_b128f0d172.mp3",
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "query_id": "q052",
+      "hitmoz_track_id": "80283459",
+      "found_artist": "Валентин Стрыкало",
+      "found_title": "Всё решено",
+      "page_url": "https://ru.hitmox.com/song/80283459",
+      "stream_url": "https://ru.hitmox.com/get/cuts/cc/db/ccdbc573c4db63290d2e5ed4c3ffd6b2/80283459/Valentin_Strykalo_-_Vsjo_resheno_b128f0d191.mp3",
+      "proxy_configured": false,
+      "page_status": 403,
+      "stream_status": 403,
+      "stream_error": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <title>Hitmo - Слушать и скачать ",
+      "final_url": "https://ru.hitmox.com/get/cuts/cc/db/ccdbc573c4db63290d2e5ed4c3ffd6b2/80283459/Valentin_Strykalo_-_Vsjo_resheno_b128f0d191.mp3",
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "query_id": "q052",
+      "hitmoz_track_id": "47843114",
+      "found_artist": "Валентин Стрыкало",
+      "found_title": "Всё решено",
+      "page_url": "https://ru.hitmox.com/song/47843114",
+      "stream_url": "https://ru.hitmox.com/get/cuts/be/a0/bea09bab0c848129d07e054c871b676f/47843114/Valentin_Strykalo_-_Vsjo_resheno_b128f0d191.mp3",
+      "proxy_configured": false,
+      "page_status": 403,
+      "stream_status": 403,
+      "stream_error": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <title>Hitmo - Слушать и скачать ",
+      "final_url": "https://ru.hitmox.com/get/cuts/be/a0/bea09bab0c848129d07e054c871b676f/47843114/Valentin_Strykalo_-_Vsjo_resheno_b128f0d191.mp3",
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "query_id": "q052",
+      "hitmoz_track_id": "67560235",
+      "found_artist": "Валентин Стрыкало",
+      "found_title": "Всё решено",
+      "page_url": "https://ru.hitmox.com/song/67560235",
+      "stream_url": "https://ru.hitmox.com/get/cuts/1d/10/1d10cd23a0b92fb1feece93d1c9fdb48/67560235/Valentin_Strykalo_-_Vsjo_resheno_b128f0d191.mp3",
+      "proxy_configured": false,
+      "page_status": 403,
+      "stream_status": 403,
+      "stream_error": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <title>Hitmo - Слушать и скачать ",
+      "final_url": "https://ru.hitmox.com/get/cuts/1d/10/1d10cd23a0b92fb1feece93d1c9fdb48/67560235/Valentin_Strykalo_-_Vsjo_resheno_b128f0d191.mp3",
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "query_id": "q054",
+      "hitmoz_track_id": "47843111",
+      "found_artist": "Валентин Стрыкало",
+      "found_title": "Рустем",
+      "page_url": "https://ru.hitmox.com/song/47843111",
+      "stream_url": "https://ru.hitmox.com/get/cuts/f8/45/f84524e52eb677a1548f84c782938cf9/47843111/Valentin_Strykalo_-_Rustem_b128f0d211.mp3",
+      "proxy_configured": false,
+      "page_status": 403,
+      "stream_status": 403,
+      "stream_error": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <title>Hitmo - Слушать и скачать ",
+      "final_url": "https://ru.hitmox.com/get/cuts/f8/45/f84524e52eb677a1548f84c782938cf9/47843111/Valentin_Strykalo_-_Rustem_b128f0d211.mp3",
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "query_id": "q055",
+      "hitmoz_track_id": "47843110",
+      "found_artist": "Валентин Стрыкало",
+      "found_title": "Песня для девочек",
+      "page_url": "https://ru.hitmox.com/song/47843110",
+      "stream_url": "https://ru.hitmox.com/get/cuts/b7/ef/b7ef18ea70848b5f9356f71426ea69f1/47843110/Valentin_Strykalo_-_Pesnya_dlya_devochek_b128f0d254.mp3",
+      "proxy_configured": false,
+      "page_status": 403,
+      "stream_status": 403,
+      "stream_error": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <title>Hitmo - Слушать и скачать ",
+      "final_url": "https://ru.hitmox.com/get/cuts/b7/ef/b7ef18ea70848b5f9356f71426ea69f1/47843110/Valentin_Strykalo_-_Pesnya_dlya_devochek_b128f0d254.mp3",
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "query_id": "q100",
+      "hitmoz_track_id": "73458668",
+      "found_artist": "WOKAWÓNA",
+      "found_title": "Он гениален",
+      "page_url": "https://ru.hitmox.com/song/73458668",
+      "stream_url": "https://ru.hitmox.com/get/cuts/7c/83/7c830e227b30803ac8b64264047cac2b/73458668/WOKAWNA_-_On_genialen_b128f0d108.mp3",
+      "proxy_configured": false,
+      "page_status": 403,
+      "stream_status": 403,
+      "stream_error": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <title>Hitmo - Слушать и скачать ",
+      "final_url": "https://ru.hitmox.com/get/cuts/7c/83/7c830e227b30803ac8b64264047cac2b/73458668/WOKAWNA_-_On_genialen_b128f0d108.mp3",
+      "content_type": "text/html; charset=UTF-8"
+    }
+  ]
+}

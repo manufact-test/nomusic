@@ -1,0 +1,59 @@
+name: CELIKOM SoundCloud-only named backlog scan (read-only)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/deploy/celikom-music-soundcloud-only.trigger'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-music-soundcloud-only-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pinned SoundCloud input and scanner
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install SoundCloud-only audio inspection tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --disable-pip-version-check --quiet mutagen==1.47.0 yt-dlp
+
+      - name: Search SoundCloud named backlog only
+        shell: bash
+        env:
+          CELIKOM_SOUNDCLOUD_INPUT: 'docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-INPUT-20261201.json'
+          CELIKOM_SOUNDCLOUD_SEARCH_LIMIT: '50'
+          PYTHONUNBUFFERED: '1'
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-music-soundcloud-only-scan.py
+
+      - name: Upload SoundCloud raw results, failures, manifest and validated audio
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-soundcloud-named-backlog
+          path: soundcloud-only-scan/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14

@@ -1,0 +1,64 @@
+name: CELIKOM archive synthetic-230 dynamic scan results
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/deploy/celikom-music-synthetic-230-archive.trigger'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: celikom-music-synthetic-230-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download metadata and all eight audio artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/celikom-synthetic-230"
+          gh run download 46703879342 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/celikom-synthetic-230"
+
+      - name: Verify audio artifacts and archive raw metadata
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-archive-synthetic-230.py \
+            --repo-root . \
+            --artifact-root "$RUNNER_TEMP/celikom-synthetic-230"
+
+      - name: Commit archived catalogue metadata
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/music docs/handoff
+          if git diff --cached --quiet; then
+            echo "No archive changes to commit."
+            exit 0
+          fi
+          git commit -m "Archive synthetic 230 scan results and enrich manual recovery"
+          git push origin HEAD:main

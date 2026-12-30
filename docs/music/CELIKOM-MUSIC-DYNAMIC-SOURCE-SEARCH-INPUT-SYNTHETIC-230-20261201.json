@@ -1,0 +1,4822 @@
+{
+  "generated_on": "2026-12-01",
+  "purpose": "Read-only Yandex ID discovery plus dynamic source search for canonical synthetic audio files. Excludes all source IDs and target Yandex IDs already included in the completed 101-position scan. 230 synthetic source IDs are grouped into unique artist/title searches; target Yandex IDs are initially empty and must be discovered.",
+  "source_catalogue": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv",
+  "previous_scan_input": "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-20261201.json",
+  "excluded_previous_query_count": 101,
+  "source_track_ids_count": 230,
+  "query_count": 229,
+  "queries": [
+    {
+      "query_id": "syn001",
+      "source_track_ids": [
+        "600000001000045"
+      ],
+      "target_yandex_ids": [],
+      "artist": "CUPSIZE",
+      "title": "лиза, настя",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000045"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn002",
+      "source_track_ids": [
+        "600000001000168"
+      ],
+      "target_yandex_ids": [],
+      "artist": "dekma",
+      "title": "KILL YOUR FAMILY",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000168"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn003",
+      "source_track_ids": [
+        "600000001000239"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Demi Lovato",
+      "title": "Cool for the Summer",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_17"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/09b6bda2227a71548dfdc0f45a84be7a1e8c008d/tracks/600000001000239"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn004",
+      "source_track_ids": [
+        "600000001000197"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "2к",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000197"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn005",
+      "source_track_ids": [
+        "600000001000195"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Буду",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000195"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn006",
+      "source_track_ids": [
+        "600000001000193"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Где твой идол?",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000193"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn007",
+      "source_track_ids": [
+        "600000001000226"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Заплатить",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000226"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn008",
+      "source_track_ids": [
+        "600000001000227"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Мёртвая карьера",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000227"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn009",
+      "source_track_ids": [
+        "600000001000225"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Мир Гарь",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000225"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn010",
+      "source_track_ids": [
+        "600000001000228"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Не базарь",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000228"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn011",
+      "source_track_ids": [
+        "600000001000192"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Не достоин жизни (Remake)",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000192"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn012",
+      "source_track_ids": [
+        "600000001000221"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Ненаход",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000221"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn013",
+      "source_track_ids": [
+        "600000001000196"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Низкий",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000196"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn014",
+      "source_track_ids": [
+        "600000001000223"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Они Следят",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000223"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn015",
+      "source_track_ids": [
+        "600000001000194"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "По необъятной",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000194"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn016",
+      "source_track_ids": [
+        "600000001000224"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Стопкран",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000224"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn017",
+      "source_track_ids": [
+        "600000001000222"
+      ],
+      "target_yandex_ids": [],
+      "artist": "DK",
+      "title": "Я тут",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000222"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn018",
+      "source_track_ids": [
+        "600000001000085"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Forever Young",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000085"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn019",
+      "source_track_ids": [
+        "600000001000083"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Ian Connor",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000083"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn020",
+      "source_track_ids": [
+        "600000001000081"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Instagram",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000081"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn021",
+      "source_track_ids": [
+        "600000001000084"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Motorola",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000084"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn022",
+      "source_track_ids": [
+        "600000001000073"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Night Fever",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000073"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn023",
+      "source_track_ids": [
+        "600000001000048"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "PAWS",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000048"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn024",
+      "source_track_ids": [
+        "600000001000074"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "PSP",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000074"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn025",
+      "source_track_ids": [
+        "600000001000088"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Rock Star",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000088"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn026",
+      "source_track_ids": [
+        "600000001000054"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "SLIME",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000054"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn027",
+      "source_track_ids": [
+        "600000001000076"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Supreme X Vetements",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000076"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn028",
+      "source_track_ids": [
+        "600000001000078"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Vlone",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000078"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn029",
+      "source_track_ids": [
+        "600000001000053"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "WOOF",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000053"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn030",
+      "source_track_ids": [
+        "600000001000082"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Yeezy Boost",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000082"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn031",
+      "source_track_ids": [
+        "600000001000165"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Антидепрессант",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000165"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn032",
+      "source_track_ids": [
+        "600000001000068"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "БЕДНОМУ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000068"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn033",
+      "source_track_ids": [
+        "600000001000090"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Бездельник",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000090"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn034",
+      "source_track_ids": [
+        "600000001000093"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "БУРГЕР",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000093"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn035",
+      "source_track_ids": [
+        "600000001000162"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "В комнатах тьмы",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000162"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn036",
+      "source_track_ids": [
+        "600000001000055"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ВОРОВАННЫЙ ВОЗДУХ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000055"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn037",
+      "source_track_ids": [
+        "600000001000071"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ВОСХИТИТЕЛЬНО",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000071"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn038",
+      "source_track_ids": [
+        "600000001000063"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ВЫХОДИ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000063"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn039",
+      "source_track_ids": [
+        "600000001000087"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Гоша рубчинский",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000087"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn040",
+      "source_track_ids": [
+        "600000001000164"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Дик пик (Бонус-трек)",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000164"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn041",
+      "source_track_ids": [
+        "600000001000066"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ДРУЗЬЯ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000066"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn042",
+      "source_track_ids": [
+        "600000001000161"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Если рэп не даст мне денег",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000161"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn043",
+      "source_track_ids": [
+        "600000001000167"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Жизнь",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000167"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn044",
+      "source_track_ids": [
+        "600000001000163"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Жизнь после смерти",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000163"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn045",
+      "source_track_ids": [
+        "600000001000075"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Забирай всё что хочешь",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000075"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn046",
+      "source_track_ids": [
+        "600000001000056"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ЗАТОЧКА",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000056"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn047",
+      "source_track_ids": [
+        "600000001000057"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ИЗ ОКНА",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000057"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn048",
+      "source_track_ids": [
+        "600000001000070"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "КРЕПОСТНАЯ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000070"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn049",
+      "source_track_ids": [
+        "600000001000064"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ЛАБИРИНТ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000064"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn050",
+      "source_track_ids": [
+        "600000001000065"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "МИСТЕР",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000065"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn051",
+      "source_track_ids": [
+        "600000001000050"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "МОЙ КАЛАШНИКОВ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000050"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn052",
+      "source_track_ids": [
+        "600000001000062"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "МОЛИТВА",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000062"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn053",
+      "source_track_ids": [
+        "600000001000060"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "НАШ МЕНТАЛИТЕТ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000060"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn054",
+      "source_track_ids": [
+        "600000001000059"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "НИКАКОЙ ЛЮБВИ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000059"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn055",
+      "source_track_ids": [
+        "600000001000051"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ОНА ХОЧЕТ МЕНЯ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000051"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn056",
+      "source_track_ids": [
+        "600000001000046"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ПОДРУГА ПОДРУГ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000046"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn057",
+      "source_track_ids": [
+        "600000001000067"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ПРОВОД",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000067"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn058",
+      "source_track_ids": [
+        "600000001000089"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Проклятая печать",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000089"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn059",
+      "source_track_ids": [
+        "600000001000047"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "РЫТЬ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000047"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn060",
+      "source_track_ids": [
+        "600000001000058"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "САЛАМ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000058"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn061",
+      "source_track_ids": [
+        "600000001000072"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "СКРИЖАЛЬ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000072"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn062",
+      "source_track_ids": [
+        "600000001000069"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "СНЕГОХОД",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000069"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn063",
+      "source_track_ids": [
+        "600000001000049"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "СПАСАТЕЛЬНЫЙ КРУГ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000049"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn064",
+      "source_track_ids": [
+        "600000001000080"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Техно шоу",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000080"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn065",
+      "source_track_ids": [
+        "600000001000077"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Тысячи птиц",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000077"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn066",
+      "source_track_ids": [
+        "600000001000061"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ЧЕТВЁРТЫЙ ВСАДНИК",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000061"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn067",
+      "source_track_ids": [
+        "600000001000086"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Шаринган",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000086"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn068",
+      "source_track_ids": [
+        "600000001000052"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ЭТО FACE",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000052"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn069",
+      "source_track_ids": [
+        "600000001000091"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "ЮМОРИСТ",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000091"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn070",
+      "source_track_ids": [
+        "600000001000079"
+      ],
+      "target_yandex_ids": [],
+      "artist": "FACE",
+      "title": "Я бы умер",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_11"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/11d31d0ca2f3cf6a976266fe2624c3e421449d52/tracks/600000001000079"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn071",
+      "source_track_ids": [
+        "600000001000000"
+      ],
+      "target_yandex_ids": [],
+      "artist": "GONE.Fludd, M00NCHILD",
+      "title": "Уле=Еле",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000000"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn072",
+      "source_track_ids": [
+        "600000001000229"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Kai Angel",
+      "title": "Отравлен тобой",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_16"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/97347d0c2f5ccd7e50e6205fa883977d4932178c/tracks/600000001000229"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn073",
+      "source_track_ids": [
+        "600000001000215"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Bad Blood",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000215"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn074",
+      "source_track_ids": [
+        "600000001000212"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Block Baby",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000212"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn075",
+      "source_track_ids": [
+        "600000001000198"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Fishcale",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000198"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn076",
+      "source_track_ids": [
+        "600000001000213"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "G Shit",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000213"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn077",
+      "source_track_ids": [
+        "600000001000219"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Honey's Kettle",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000219"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn078",
+      "source_track_ids": [
+        "600000001000216"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Ice Cream",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000216"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn079",
+      "source_track_ids": [
+        "600000001000220"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Narcos",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000220"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn080",
+      "source_track_ids": [
+        "600000001000214"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Plug",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000214"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn081",
+      "source_track_ids": [
+        "600000001000173"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Smooth operator",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000173"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn082",
+      "source_track_ids": [
+        "600000001000217"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Trapazoid",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000217"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn083",
+      "source_track_ids": [
+        "600000001000218"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Wassup homie",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000218"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn084",
+      "source_track_ids": [
+        "600000001000188"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Бесконечность",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000188"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn085",
+      "source_track_ids": [
+        "600000001000205"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Будто призрак",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000205"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn086",
+      "source_track_ids": [
+        "600000001000171"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Все что угодно",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000171"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn087",
+      "source_track_ids": [
+        "600000001000169"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Дежавю",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000169"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn088",
+      "source_track_ids": [
+        "600000001000184"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Делаю все что хочу",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000184"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn089",
+      "source_track_ids": [
+        "600000001000170"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Держу район",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000170"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn090",
+      "source_track_ids": [
+        "600000001000204"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Долгий путь",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000204"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn091",
+      "source_track_ids": [
+        "600000001000175"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Еще одна ночь",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000175"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn092",
+      "source_track_ids": [
+        "600000001000181"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Из болота и трясин",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000181"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn093",
+      "source_track_ids": [
+        "600000001000178"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Исповедь",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000178"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn094",
+      "source_track_ids": [
+        "600000001000207"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Как дела",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000207"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn095",
+      "source_track_ids": [
+        "600000001000182"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Карусель",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000182"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn096",
+      "source_track_ids": [
+        "600000001000189"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Крип уок",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000189"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn097",
+      "source_track_ids": [
+        "600000001000210"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Марихуана",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000210"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn098",
+      "source_track_ids": [
+        "600000001000176"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "На мне детка",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000176"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn099",
+      "source_track_ids": [
+        "600000001000191"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "На моем аккаунте",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000191"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn100",
+      "source_track_ids": [
+        "600000001000199"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Невероятно",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000199"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn101",
+      "source_track_ids": [
+        "600000001000202"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Остаться настоящим",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000202"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn102",
+      "source_track_ids": [
+        "600000001000209"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Откровения",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000209"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn103",
+      "source_track_ids": [
+        "600000001000200"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Пакуем",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000200"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn104",
+      "source_track_ids": [
+        "600000001000190"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Приговор",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000190"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn105",
+      "source_track_ids": [
+        "600000001000203"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Ребенок 90-х",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000203"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn106",
+      "source_track_ids": [
+        "600000001000185"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Суприм бокс лого",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000185"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn107",
+      "source_track_ids": [
+        "600000001000201"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Только взгляни",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000201"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn108",
+      "source_track_ids": [
+        "600000001000183"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Тяжелый металл",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000183"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn109",
+      "source_track_ids": [
+        "600000001000206"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Час пик",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000206"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn110",
+      "source_track_ids": [
+        "600000001000211"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Что за бизнес сука",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000211"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn111",
+      "source_track_ids": [
+        "600000001000186"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Что ты знаешь обо мне",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000186"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn112",
+      "source_track_ids": [
+        "600000001000174"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Я сделал это",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000174"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn113",
+      "source_track_ids": [
+        "600000001000187"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru",
+      "title": "Яд",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000187"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn114",
+      "source_track_ids": [
+        "600000001000172"
+      ],
+      "target_yandex_ids": [],
+      "artist": "kizaru, Smokepurpp",
+      "title": "Deep End",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000172"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn115",
+      "source_track_ids": [
+        "600000001000092"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Noize MC",
+      "title": "Спящая красавица",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000092"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn116",
+      "source_track_ids": [
+        "600000001000180"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Scally Milano",
+      "title": "Broke and Ugly",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000180"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn117",
+      "source_track_ids": [
+        "600000001000179"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Scally Milano",
+      "title": "Гнида",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_15"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/22855d6c449cc9056edc9a8ab500b0aeb7aed2ec/tracks/600000001000179"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn118",
+      "source_track_ids": [
+        "600000001000121"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "-5326364312",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000121"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn119",
+      "source_track_ids": [
+        "600000001000118"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "$ALT $NUFF",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000118"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn120",
+      "source_track_ids": [
+        "600000001000119"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "105 оттенков автобуса",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000119"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn121",
+      "source_track_ids": [
+        "600000001000123"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "I will fall",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000123"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn122",
+      "source_track_ids": [
+        "600000001000139"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "intro",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000139"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn123",
+      "source_track_ids": [
+        "600000001000102"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Lv",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000102"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn124",
+      "source_track_ids": [
+        "600000001000094"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Аф",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000094"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn125",
+      "source_track_ids": [
+        "600000001000141"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Выпить или выпилиться?",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000141"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn126",
+      "source_track_ids": [
+        "600000001000142"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Выплакайся",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000142"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn127",
+      "source_track_ids": [
+        "600000001000114"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Героиновый шейк",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000114"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn128",
+      "source_track_ids": [
+        "600000001000103"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Голая, красивая",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000103"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn129",
+      "source_track_ids": [
+        "600000001000105"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Давай поправимся",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000105"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn130",
+      "source_track_ids": [
+        "600000001000095"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Девочка",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000095"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn131",
+      "source_track_ids": [
+        "600000001000133"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Дискотека 90-х",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000133"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn132",
+      "source_track_ids": [
+        "600000001000132"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Диссоциальное расстройство",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000132"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn133",
+      "source_track_ids": [
+        "600000001000125"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Идите нахуй",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000125"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn134",
+      "source_track_ids": [
+        "600000001000120"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Комната",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000120"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn135",
+      "source_track_ids": [
+        "600000001000140"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Кругосветка в рамках черепной коробки",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000140"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn136",
+      "source_track_ids": [
+        "600000001000138"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Лайтово",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000138"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn137",
+      "source_track_ids": [
+        "600000001000101"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Мам, я умираю",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000101"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn138",
+      "source_track_ids": [
+        "600000001000112"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Метадон",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000112"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn139",
+      "source_track_ids": [
+        "600000001000136"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Мы затаимся в фильтрах выкуренных сигарет",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000136"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn140",
+      "source_track_ids": [
+        "600000001000131"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Не вспоминай меня",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000131"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn141",
+      "source_track_ids": [
+        "600000001000096"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Опианариум",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000096"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn142",
+      "source_track_ids": [
+        "600000001000124"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Опиаты",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000124"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn143",
+      "source_track_ids": [
+        "600000001000104"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Оргазм",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000104"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn144",
+      "source_track_ids": [
+        "600000001000116"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Открой мне",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000116"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn145",
+      "source_track_ids": [
+        "600000001000106"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Панацея",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000106"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn146",
+      "source_track_ids": [
+        "600000001000126"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Покурил и падал в обморок",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000126"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn147",
+      "source_track_ids": [
+        "600000001000097"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Порно",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000097"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn148",
+      "source_track_ids": [
+        "600000001000127"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Просто погафкай",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000127"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn149",
+      "source_track_ids": [
+        "600000001000134"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Раздевайся",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000134"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn150",
+      "source_track_ids": [
+        "600000001000117"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Сильнее соли",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000117"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn151",
+      "source_track_ids": [
+        "600000001000129"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Скорость",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000129"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn152",
+      "source_track_ids": [
+        "600000001000098"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Слепые",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000098"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn153",
+      "source_track_ids": [
+        "600000001000128"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Собачий вальс",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000128"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn154",
+      "source_track_ids": [
+        "600000001000100"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Сонный паралич",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000100"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn155",
+      "source_track_ids": [
+        "600000001000144"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Спокойной ночи, Максим",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000144"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn156",
+      "source_track_ids": [
+        "600000001000099"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Таблетки",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000099"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn157",
+      "source_track_ids": [
+        "600000001000135"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Там где нас нет",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000135"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn158",
+      "source_track_ids": [
+        "600000001000108"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Ты",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000108"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn159",
+      "source_track_ids": [
+        "600000001000109"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Убегу",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000109"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn160",
+      "source_track_ids": [
+        "600000001000137"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Утиль",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000137"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn161",
+      "source_track_ids": [
+        "600000001000110"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Хочешь, я стану проблемой твоей",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000110"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn162",
+      "source_track_ids": [
+        "600000001000143"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Эхо51",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000143"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn163",
+      "source_track_ids": [
+        "600000001000111"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Я впадаю в кому",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000111"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn164",
+      "source_track_ids": [
+        "600000001000115"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Я заебал",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000115"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn165",
+      "source_track_ids": [
+        "600000001000130"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Я настоящий",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000130"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn166",
+      "source_track_ids": [
+        "600000001000107"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Я некрасивый",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000107"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn167",
+      "source_track_ids": [
+        "600000001000122"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Я умру в Североморске",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000122"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn168",
+      "source_track_ids": [
+        "600000001000113"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Автостопом по фазе сна",
+      "title": "Я хочу убить себя",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000113"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn169",
+      "source_track_ids": [
+        "600000001000005"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "45 лет",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000005"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn170",
+      "source_track_ids": [
+        "600000001000034"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "92",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000034"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn171",
+      "source_track_ids": [
+        "600000001000015"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Gay Porn",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000015"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn172",
+      "source_track_ids": [
+        "600000001000038"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Бесполезно",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000038"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn173",
+      "source_track_ids": [
+        "600000001000030"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Взрослые травмы",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000030"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn174",
+      "source_track_ids": [
+        "600000001000020"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Все мои друзья",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000020"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn175",
+      "source_track_ids": [
+        "600000001000006"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Всё решено",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000006"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn176",
+      "source_track_ids": [
+        "600000001000036"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Делать это трезвым",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000036"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn177",
+      "source_track_ids": [
+        "600000001000017"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Дешёвые драмы",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000017"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn178",
+      "source_track_ids": [
+        "600000001000026"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Ебашь, Альбина!",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000026"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn179",
+      "source_track_ids": [
+        "600000001000021"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Знаешь, Таня",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000021"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn180",
+      "source_track_ids": [
+        "600000001000007"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Кайен",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000007"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn181",
+      "source_track_ids": [
+        "600000001000023"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Кладбище самолетов",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000023"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn182",
+      "source_track_ids": [
+        "600000001000022"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Космос нас ждёт",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000022"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn183",
+      "source_track_ids": [
+        "600000001000009"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Лишь однажды",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000009"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn184",
+      "source_track_ids": [
+        "600000001000010"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Наше лето",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000010"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn185",
+      "source_track_ids": [
+        "600000001000033"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "О брат",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000033"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn186",
+      "source_track_ids": [
+        "600000001000008"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Он постоянно",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000008"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn187",
+      "source_track_ids": [
+        "600000001000001"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Отель Кооператор",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000001"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn188",
+      "source_track_ids": [
+        "600000001000019"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Офисный стиляга",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000019"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn189",
+      "source_track_ids": [
+        "600000001000013"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Первомай",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000013"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn190",
+      "source_track_ids": [
+        "600000001000003"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Песня для девочек",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000003"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn191",
+      "source_track_ids": [
+        "600000001000039"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Подворотня - мой дом",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000039"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn192",
+      "source_track_ids": [
+        "600000001000027"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Преждевременное семяизвержение",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000027"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn193",
+      "source_track_ids": [
+        "600000001000035"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Решится само собой",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000035"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn194",
+      "source_track_ids": [
+        "600000001000011"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Русский рок",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000011"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn195",
+      "source_track_ids": [
+        "600000001000004"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Рустем",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000004"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn196",
+      "source_track_ids": [
+        "600000001000018"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Самый лучший друг",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000018"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn197",
+      "source_track_ids": [
+        "600000001000028"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Сега-винтовар",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000028"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn198",
+      "source_track_ids": [
+        "600000001000012"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Серёжа",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000012"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn199",
+      "source_track_ids": [
+        "600000001000016"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Так гріє",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000016"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn200",
+      "source_track_ids": [
+        "600000001000025"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Танцы",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000025"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn201",
+      "source_track_ids": [
+        "600000001000037"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Тени",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000037"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn202",
+      "source_track_ids": [
+        "600000001000024"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Ты не такая",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000024"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn203",
+      "source_track_ids": [
+        "600000001000031"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Улица Сталеваров",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000031"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn204",
+      "source_track_ids": [
+        "600000001000032"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Ускользает",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000032"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn205",
+      "source_track_ids": [
+        "600000001000002"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Фанк",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000002"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn206",
+      "source_track_ids": [
+        "600000001000014"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Я бью женщин и детей",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000014"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn207",
+      "source_track_ids": [
+        "600000001000029"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Валентин Стрыкало",
+      "title": "Я стараюсь быть лучше",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_01"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/600000001000029"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn208",
+      "source_track_ids": [
+        "600000001000154"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Бакланы",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000154"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn209",
+      "source_track_ids": [
+        "600000001000157"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Белый ягуар",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000157"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn210",
+      "source_track_ids": [
+        "600000001000153"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Биография",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000153"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn211",
+      "source_track_ids": [
+        "600000001000159"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Гидропон (Дунул)",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000159"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn212",
+      "source_track_ids": [
+        "600000001000156"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Жесть",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000156"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn213",
+      "source_track_ids": [
+        "600000001000151"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Интро",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000151"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn214",
+      "source_track_ids": [
+        "600000001000160"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Лобстер-пицца",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000160"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn215",
+      "source_track_ids": [
+        "600000001000158"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Пурга",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000158"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn216",
+      "source_track_ids": [
+        "600000001000152"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Разговоры о напасах (Talks About Puffs)",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000152"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn217",
+      "source_track_ids": [
+        "600000001000155"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Кровосток",
+      "title": "Теряю голову",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000155"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn218",
+      "source_track_ids": [
+        "600000001000233"
+      ],
+      "target_yandex_ids": [],
+      "artist": "ЛСП",
+      "title": "Truth Gon'Hurt You",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_16"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/97347d0c2f5ccd7e50e6205fa883977d4932178c/tracks/600000001000233"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn219",
+      "source_track_ids": [
+        "600000001000232"
+      ],
+      "target_yandex_ids": [],
+      "artist": "ЛСП",
+      "title": "Дурак и молния",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_16"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/97347d0c2f5ccd7e50e6205fa883977d4932178c/tracks/600000001000232"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn220",
+      "source_track_ids": [
+        "600000001000237"
+      ],
+      "target_yandex_ids": [],
+      "artist": "ЛСП",
+      "title": "М.L.D",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_17"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/09b6bda2227a71548dfdc0f45a84be7a1e8c008d/tracks/600000001000237"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn221",
+      "source_track_ids": [
+        "600000001000230"
+      ],
+      "target_yandex_ids": [],
+      "artist": "ЛСП",
+      "title": "М.Л.Д",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_16"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/97347d0c2f5ccd7e50e6205fa883977d4932178c/tracks/600000001000230"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn222",
+      "source_track_ids": [
+        "600000001000231"
+      ],
+      "target_yandex_ids": [],
+      "artist": "ЛСП",
+      "title": "Номера",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_16"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/97347d0c2f5ccd7e50e6205fa883977d4932178c/tracks/600000001000231"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn223",
+      "source_track_ids": [
+        "600000001000145"
+      ],
+      "target_yandex_ids": [],
+      "artist": "МУККА, Три дня дождя",
+      "title": "Малолетки",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_12"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/600000001000145"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn224",
+      "source_track_ids": [
+        "600000001000236"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Ноггано",
+      "title": "Барыгу долбить",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_16"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/97347d0c2f5ccd7e50e6205fa883977d4932178c/tracks/600000001000236"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn225",
+      "source_track_ids": [
+        "600000001000234"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Ноггано",
+      "title": "Ки'real",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_16"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/97347d0c2f5ccd7e50e6205fa883977d4932178c/tracks/600000001000234"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn226",
+      "source_track_ids": [
+        "600000001000235"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Ноггано",
+      "title": "Собака съела товар",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_16"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/97347d0c2f5ccd7e50e6205fa883977d4932178c/tracks/600000001000235"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn227",
+      "source_track_ids": [
+        "600000001000147"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Три дня дождя",
+      "title": "Скучно",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_13"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/457ede063be8d72143adf3dc1233d7f7e1326603/tracks/600000001000147"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn228",
+      "source_track_ids": [
+        "600000001000148",
+        "600000001000149"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Три дня дождя, LYRIQ, MONA, тринадцать карат",
+      "title": "Кристаллические лярвы",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000148",
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000149"
+      ],
+      "yandex_urls": []
+    },
+    {
+      "query_id": "syn229",
+      "source_track_ids": [
+        "600000001000150"
+      ],
+      "target_yandex_ids": [],
+      "artist": "Хаски",
+      "title": "Иуда",
+      "duration_ms": "",
+      "source_kind": "canonical_synthetic_audio_file",
+      "manual_reasons": [
+        "synthetic_id_is_not_a_real_yandex_track_id; audio_file_is_available; needs_real_target_id_mapping"
+      ],
+      "source_repositories": [
+        "fcensor-data/FkCensorData_14"
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/600000001000150"
+      ],
+      "yandex_urls": []
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+name: CELIKOM Windows 98 protected stable publish request
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows-ota-98-protected-dispatch.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  request-protected-98:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Verify exact signed owner, source tree and successful checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          repo=manufact-test/nomusic
+          owner_run=51773657244
+          source=6a394ae02ac9223ea23060714211914ad7394a8f
+          for check in 51773657213 51773657216 51773657232 51773657167 51773657238 51773657241 51773657194; do
+            gh run watch "$check" --repo "$repo" --interval 15 --exit-status
+            [[ "$(gh api "repos/$repo/actions/runs/$check" --jq .head_sha)" == "$source" ]]
+          done
+          gh run watch "$owner_run" --repo "$repo" --interval 15 --exit-status
+          gh api "repos/$repo/actions/runs/$owner_run" --jq '[.id,.status,.conclusion,.event,.head_branch,.head_sha,.path] | @tsv' |
+            grep -Fx "$owner_run"$'\tcompleted\tsuccess\tpush\tmain\t'"$source"$'\t.github/workflows/windows-stable-signed-release.yml'
+          gh api "repos/$repo/compare/$source...${GITHUB_SHA}" --jq '.status' | grep -E '^(ahead|identical)$'
+          gh api "repos/$repo/compare/$source...${GITHUB_SHA}" --jq '
+            (.files | length) < 300 and all(.files[];
+              (.filename | (startswith("windows-companion/") or
+                startswith(".github/scripts/windows-stable-") or
+                startswith(".github/scripts/floki-windows-") or
+                startswith(".github/workflows/windows-stable-") or
+                . == ".github/release/windows-owner-build.json") | not))
+          ' | grep -Fx true
+          # Other chats also work on main. Require byte-identical WINDOWS tree
+          # and release machinery, allowing unrelated extension/docs/admin ops.
+          oldtree=$(gh api "repos/$repo/git/commits/$source" --jq .tree.sha)
+          newtree=$(gh api "repos/$repo/git/commits/$GITHUB_SHA" --jq .tree.sha)
+          oldwin=$(gh api "repos/$repo/git/trees/$oldtree" --jq '.tree[]|select(.path=="windows-companion")|.sha')
+          newwin=$(gh api "repos/$repo/git/trees/$newtree" --jq '.tree[]|select(.path=="windows-companion")|.sha')
+          [[ -n "$oldwin" && "$oldwin" == "$newwin" ]]
+          for path in .github/release/windows-owner-build.json .github/workflows/windows-stable-signed-release.yml .github/workflows/windows-stable-floki-private-stage.yml .github/scripts/windows-stable-manifest.mjs .github/scripts/windows-stable-release-verify.mjs .github/scripts/windows-stable-private-import.py .github/scripts/windows-stable-publish-floki.mjs; do
+            old=$(gh api "repos/$repo/contents/$path?ref=$source" --jq .sha)
+            new=$(gh api "repos/$repo/contents/$path?ref=$GITHUB_SHA" --jq .sha)
+            [[ -n "$old" && "$old" == "$new" ]]
+          done
+          gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq '.artifacts[]|select(.id==17843408682)|.digest' |
+            grep -Fx 'sha256:0c6194f6ea481c08c83571beea055a8248ca6e17f5d3e37fe99f688edae46476'
+          for channel in stable transfer; do
+            gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq "[.artifacts[]|select(.expired==false and (.name|startswith(\"CELIKOM-Windows-P256-$channel-0.24.98-\")))]|length" | grep -Fx 1
+          done
+      - name: Reuse the exact verified bytes through existing protected production flow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh workflow run windows-stable-signed-release.yml --repo manufact-test/nomusic --ref main \
+            -f version=0.24.98 -f sequence=45 -f reuse_owner_run_id=51773657244 \
+            -f publish_target=floki -F publish_to_production=true
+          echo 'W227_EXACT_SIGNED_02498_OWNER_BYTES_DISPATCHED_EXISTING_PRODUCTION_REVIEW_RETAINED' >> "$GITHUB_STEP_SUMMARY"

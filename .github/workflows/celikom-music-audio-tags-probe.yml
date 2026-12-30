@@ -1,0 +1,272 @@
+name: CELIKOM external MP3 metadata tag probe
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/deploy/celikom-music-audio-tags-probe-v2.trigger'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-music-audio-tags-probe
+  cancel-in-progress: false
+
+jobs:
+  inspect-tags:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download pinned candidate MP3s and inspect embedded tags
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m pip install --disable-pip-version-check --quiet mutagen==1.47.0
+          python3 - <<'PY'
+          import hashlib, json, pathlib, tempfile, urllib.request
+          from mutagen.mp3 import MP3
+
+          candidates = [
+            ("105628871","c3cd649bfd2f64e8ee6e72808359db8bac0970367c98e2d9ea1a696fc089b8e1",144901),
+            ("106476833","73cf466874e108285f48a10ed9f0d271657acf89e0eebc8ac0edf8026859533c",216007),
+            ("113903143","90e5d1278df163a287637278759b48a51fa9138bfcba29c8240c9c496d871bf3",144144),
+            ("116665949","1208121f416e0e69fa3cd5a830707a22770b1580fb52e53e937fb1202118563c",123402),
+            ("124085087","0132319dfcd9140aada1ec8b8aef313c5da84c9820478b291cf19e7568edaadb",133878),
+            ("127212989","e8cb283e273f9c12a139539bf04d6b22dcdda7d8a35e489e0a27f03d2f2733f5",173166),
+            ("137656533","b3991b6fa4f3773c9e40f9f40302b6f27f0d3cfebfdc7073e44e36647a35a86f",165042),
+            ("72676433","8613fb817939b80b451f4926a361a1e69e281d58278bb97b4fd57c502fe68cff",152973),
+            ("77226183","9c7032bb1fa68fa794b7efdfb3c3a1560fc17330bec8d0ea25d0fe54a0e73af9",135367),
+            ("99697486","da1839e1f32f27d6409f7854350d5f9d4e016d7f4a5f51828e91a15ace2d1226",142028),
+            ("99697494","866769be586a193e8c2cd60bd73b1177c220cfd760c255af5b7520ed9888bf64",123193),
+          ]
+          base="https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/"
+
+          def syncsafe(value):
+              return ((value[0] & 0x7f) << 21) | ((value[1] & 0x7f) << 14) | ((value[2] & 0x7f) << 7) | (value[3] & 0x7f)
+
+          def text_score(value):
+              score=0
+              for ch in value:
+                  if "\u2e80" <= ch <= "\u9fff":
+                      score -= 12
+                  elif ch.isalpha() or ch.isdigit():
+                      score += 3
+                  elif ch.isspace() or ch in ".,!?()-'&":
+                      score += 1
+                  elif ord(ch) < 32 or ch in "�":
+                      score -= 5
+              return score
+
+          def decode_text(payload):
+              if not payload:
+                  return ""
+              enc=payload[0]
+              body=payload[1:]
+              if enc == 0:
+                  return body.decode("latin1","replace").rstrip("\x00")
+              if enc == 3:
+                  return body.decode("utf-8","replace").rstrip("\x00")
+              if enc == 2:
+                  return body.decode("utf-16-be","replace").rstrip("\x00")
+              if enc == 1:
+                  if body.startswith(b"\xff\xfe") or body.startswith(b"\xfe\xff"):
+                      body=body[2:]
+                  options=[]
+                  for codec in ("utf-16-be","utf-16-le"):
+                      try:
+                          value=body.decode(codec,"replace").rstrip("\x00")
+                          options.append((text_score(value),value,codec))
+                      except Exception:
+                          pass
+                  if options:
+                      return max(options,key=lambda item:item[0])[1]
+              return body.decode("utf-8","replace").rstrip("\x00")
+
+          def parse_id3(path):
+              raw=path.read_bytes()
+              if len(raw)<10 or raw[:3] != b"ID3":
+                  return {}
+              version=raw[3]
+              tag_end=min(len(raw),10+syncsafe(raw[6:10]))
+              pos=10
+              result={}
+              wanted={"TIT2":"title","TPE1":"artist","TALB":"album","TPE2":"album_artist","TCON":"genre","TRCK":"track"}
+              while pos+10<=tag_end:
+                  header=raw[pos:pos+10]
+                  frame_id=header[:4].decode("ascii","ignore")
+                  if not frame_id.strip("\x00"):
+                      break
+                  frame_size=syncsafe(header[4:8]) if version>=4 else int.from_bytes(header[4:8],"big")
+                  if frame_size<=0 or pos+10+frame_size>tag_end:
+                      break
+                  payload=raw[pos+10:pos+10+frame_size]
+                  if frame_id in wanted and payload:
+                      value=decode_text(payload).strip()
+                      if value:
+                          result[wanted[frame_id]]=value
+                  pos += 10+frame_size
+              return result
+
+          def decode_legacy_field(raw):
+              raw=raw.split(b"\x00",1)[0].strip()
+              if not raw:
+                  return ""
+              options=[]
+              for codec in ("utf-8","cp1251","latin1"):
+                  try:
+                      value=raw.decode(codec,"replace").strip()
+                      options.append((text_score(value),value))
+                  except Exception:
+                      pass
+              return max(options,key=lambda item:item[0])[1] if options else ""
+
+          def parse_id3v1(path):
+              raw=path.read_bytes()
+              if len(raw)<128 or raw[-128:-125] != b"TAG":
+                  return {}
+              tag=raw[-125:]
+              values={}
+              for key,chunk in (("title",tag[0:30]),("artist",tag[30:60]),("album",tag[60:90]),("year",tag[90:94]),("comment",tag[94:124])):
+                  value=decode_legacy_field(chunk)
+                  if value:
+                      values[key]=value
+              return values
+
+          def parse_ape(path):
+              try:
+                  from mutagen.apev2 import APEv2
+                  tags=APEv2(path)
+                  values={}
+                  for source,target in (("Title","title"),("Artist","artist"),("Album","album")):
+                      if source in tags:
+                          value=str(tags[source]).strip()
+                          if value:
+                              values[target]=value
+                  return values
+              except Exception:
+                  return {}
+
+
+          out=[]
+          with tempfile.TemporaryDirectory(prefix="celikom-audio-tags-") as temp:
+              for track_id, expected_sha, expected_duration in candidates:
+                  req=urllib.request.Request(base+track_id,headers={"User-Agent":"CELIKOM-read-only-audio-inspector/1.0"})
+                  with urllib.request.urlopen(req,timeout=60) as response:
+                      data=response.read()
+                      status=response.status
+                  actual_sha=hashlib.sha256(data).hexdigest()
+                  path=pathlib.Path(temp)/(track_id+".mp3")
+                  path.write_bytes(data)
+                  audio=MP3(path)
+                  id3_tags=parse_id3(path)
+                  id3v1_tags=parse_id3v1(path)
+                  ape_tags=parse_ape(path)
+                  metadata_tags=dict(ape_tags)
+                  metadata_tags.update(id3v1_tags)
+                  metadata_tags.update(id3_tags)
+                  tag_sources=[]
+                  if id3_tags: tag_sources.append("ID3v2")
+                  if id3v1_tags: tag_sources.append("ID3v1")
+                  if ape_tags: tag_sources.append("APEv2")
+                  result={
+                      "track_id":track_id,"http":status,"bytes":len(data),
+                      "sha256":actual_sha,"sha256_matches_scanner":actual_sha==expected_sha,
+                      "duration_ms":round(audio.info.length*1000),
+                      "duration_matches_scanner":abs(round(audio.info.length*1000)-expected_duration)<=1000,
+                      "id3_tags":id3_tags,"id3v1_tags":id3v1_tags,"ape_tags":ape_tags,
+                      "metadata_tags":metadata_tags,"metadata_tag_sources":tag_sources,
+                      "has_metadata_tags":bool(metadata_tags)
+                  }
+                  out.append(result)
+                  print(json.dumps(result,ensure_ascii=False))
+          import re, unicodedata, urllib.parse, urllib.error
+
+          def norm(value):
+              value=unicodedata.normalize("NFKC",str(value or "")).lower()
+              value=re.sub(r"[\W_]+"," ",value,flags=re.UNICODE)
+              return " ".join(value.split())
+
+          def artist_match(expected, actual):
+              a=norm(expected)
+              b=norm(actual)
+              for token in (" feat "," featuring "," ft "," x "," х "):
+                  a=a.replace(token," ")
+                  b=b.replace(token," ")
+              ta={x for x in a.split() if len(x)>1}
+              tb={x for x in b.split() if len(x)>1}
+              return bool(ta and tb and len(ta & tb)/max(len(ta),len(tb)) >= 0.8)
+
+          for item in out:
+              tags=item["metadata_tags"]
+              artist=tags.get("artist","")
+              title=tags.get("title","")
+              if not artist or not title:
+                  continue
+              queries=[artist+" "+title,title,artist]
+              query_records=[]
+              all_matches={}
+              for query in queries:
+                  url="https://bakha.me/hitmoz/search?q="+urllib.parse.quote(query)+"&limit=48"
+                  record={"query":query,"search_url":url,"http":0,"result_count":0}
+                  try:
+                      req=urllib.request.Request(url,headers={
+                          "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                          "Accept":"text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+                          "Accept-Language":"ru-RU,ru;q=0.9,en;q=0.8",
+                          "Referer":"https://hitmoz.com/"
+                      })
+                      with urllib.request.urlopen(req,timeout=30) as response:
+                          payload=json.loads(response.read().decode("utf-8","replace"))
+                          record["http"]=response.status
+                      songs=payload.get("songs",[]) if isinstance(payload,dict) else []
+                      record["result_count"]=len(songs)
+                      for song in songs:
+                          if not isinstance(song,dict):
+                              continue
+                          hit_artist=str(song.get("artist","")).strip()
+                          hit_title=str(song.get("title","")).strip()
+                          if norm(hit_title)!=norm(title) or not artist_match(artist,hit_artist):
+                              continue
+                          duration=None
+                          if isinstance(song.get("seconds"),(int,float)):
+                              duration=int(song["seconds"])*1000
+                          else:
+                              d=str(song.get("duration",""))
+                              m=re.match(r"^(\d{1,3}):([0-5]\d)$",d)
+                              if m:
+                                  duration=(int(m.group(1))*60+int(m.group(2)))*1000
+                          delta=abs(duration-int(item["duration_ms"])) if duration is not None else None
+                          match={
+                              "id":str(song.get("id","")),"artist":hit_artist,"title":hit_title,
+                              "duration_ms":duration,"duration_delta_ms":delta,
+                              "duration_matches_5s":delta is not None and delta<=5000,
+                              "song_url":str(song.get("link","")),"download_url":str(song.get("download",""))
+                          }
+                          all_matches[match["id"]]=match
+                  except urllib.error.HTTPError as error:
+                      record["http"]=error.code
+                  except Exception as error:
+                      record["error"]=type(error).__name__+": "+str(error)[:200]
+                  query_records.append(record)
+              matches=list(all_matches.values())
+              matches.sort(key=lambda x:x["duration_delta_ms"] if x["duration_delta_ms"] is not None else 10**12)
+              item["hitmoz_search"]={
+                  "queries":query_records,"match_count":len(matches),"matches":matches,
+                  "best_duration_match":next((m for m in matches if m["duration_matches_5s"]),None)
+              }
+
+          pathlib.Path("audio-tags-probe-report.json").write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          if any(not x["sha256_matches_scanner"] or not x["duration_matches_scanner"] for x in out):
+              raise SystemExit("AUDIO_TAGS_PROBE_INTEGRITY_MISMATCH")
+          PY
+      - name: Upload tag inspection report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-music-audio-tags-${{ github.run_id }}
+          path: audio-tags-probe-report.json
+          if-no-files-found: warn
+          retention-days: 14

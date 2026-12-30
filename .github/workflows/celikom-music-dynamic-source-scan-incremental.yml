@@ -1,0 +1,161 @@
+name: CELIKOM incremental music source search (read-only)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/deploy/celikom-music-dynamic-source-scan-incremental.trigger'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-music-dynamic-source-scan-incremental
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout CELIKOM incremental search input
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install read-only source clients and MP3 inspector
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --disable-pip-version-check --quiet \
+            'mutagen==1.47.0' \
+            'requests>=2.32,<3' \
+            'yt-dlp' \
+            'git+https://github.com/Shukurov777/hitmoz-parser.git@9ea40f8cb695f2aa76e265a6178fe4e9e19bdc74'
+
+      - name: Discover Yandex Music IDs for 230 synthetic audio records
+        shell: bash
+        env:
+          CELIKOM_YANDEX_INPUT: 'docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-SYNTHETIC-230-20261201.json'
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-yandex-id-discovery.py
+
+      - name: Search the 230 synthetic records across HitMoz, Hitmos.fm, SoundCloud and YouTube
+        shell: bash
+        env:
+          CELIKOM_MUSIC_INPUT: 'dynamic-source-scan/yandex-enriched-input.json'
+          HITMOZ_MIRRORS: 'https://ru.hitmoz.org,https://ru.hitmox.net,https://rus.hitmotop.com,https://hitmos.me,https://eu.hitmoz.com,https://ru.hitmox.com,https://hitmoz.com,https://hitmo.me'
+          HITMOZ_CACHE_TTL: '0'
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-music-dynamic-provider-scan.py
+
+      - name: Split large scan output into safe metadata and audio artifacts
+        if: always()
+        shell: bash
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-split-dynamic-source-scan-artifact.py
+
+      - name: Upload Yandex candidates and raw source metadata
+        if: always() && hashFiles('repack/metadata/**/*') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-dynamic-source-scan-synthetic-230-${{ github.run_id }}-metadata
+          path: repack/metadata/
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 14
+
+      - name: Upload audio batch 01
+        if: always() && hashFiles('repack/audio-01/**/*.mp3') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-dynamic-source-scan-synthetic-230-${{ github.run_id }}-audio-01
+          path: repack/audio-01/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload audio batch 02
+        if: always() && hashFiles('repack/audio-02/**/*.mp3') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-dynamic-source-scan-synthetic-230-${{ github.run_id }}-audio-02
+          path: repack/audio-02/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload audio batch 03
+        if: always() && hashFiles('repack/audio-03/**/*.mp3') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-dynamic-source-scan-synthetic-230-${{ github.run_id }}-audio-03
+          path: repack/audio-03/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload audio batch 04
+        if: always() && hashFiles('repack/audio-04/**/*.mp3') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-dynamic-source-scan-synthetic-230-${{ github.run_id }}-audio-04
+          path: repack/audio-04/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload audio batch 05
+        if: always() && hashFiles('repack/audio-05/**/*.mp3') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-dynamic-source-scan-synthetic-230-${{ github.run_id }}-audio-05
+          path: repack/audio-05/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload audio batch 06
+        if: always() && hashFiles('repack/audio-06/**/*.mp3') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-dynamic-source-scan-synthetic-230-${{ github.run_id }}-audio-06
+          path: repack/audio-06/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload audio batch 07
+        if: always() && hashFiles('repack/audio-07/**/*.mp3') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-dynamic-source-scan-synthetic-230-${{ github.run_id }}-audio-07
+          path: repack/audio-07/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload audio batch 08
+        if: always() && hashFiles('repack/audio-08/**/*.mp3') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-dynamic-source-scan-synthetic-230-${{ github.run_id }}-audio-08
+          path: repack/audio-08/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14

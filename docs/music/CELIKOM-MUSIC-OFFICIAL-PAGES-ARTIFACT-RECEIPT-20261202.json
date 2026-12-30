@@ -1,0 +1,23 @@
+{
+  "schema": "celikom-source-scan-receipt/v1",
+  "source": "Official artist / label pages",
+  "date": "2026-12-02",
+  "scope": {
+    "manual_recovery_named_rows": 22,
+    "unique_queries": 17
+  },
+  "results": {
+    "official_catalogue_or_profile_routes": 7,
+    "official_bandcamp_duration_matches": 4,
+    "rows_with_bandcamp_duration_evidence": 8,
+    "new_authorized_mp3_files": 0,
+    "audio_urls": 0
+  },
+  "status": "CLOSED_FOR_CURRENT_22_NAMED_ROWS",
+  "third_party_mirrors_used": false,
+  "production_db_changed": false,
+  "importable": 0,
+  "result_csv": "docs/music/CELIKOM-MUSIC-OFFICIAL-PAGES-NAMED-BACKLOG-SCAN-20261202.csv",
+  "report": "docs/music/CELIKOM-MUSIC-OFFICIAL-PAGES-NAMED-BACKLOG-REPORT-20261202.md",
+  "manual_recovery": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
+}

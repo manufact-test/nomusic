@@ -1,0 +1,61 @@
+name: CELIKOM Windows 84 protected stable publish request
+# One-shot release dispatch. Uses the exact signed owner candidate already built
+# from main; the stable workflow retains its existing protected production gate.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-ota-84-protected-dispatch.yml"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  request-protected-84:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify the exact signed owner candidate and main ancestry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          repo=manufact-test/nomusic
+          owner_run=46949350437
+          source=0d18065d25a1ebea2139df185f469fefec85257e
+
+          gh api "repos/$repo/actions/runs/$owner_run" --jq '
+            [.id,.status,.conclusion,.event,.head_branch,.head_sha,.path] | @tsv
+          ' | grep -Fx "$owner_run"$'\tcompleted\tsuccess\tpush\tmain\t'"$source"$'\t.github/workflows/windows-stable-signed-release.yml'
+
+          gh api "repos/$repo/compare/$source...${GITHUB_SHA}" --jq '.status' |
+            grep -E '^(ahead|identical)$'
+
+          gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq '
+            [.artifacts[] | select(.expired==false and
+              (.name | startswith("CELIKOM-Windows-P256-stable-0.24.84-")))] | length
+          ' | grep -Fx 1
+          gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq '
+            [.artifacts[] | select(.expired==false and
+              (.name | startswith("CELIKOM-Windows-P256-transfer-0.24.84-")))] | length
+          ' | grep -Fx 1
+
+      - name: Dispatch exact signed 0.24.84 through protected Floki stable flow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh workflow run windows-stable-signed-release.yml \
+            --repo manufact-test/nomusic \
+            --ref main \
+            -f version=0.24.84 \
+            -f sequence=31 \
+            -f reuse_owner_run_id=46949350437 \
+            -f publish_target=floki \
+            -F publish_to_production=true
+          echo "CELIKOM_WINDOWS_0_24_84_EXACT_SIGNED_OWNER_BYTES_DISPATCHED" >> "$GITHUB_STEP_SUMMARY"
+          echo "This run reuses owner run 46949350437; production publication remains protected by windows-stable-production approval." >> "$GITHUB_STEP_SUMMARY"

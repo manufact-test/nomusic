@@ -1,0 +1,194 @@
+name: CELIKOM unnamed metadata — embedded audio tags
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/deploy/celikom-music-unnamed-metadata-audio-tags-20261202.trigger'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-unnamed-metadata-audio-tags-20261202
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Inspect pinned source audio files without changing the catalog
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m pip install --disable-pip-version-check --quiet mutagen==1.47.0
+          python3 - <<'PY'
+          import csv, hashlib, json, pathlib, tempfile, urllib.request, urllib.error
+          from collections import defaultdict
+          from mutagen import File as MutagenFile
+          from mutagen.id3 import ID3, ID3NoHeaderError
+
+          SOURCES = [
+              ("40498611","Hazzz895/FckCensorData","10187b7af56f311fe141a3c9b75483798bf0f589","tracks/40498611"),
+              ("40498611","artikl95-source/FckCensorData","864a79b00f9a32743fc65b102142b09bc9765c7d","tracks/40498611"),
+              ("57340475","Hazzz895/FckCensorData","10187b7af56f311fe141a3c9b75483798bf0f589","tracks/57340475"),
+              ("57340475","artikl95-source/FckCensorData","864a79b00f9a32743fc65b102142b09bc9765c7d","tracks/57340475"),
+              ("103080185","Hazzz895/FckCensorData","10187b7af56f311fe141a3c9b75483798bf0f589","tracks/103080185"),
+              ("103080185","artikl95-source/FckCensorData","864a79b00f9a32743fc65b102142b09bc9765c7d","tracks/103080185"),
+              ("106844308","seuyh/FckCensorDataAdditional","ee1a28a535db578ceba4fab2347fb0aafec7646b","tracks/106844308"),
+              ("107482028","seuyh/FckCensorDataAdditional","ee1a28a535db578ceba4fab2347fb0aafec7646b","tracks/107482028"),
+              ("107827233","seuyh/FckCensorDataAdditional","ee1a28a535db578ceba4fab2347fb0aafec7646b","tracks/107827233"),
+              ("111888125","seuyh/FckCensorDataAdditional","ee1a28a535db578ceba4fab2347fb0aafec7646b","tracks/111888125"),
+              ("112873872","seuyh/FckCensorDataAdditional","ee1a28a535db578ceba4fab2347fb0aafec7646b","tracks/112873872"),
+              ("126054904","Hazzz895/FckCensorData","10187b7af56f311fe141a3c9b75483798bf0f589","tracks/126054904"),
+              ("126054904","artikl95-source/FckCensorData","864a79b00f9a32743fc65b102142b09bc9765c7d","tracks/126054904"),
+              ("131240179","seuyh/FckCensorDataAdditional","ee1a28a535db578ceba4fab2347fb0aafec7646b","tracks/131240179"),
+              ("132521805","d1343243423234/FckCensorData","d897323eaba8fc77333b8f2368b47460f51a79cf","tracks/132521805"),
+              ("108484223","fcensor-data/FkCensorData_12","8ac760e34349fb0bdf6b09483e959fb6f00d87e4","tracks/108484223"),
+          ]
+
+          def as_text(value):
+              if value is None:
+                  return ""
+              if isinstance(value, (list, tuple)):
+                  return " / ".join(str(x).strip() for x in value if str(x).strip())
+              return str(value).strip()
+
+          def decode_legacy(raw):
+              raw = raw.split(b"\x00",1)[0].strip()
+              if not raw:
+                  return ""
+              choices=[]
+              for codec in ("utf-8","cp1251","latin1"):
+                  try:
+                      value=raw.decode(codec,"replace").strip()
+                      score=sum(3 for c in value if c.isalpha() or c.isdigit()) + sum(1 for c in value if c.isspace() or c in ".,!?()-'&") - sum(8 for c in value if c=="�" or ord(c)<32)
+                      choices.append((score,value,codec))
+                  except Exception:
+                      pass
+              return max(choices)[1] if choices else ""
+
+          def read_id3v1(path):
+              raw=path.read_bytes()
+              if len(raw)<128 or raw[-128:-125] != b"TAG":
+                  return {}
+              tag=raw[-125:]
+              result={}
+              for key,chunk in (("title",tag[0:30]),("artist",tag[30:60]),("album",tag[60:90]),("year",tag[90:94]),("comment",tag[94:124])):
+                  value=decode_legacy(chunk)
+                  if value:
+                      result[key]=value
+              return result
+
+          def read_id3v2(path):
+              result={}
+              try:
+                  tags=ID3(path)
+              except ID3NoHeaderError:
+                  return result
+              for frame_id,key in (("TIT2","title"),("TPE1","artist"),("TALB","album"),("TPE2","album_artist"),("TCON","genre"),("TRCK","track")):
+                  values=[]
+                  for frame in tags.getall(frame_id):
+                      value=as_text(getattr(frame,"text",None))
+                      if value:
+                          values.append(value)
+                  if values:
+                      result[key]=" | ".join(dict.fromkeys(values))
+              return result
+
+          def read_ape(path):
+              try:
+                  from mutagen.apev2 import APEv2
+                  tags=APEv2(path)
+                  return {target:as_text(tags.get(source)) for source,target in (("Title","title"),("Artist","artist"),("Album","album")) if as_text(tags.get(source))}
+              except Exception:
+                  return {}
+
+          rows=[]
+          with tempfile.TemporaryDirectory(prefix="celikom-unnamed-tags-") as temp:
+              for track_id,repo,commit,relpath in SOURCES:
+                  url=f"https://raw.githubusercontent.com/{repo}/{commit}/{relpath}"
+                  record={"track_id":track_id,"source_repo":repo,"source_commit":commit,"source_file":relpath,"source_url":url}
+                  try:
+                      request=urllib.request.Request(url,headers={"User-Agent":"CELIKOM-read-only-metadata-inspector/1.0"})
+                      with urllib.request.urlopen(request,timeout=60) as response:
+                          data=response.read()
+                          record["http_status"]=response.status
+                          record["content_type"]=response.headers.get("Content-Type","")
+                      record["bytes"]=len(data)
+                      record["sha256"]=hashlib.sha256(data).hexdigest()
+                      file_path=pathlib.Path(temp)/(track_id+"-"+str(len(rows))+".bin")
+                      file_path.write_bytes(data)
+                      audio=MutagenFile(file_path,easy=False)
+                      if audio is None:
+                          record["audio_parse"]="UNRECOGNIZED"
+                      else:
+                          record["audio_parse"]="OK"
+                          record["audio_format"]=audio.mime[0] if getattr(audio,"mime",None) else type(audio).__name__
+                          record["duration_ms"]=round(float(audio.info.length)*1000) if getattr(audio,"info",None) and getattr(audio.info,"length",None) else None
+                          record["bitrate_bps"]=getattr(audio.info,"bitrate",None) if getattr(audio,"info",None) else None
+                      id3v2=read_id3v2(file_path)
+                      id3v1=read_id3v1(file_path)
+                      ape=read_ape(file_path)
+                      tags={}
+                      tags.update(ape)
+                      tags.update(id3v1)
+                      tags.update(id3v2)
+                      record["id3v2_tags"]=id3v2
+                      record["id3v1_tags"]=id3v1
+                      record["ape_tags"]=ape
+                      record["metadata_tags"]=tags
+                      record["tag_sources"]=[name for name,value in (("ID3v2",id3v2),("ID3v1",id3v1),("APEv2",ape)) if value]
+                      record["has_artist_title"]=bool(tags.get("artist") and tags.get("title"))
+                      record["status"]="DOWNLOADED_AND_INSPECTED"
+                  except urllib.error.HTTPError as error:
+                      record.update({"status":"HTTP_ERROR","http_status":error.code,"error":str(error)})
+                  except Exception as error:
+                      record.update({"status":"INSPECTION_ERROR","error":type(error).__name__+": "+str(error)[:300]})
+                  rows.append(record)
+                  print(json.dumps(record,ensure_ascii=False))
+
+          grouped=defaultdict(list)
+          for row in rows:
+              if row.get("sha256"):
+                  grouped[row["track_id"]].append(row)
+          duplicate_checks={}
+          for track_id,items in grouped.items():
+              hashes=sorted({x["sha256"] for x in items})
+              duplicate_checks[track_id]={"source_copies":len(items),"unique_sha256_count":len(hashes),"byte_identical_source_copies":len(hashes)==1,"sha256_values":hashes}
+
+          summary={
+              "schema":"celikom-unnamed-audio-tag-probe/v1",
+              "source_count":len(SOURCES),
+              "unique_track_ids":len({x[0] for x in SOURCES}),
+              "downloaded_and_inspected":sum(x.get("status")=="DOWNLOADED_AND_INSPECTED" for x in rows),
+              "files_with_artist_and_title_tags":sum(x.get("has_artist_title",False) for x in rows),
+              "files_with_any_metadata_tags":sum(bool(x.get("metadata_tags")) for x in rows),
+              "duplicate_source_comparisons":duplicate_checks,
+              "rows":rows
+          }
+          pathlib.Path("unnamed-audio-tags-report.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          columns=["track_id","source_repo","source_commit","source_file","source_url","status","http_status","content_type","bytes","sha256","audio_parse","audio_format","duration_ms","bitrate_bps","tag_sources","has_artist_title","metadata_tags","id3v2_tags","id3v1_tags","ape_tags","error"]
+          with open("unnamed-audio-tags-report.csv","w",newline="",encoding="utf-8-sig") as handle:
+              writer=csv.DictWriter(handle,fieldnames=columns,extrasaction="ignore")
+              writer.writeheader()
+              for row in rows:
+                  flat=dict(row)
+                  for key in ("tag_sources","metadata_tags","id3v2_tags","id3v1_tags","ape_tags"):
+                      flat[key]=json.dumps(row.get(key,{}),ensure_ascii=False)
+                  writer.writerow(flat)
+          print("SUMMARY "+json.dumps({k:v for k,v in summary.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - name: Upload read-only metadata evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-unnamed-audio-tags-${{ github.run_id }}
+          path: |
+            unnamed-audio-tags-report.json
+            unnamed-audio-tags-report.csv
+          if-no-files-found: warn
+          retention-days: 14

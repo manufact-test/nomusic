@@ -1,0 +1,1 @@
+HitMoz-only recovery for 22 named MANUAL_RECOVERY rows / 17 unique queries. Use bakha.me v2 search API, HTTP/2 song-page session, optional HITMOZ_PROXY secret. Do not repeat old mirror scan. No other providers. No production writes.

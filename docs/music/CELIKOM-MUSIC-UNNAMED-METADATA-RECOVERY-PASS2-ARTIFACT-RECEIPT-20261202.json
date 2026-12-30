@@ -1,0 +1,72 @@
+{
+  "schema": "celikom-unnamed-metadata-recovery-receipt/v1",
+  "date": "2026-12-02",
+  "phase": 2,
+  "pass": 2,
+  "starting_unnamed_rows": 72,
+  "recovered_rows": 16,
+  "high_confidence_matches": 15,
+  "medium_confidence_matches": 1,
+  "remaining_unnamed_rows": 56,
+  "cumulative_recovery": {
+    "starting_unnamed_rows": 94,
+    "pass1_recovered_high": 22,
+    "pass2_recovered_high": 15,
+    "pass2_recovered_medium": 1,
+    "total_recovered_rows": 38,
+    "remaining_unnamed_rows": 56
+  },
+  "audio_tag_probe": {
+    "run_id": 46839587842,
+    "run_url": "https://github.com/manufact-test/nomusic/actions/runs/46839587842",
+    "conclusion": "success",
+    "artifact_id": 15583387257,
+    "artifact_name": "celikom-unnamed-audio-tags-46839587842",
+    "artifact_size_bytes": 5638,
+    "artifact_sha256": "e5a002be8382172ebb4f8e2e9a2feb5d0ff41c3639a10df753dab596d830079e",
+    "retention_days": 14,
+    "files_inspected": 16,
+    "unique_track_ids": 12,
+    "files_with_artist_and_title_tags": 16,
+    "duplicate_source_pairs_identical_sha256": [
+      "40498611",
+      "57340475",
+      "103080185",
+      "126054904"
+    ],
+    "artifact_contents": [
+      "unnamed-audio-tags-report.json",
+      "unnamed-audio-tags-report.csv"
+    ]
+  },
+  "orphan_id3_decode": {
+    "run_id": 46840008628,
+    "run_url": "https://github.com/manufact-test/nomusic/actions/runs/46840008628",
+    "conclusion": "success",
+    "artifact_id": 15583792313,
+    "artifact_name": "celikom-orphan-id3-decode-46840008628",
+    "artifact_size_bytes": 1025,
+    "artifact_sha256": "584b7f58814180bcc521256f03b7202a89c85b75aba7fa03336e56e3b59f4955",
+    "retention_days": 14,
+    "track_id": "108484223",
+    "decoded_artist": "Элджей",
+    "decoded_title": "Нелегал",
+    "decoded_album": "Бошки Дымятся",
+    "id3v2_and_id3v1_agree": true,
+    "storage_metadata_present": false,
+    "artifact_contents": [
+      "orphan-id3-decode.json"
+    ]
+  },
+  "source_files_downloaded_transiently_for_metadata_inspection": 16,
+  "audio_files_added_to_repository": 0,
+  "audio_ready_changed": false,
+  "production_db_changed": false,
+  "imports_or_approvals_performed": false,
+  "requests_or_tombstones_changed": false,
+  "exceptions_ledger_changed": false,
+  "importable": 0,
+  "evidence_csv": "docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-20261202.csv",
+  "report": "docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-REPORT-20261202.md",
+  "manual_recovery": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
+}

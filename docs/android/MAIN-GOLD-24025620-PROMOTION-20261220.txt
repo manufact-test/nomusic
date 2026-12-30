@@ -1,0 +1,5 @@
+Approved A1-495 / v24025620 source: 912db04859785b414d94b40e32ced8d468d28e3a
+APK SHA256: aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee
+Owner GO on HONOR 50, 2026-12-20.
+Main integration retains main web/Windows/extension/CI trees and takes exact Android subtree from source above. Server version-status-by-metadata and batch handlers are added to existing main endpoints; existing richer state() contract remains intact.
+No APK rebuilt or redeployed by this commit. Existing signed APK is the only owner-accepted binary; updater work must use a later versionCode and needs separate HONOR 50 acceptance.

@@ -1,0 +1,22 @@
+{
+  "schema": "celikom-source-scan-receipt/v1",
+  "source": "Free Music Archive",
+  "date": "2026-12-02",
+  "scope": {
+    "manual_recovery_named_rows": 22,
+    "unique_queries": 17
+  },
+  "results": {
+    "indexed_exact_matches": 0,
+    "downloads": 0,
+    "audio_urls": 0,
+    "license_checks": 0
+  },
+  "status": "CLOSED_NO_MATCH_FOR_CURRENT_NAMED_BACKLOG",
+  "item_level_license_checks_possible": false,
+  "production_db_changed": false,
+  "importable": 0,
+  "result_csv": "docs/music/CELIKOM-MUSIC-FMA-NAMED-BACKLOG-SCAN-20261202.csv",
+  "report": "docs/music/CELIKOM-MUSIC-FMA-NAMED-BACKLOG-REPORT-20261202.md",
+  "manual_recovery": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
+}

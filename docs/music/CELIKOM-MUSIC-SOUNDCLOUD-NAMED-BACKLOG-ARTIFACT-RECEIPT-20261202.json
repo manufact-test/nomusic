@@ -1,0 +1,180 @@
+{
+  "schema": "celikom-music-source-artifact-receipt/v1",
+  "generated_on": "2026-12-02",
+  "repository": "manufact-test/nomusic",
+  "branch": "main",
+  "source_queue_item": 6,
+  "source": "SoundCloud",
+  "scope": "All 22 named MANUAL_RECOVERY rows grouped into 17 unique artist/title queries. The 94 rows without artist/title and the 230 synthetic rows were excluded.",
+  "source_code_heads": {
+    "search_run_head": "27b305dba782d6b1614a92aa18944d14fe51cd1b",
+    "direct_api_fallback_run_head": "2ca788a06813d07dfaf46113992820496df56f32",
+    "current_main_head_before_documentation_updates": "2ca788a06813d07dfaf46113992820496df56f32"
+  },
+  "runs": [
+    {
+      "purpose": "SoundCloud named backlog search and public non-DRM stream download",
+      "run_id": 46742039732,
+      "run_url": "https://github.com/manufact-test/nomusic/actions/runs/46742039732",
+      "conclusion": "success",
+      "artifact_id": 15538408016,
+      "artifact_name": "celikom-soundcloud-named-backlog",
+      "artifact_created_at": "2026-12-01T20:57:39Z",
+      "artifact_size_bytes": 9233810,
+      "artifact_sha256": "81667b8f8b4da3f33c5171ac629f5529f71ff00c6ef405fafaae0d80df700aaf",
+      "retention_days": 14,
+      "contents": [
+        "all-results.csv",
+        "downloads.csv",
+        "failures.csv",
+        "query-summary.csv",
+        "manifest.json",
+        "summary.json",
+        "downloads/*.mp3",
+        "yt-dlp-cache/soundcloud/client_id.json"
+      ]
+    },
+    {
+      "purpose": "Direct SoundCloud API fallback for previously discovered track IDs only; no new search",
+      "run_id": 46745349099,
+      "run_url": "https://github.com/manufact-test/nomusic/actions/runs/46745349099",
+      "conclusion": "success",
+      "artifact_id": 15538534933,
+      "artifact_name": "celikom-soundcloud-api-fallback",
+      "artifact_created_at": "2026-12-01T21:09:11Z",
+      "artifact_size_bytes": 56597132,
+      "artifact_sha256": "77ab8f08a4a2546acf2b8ee103b8ffa1c7a15e92ee846380f0cd7f3f771fb858",
+      "retention_days": 14,
+      "contents": [
+        "all-results.csv",
+        "downloads.csv",
+        "failures.csv",
+        "manifest.json",
+        "summary.json",
+        "downloads/*.mp3",
+        "yt-dlp-cache/soundcloud/client_id.json"
+      ]
+    }
+  ],
+  "search_summary": {
+    "named_manual_recovery_rows": 22,
+    "unique_queries": 17,
+    "search_limit_per_query": 50,
+    "search_results": 635,
+    "exact_or_strong_candidates": 19,
+    "possible_candidates": 4,
+    "nonmatch_rows": 612,
+    "failure_rows": 632,
+    "http_403_rows": 490,
+    "drm_protected_rows": 3,
+    "ordinary_nonmatch_rows": 139,
+    "validated_mp3_files": 3,
+    "validated_query_ids": [
+      "q005"
+    ],
+    "providers_started": [
+      "soundcloud"
+    ],
+    "other_providers_started": false
+  },
+  "direct_api_fallback_summary": {
+    "previously_found_candidate_rows": 22,
+    "download_candidate_rows": 18,
+    "api_success_rows": 14,
+    "api_failure_rows": 8,
+    "validated_mp3_files": 12,
+    "drm_protected_track_ids": [
+      "2329413491",
+      "2427922389",
+      "2402895843",
+      "2436268389",
+      "2428460646",
+      "887688598",
+      "2333343767",
+      "1402112626"
+    ],
+    "review_only_rows": [
+      {
+        "query_id": "q005",
+        "track_id": "2205787371",
+        "note": "Control row already downloaded and validated in the search pass; no extra file."
+      },
+      {
+        "query_id": "q092",
+        "track_id": "912612646",
+        "note": "Possible title match by a different artist (Dj Tom Rockford); retained for review, not downloaded."
+      }
+    ],
+    "new_search_performed": false,
+    "drm_circumvention_attempted": false
+  },
+  "validated_audio": {
+    "total_mp3_files": 15,
+    "first_search_pass_mp3_files": 3,
+    "direct_api_fallback_mp3_files": 12,
+    "total_bytes": 64157870,
+    "unique_sha256_count": 15,
+    "independently_reverified": {
+      "mp3_codec": true,
+      "ffprobe_metadata": true,
+      "full_ffmpeg_decode": true,
+      "file_size": true,
+      "sha256": true
+    },
+    "sha256_matches_existing_audio_ready_115": 0,
+    "sha256_matches_synthetic_audio_ready_230": 0,
+    "candidate_catalogue": "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-VALIDATED-AUDIO-CANDIDATES-20261202.csv",
+    "promotion_status": "All 15 remain MANUAL_RECOVERY_AUDIO_CANDIDATE; none promoted to AUDIO_READY or IMPORTABLE because Yandex target mapping and duplicate review are not complete."
+  },
+  "duplicate_review": {
+    "potential_synthetic_matches": [
+      {
+        "artist": "Валентин Стрыкало",
+        "title": "Лишь однажды",
+        "soundcloud_track_id": "646847007",
+        "soundcloud_duration_ms": 175821,
+        "synthetic_id": "600000001000009",
+        "synthetic_duration_ms": 175773,
+        "duration_delta_ms": 48
+      },
+      {
+        "artist": "Валентин Стрыкало",
+        "title": "Всё решено",
+        "soundcloud_track_id": "646847046",
+        "soundcloud_duration_ms": 191472,
+        "synthetic_id": "600000001000006",
+        "synthetic_duration_ms": 191413,
+        "duration_delta_ms": 59
+      },
+      {
+        "artist": "Валентин Стрыкало",
+        "title": "Рустем",
+        "soundcloud_track_id": "646847061",
+        "soundcloud_duration_ms": 216224,
+        "synthetic_id": "600000001000004",
+        "synthetic_duration_ms": 216160,
+        "duration_delta_ms": 64
+      },
+      {
+        "artist": "Валентин Стрыкало",
+        "title": "Песня для девочек",
+        "soundcloud_track_id": "646847070",
+        "soundcloud_duration_ms": 259622,
+        "synthetic_id": "600000001000003",
+        "synthetic_duration_ms": 259573,
+        "duration_delta_ms": 49
+      }
+    ],
+    "note": "No SHA-256 duplicates were found. These four pairs have exact artist/title and duration deltas under 70 ms, so they are probable same-recording/re-encode candidates; do not merge or discard until audio fingerprint/listen comparison. 'Ты Не Такая' has no exact synthetic metadata row."
+  },
+  "catalogue_updates": {
+    "manual_recovery": "22 named rows updated with 11 SoundCloud-specific fields; 94 unnamed rows left untouched.",
+    "audio_ready": "115 files / 106 Yandex IDs; unchanged.",
+    "importable": 0,
+    "production_db_changed": false,
+    "imports_or_approvals_performed": false,
+    "requests_tombstones_exceptions_ledger_changed": false
+  },
+  "next_step": "SoundCloud source #6 is closed for this 22-row named backlog. Continue with source #7 YouTube only; do not repeat SoundCloud named pass or the completed 101/230 scans. Process the same 22 named rows and preserve all results, URLs, failures and downloadable audio. Keep 94 unnamed rows as a separate metadata-recovery task.",
+  "report": "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md"
+}

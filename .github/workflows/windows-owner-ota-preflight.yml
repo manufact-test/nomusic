@@ -1,0 +1,62 @@
+name: CELIKOM Windows owner OTA 71-to-72 read-only preflight
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/windows-owner-ota-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-immutable-identity:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Check public stable latest and exact owner 71 immutable prerequisites
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import json,urllib.error,urllib.request
+          origin="https://celikom.com/CELIKOM/Windows/Updates/stable/"
+          paths=[
+              "latest.json",
+              "latest.json.sig",
+              "0.24.71/manifest.json",
+              "0.24.71/manifest.json.sig",
+              "0.24.71/CELIKOM-Windows-0.24.71.exe",
+          ]
+          states={}
+          for path in paths:
+              url=origin+path
+              req=urllib.request.Request(url,method="HEAD",headers={"User-Agent":"CELIKOM-OTA-ReadOnly-Preflight"})
+              try:
+                  with urllib.request.urlopen(req,timeout=18) as res:
+                      status=res.status
+                      content_length=res.headers.get("Content-Length","unknown")
+              except urllib.error.HTTPError as ex:
+                  status=ex.code
+                  content_length="unknown"
+              except Exception as ex:
+                  status="NETWORK_ERROR_"+type(ex).__name__
+                  content_length="unknown"
+              states[path]=status
+              print("WINDOWS_OWNER_OTA_PREFLIGHT",path,"HTTP",status,"length",content_length)
+          if states["latest.json"]==200:
+              req=urllib.request.Request(origin+"latest.json",headers={
+                  "User-Agent":"CELIKOM-OTA-ReadOnly-Preflight","Cache-Control":"no-cache"})
+              try:
+                  with urllib.request.urlopen(req,timeout=18) as res:
+                      body=res.read(16385)
+                  assert len(body)<=16384, "LATEST_TOO_LARGE"
+                  data=json.loads(body)
+                  print("WINDOWS_OWNER_OTA_PUBLIC_LATEST",data.get("version"),data.get("sequence"))
+              except Exception as ex:
+                  print("WINDOWS_OWNER_OTA_LATEST_READ_ERROR",type(ex).__name__)
+          ready=all(states[p]==200 for p in paths if p.startswith("0.24.71/"))
+          print("WINDOWS_OWNER_71_IMMUTABLE_HTTP_READY" if ready else
+                "WINDOWS_OWNER_71_IMMUTABLE_HTTP_NOT_READY")
+          # Inventory only: never deploy, never change latest, never bypass signed verification.
+          PY

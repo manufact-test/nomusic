@@ -1,0 +1,456 @@
+{
+  "query_count": 101,
+  "provider_result_counts": {
+    "hitmoz": 0,
+    "hitmos_fm": 2450,
+    "soundcloud": 115,
+    "youtube": 115
+  },
+  "downloaded_valid_audio_copies": 93,
+  "unique_downloaded_audio_files": 93,
+  "manual_source_matches": 2479,
+  "errors": 101,
+  "error_samples": [
+    {
+      "query_id": "q001",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q002",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q003",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q004",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q005",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q006",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q007",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q008",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q009",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q010",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q011",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q012",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q013",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q014",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q015",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q016",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q017",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q018",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q019",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q020",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q021",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q022",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q023",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q024",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q025",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q026",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q027",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q028",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q029",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q030",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q031",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q032",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q033",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q034",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q035",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q036",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q037",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q038",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q039",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q040",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q041",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q042",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q043",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q044",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q045",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q046",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q047",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q048",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q049",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q050",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q051",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q052",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q053",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q054",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q055",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q056",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q057",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q058",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q059",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q060",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q061",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q062",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q063",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q064",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q065",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q066",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q067",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q068",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q069",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q070",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q071",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q072",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q073",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q074",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q075",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q076",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q077",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q078",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q079",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    },
+    {
+      "query_id": "q080",
+      "provider": "hitmoz",
+      "error": "All mirrors failed: 403 from https://hitmo.me"
+    }
+  ],
+  "note": "Read-only discovery only. No imports, production DB writes, approvals, or ledger changes.",
+  "reconciliation": {
+    "source_run_id": 46694760770,
+    "source_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46694760770",
+    "recovery_run_id": "46700680766",
+    "recovery_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46700680766",
+    "query_count": 101,
+    "downloaded_queries": 87,
+    "single_target_queries_with_audio": 82,
+    "ambiguous_target_queries_with_audio": 5,
+    "queries_without_downloaded_audio": 14,
+    "downloaded_valid_audio_files": 93,
+    "downloaded_audio_by_provider": {
+      "hitmos_fm": 82,
+      "soundcloud": 11
+    },
+    "raw_source_match_rows": 2479,
+    "raw_source_matches_by_provider": {
+      "hitmos_fm": 2450,
+      "soundcloud": 21,
+      "youtube": 8
+    },
+    "hitmos_exact_match_rows": 82,
+    "hitmos_exact_match_queries": 76,
+    "hitmos_exact_target_id_candidates": 81,
+    "audio_ready_rows_added": 88,
+    "audio_ready_track_ids_added": 82,
+    "audio_ready_total_rows": 115,
+    "audio_ready_total_distinct_yandex_ids": 106,
+    "manual_recovery_rows_removed": 80,
+    "manual_recovery_rows_added": 3,
+    "manual_recovery_total_rows": 346,
+    "manual_recovery_distinct_source_ids": 346,
+    "ambiguous_manual_rows_updated": 10,
+    "no_audio_manual_rows_updated": 11,
+    "ffprobe_verified_mp3_files": 93,
+    "all_sha256_and_size_checks_passed": true,
+    "production_db_changed": false,
+    "imports_or_approvals_performed": false,
+    "exceptions_ledger_changed": false
+  }
+}

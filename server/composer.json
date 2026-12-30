@@ -1,0 +1,23 @@
+{
+  "name": "celikom/server",
+  "description": "CELIKOM versioned API and private audio streaming",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.3",
+    "ext-pdo": "*",
+    "ext-pdo_mysql": "*",
+    "ext-fileinfo": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Celikom\\": "src/"
+    }
+  },
+  "scripts": {
+    "test": "@php tests/database.php"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}
