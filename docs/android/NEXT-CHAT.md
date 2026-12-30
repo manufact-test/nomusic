@@ -1,6 +1,22 @@
-# CELIKOM Android — A1-607 / A1-608 (30.12.2026), после проверки 100.67
+# CELIKOM Android — A1-607 / A1-608: приватная 100.68 собрана (30.12.2026)
 
 Владелец проверил 100.67 / 24025695 на HONOR 50. Ранний APPROVED из A1-606 ушёл, но на «Груз — Цинк Уродов» UI оставался pending после слышимой подмены; выход/возвращение исправили показ. Отдельно в Suggest кнопка отправки могла остаться заблокированной после отмены до POST, до повторного выбора песни. Две задачи разделены, без изменения механизма воспроизведения.
+
+## Актуальный статус релиза 100.68
+
+- PR [#186](https://github.com/manufact-test/nomusic/pull/186) объединён в `main`; merge commit `bc37398493e04b4c04443f646bbe49cf0262cdfd`, PR head `0e2ae50ff5e012e653b3f3d76f3ccc4795de923c`.
+- Исходный commit приватной сборки: `3f70b0847f802e30c87bbf673bbbcbb0bde88bd8`.
+- CELIKOM **100.68 / versionCode 24025696**, package `pro.celikom.yandex.nativeclonelab`, install mode только `UPDATE_EXISTING` поверх **100.67 / 24025695**.
+- Обычный APK: `CELIKOM-10068-24025696.apk`, **72 675 366 байт**, SHA-256 `72835210d0b1f295e0d8bfa042ce1bd613fba56e46660bf67032270ae836cb0d`.
+- Android manifest `versionName`: `2025.10.4 #120.1gpr`; CELIKOM release/versionCode — 100.68 / 24025696.
+- Owner workflow [#52827701027](https://github.com/manufact-test/nomusic/actions/runs/52827701027): `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS`; first-install gate SKIPPED. A1-562 [#52827701029](https://github.com/manufact-test/nomusic/actions/runs/52827701029), A1-563 [#52827701049](https://github.com/manufact-test/nomusic/actions/runs/52827701049) и owner prebuild [#52824550799](https://github.com/manufact-test/nomusic/actions/runs/52824550799) — SUCCESS.
+- Постоянный owner signer сохранён: SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. `apksigner verify` и signer gate прошли в owner workflow.
+- CMS transport: artifact ID `18273705544`, ZIP SHA-256 `33368bb2d9a405391ede010c884f58a9cbeddd708814c2910bcadc655333462e`; CMS SHA-256 `0b8ae0114498ca4a30251e0dd6c9139ac89c7dc02552807833b33b485b20f91f`. Artifact содержал только зашифрованный CMS и метаданные; plaintext APK не загружался в GitHub.
+- Временный transport certificate SHA-256 `37:D0:E6:6B:12:A4:F2:AC:4E:DC:76:41:88:3D:85:79:A5:85:97:4B:DA:32:20:2C:B4:0D:E0:FD:83:CD:0F:7F`. Стандартный сертификат восстановлен: `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`; временный закрытый ключ удалён. Постоянная APK-подпись не менялась.
+- **Runtime не подтверждён:** `native_runtime_tested=false`, Redroid guest APEX/init infrastructure failure. Владелец должен проверить 100.68 на HONOR 50; не называть APK runtime-tested.
+- Никаких Stable/OTA/Floki/Store или публичных релизов. Следующий шаг — ручная проверка владельцем; новую APK не собирать без отдельного поручения.
+
+---
 
 ## A1-607 — UI-only подтверждение реального чтения
 Диагностика `CELIKOM-A1-Diagnostics-1798657251137.txt` (5642 строки): rev30 / publisher digest d3264a10bcf6de8f, FileInfo 53151354 (451), DTO_PATCH applied (458), коррелированные CIPHER/CODEC_START/AUDIOTRACK_PLAY (474–478); Window APPROVED, UI PENDING (505–507), повтор rev30/32/36. A1-603 UI playback gate CONFIRMED отсутствует в экспорте. A1-591 active-source status ID-B успешно подтверждал текущий Source (485,975,1842), даже когда собственный setter ID/selected MediaItem witness могли отсутствовать. Экспорт заканчивается до последующего возврата в окно; точную причину восстановления после экспорта не считать доказанной.
@@ -12,13 +28,13 @@
 
 Историю сверили: A1-592 (100.56→100.57) убрала destructive pre-POST clear и 45-секундное отдельное ID-B ожидание, 100.57 имела две принятые заявки на устройстве. A1-600 (100.62) убрала дублирующие live Source проверки, сохранила fresh exact GET на том же song и единственный live fence непосредственно перед POST. A1-601 запретила повторный авто-read из payload. Не возвращать эти провальные механизмы! A1-608 только при definite local TRACK_CHANGED до POST и том же точном Snapshot, ID, account scope, свежем verified NONE/NONE проверяет существующую память GET (не делает дополнительной сетевой/Source проверки), не сбрасывает статус/lease и освобождает кнопку с прежним сообщением «Не удалось проверить песню. Попробуйте ещё раз.». Повторное нажатие остаётся явным, защищено неизменным нативным final exact check. Никакого автоматического POST или повтора неоднозначной сетевой ошибки; если proof всё ещё отсутствует, POST не отправится и можно нажать ещё раз без навигации. Другой трек/account/несвежий lease/не NONE — прежний fail-closed. Никаких изменений backend, POST/Upload gates и API.
 
-Source-only, никакой APK или Stable/OTA/Floki/Store. Перед частной APK по штатному UPDATE_EXISTING owner workflow использовать следующий свободный номер 100.68 / 24025696 только если свободны, прежнюю подпись, один запуск и обычный файл .apk. Проверить на HONOR: новое audio pending→approval с навигацией, фактическое слышимое включение и оба CTA; Suggest на обычном треке при временном Source gap, повторной явной отправке, без ложной зелёной карточки и без дубля. Автотесты не заменяют физический звук.
+PR #186 объединён; приватная CELIKOM 100.68 / 24025696 собрана и передана владельцу в виде обычного подписанного APK. Установка только поверх 100.67 через UPDATE_EXISTING. Runtime на HONOR 50 ещё не подтверждён: проверить audio PENDING→approval с навигацией, фактическое слышимое включение и оба UI CTA; отдельно Suggest при временном Source gap, явный повтор без навигации, без ложной зелёной карточки и без дубля POST. Автотесты не заменяют физический звук. Stable/OTA/Floki/Store не затрагивались.
 
 ---
 
-# CELIKOM Android — передача основного APK-релизного процесса (30.12.2026)
+# Архивный снимок APK-релизного процесса после A1-606 (30.12.2026; до A1-607/608)
 
-> Этот блок — актуальная точка входа для следующего чата. Историю A1-606/A1-604 ниже не удалять: она остаётся техническим контекстом. Общий порядок APK-релизов — в [APK-RELEASE-PLAYBOOK.md](APK-RELEASE-PLAYBOOK.md).
+> Исторический снимок состояния до релиза 100.68. Текущий статус и последняя версия находятся в начале этого файла; не использовать 100.67 как текущую версию.
 
 ## Текущий статус
 

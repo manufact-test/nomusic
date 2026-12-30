@@ -22,7 +22,7 @@
    - PR действительно merged;
    - source commit и точный diff относительно принятой базы;
    - нет ли более свежего релиза или занятого versionCode.
-3. Уточнить базовую установленную версию. Для последнего релиза A1-606 это 100.66 / 24025694. A1-606 APK 100.67 / 24025695 уже выпущена; её versionCode нельзя использовать повторно.
+3. Уточнить базовую установленную версию. Для последнего релиза A1-607/608 это 100.67 / 24025695. CELIKOM 100.68 / 24025696 уже выпущена; её versionCode нельзя использовать повторно.
 4. Проверить, что задача действительно требует новой APK и владелец поручил её собрать. Если пользователь прислал только диагностику или просит изучить поведение — сначала анализ, без сборки.
 
 ## 2. Версия и область изменений
@@ -62,6 +62,8 @@
 5. Перед следующим запуском проверить текущий HEAD и diff. Не делать слепых повторов.
 
 Полезный урок A1-606: несколько prebuild запусков остановились на устаревших ожиданиях 24025694 в guard-тестах. Были точечно согласованы текущие проверки A1-498 и A1-563 с 24025695, после чего A1-562, A1-563 и owner prebuild прошли. Это не повод заранее переписывать все исторические номера.
+
+A1-607/608: после PR #186 и точечного обновления активных version guards один owner workflow выполнил validate и build в одном запуске; first-install gate остался SKIPPED, A1-562/A1-563 прошли. После расшифровки CMS стандартный transport certificate восстановлен, временный закрытый ключ удалён. Повторную APK-сборку не запускать.
 
 ## 4. Единственный owner build
 
@@ -146,12 +148,17 @@ GitHub Actions artifact намеренно содержит зашифрован
 
 ---
 
-## Последний подтверждённый релиз A1-606
+## Последний подтверждённый релиз A1-607/608
 
-- PR #185, merge commit `50c70872644b3c9bdbd07c1afb8f921ec7779b9e`.
-- Source commit сборки: `b9148f8c8066a037b3db5411ad7eb73cbe708b36`.
-- Owner workflow run #52814935225 — оба job SUCCESS.
-- CELIKOM 100.67 / 24025695, UPDATE_EXISTING over 100.66 / 24025694.
-- APK: `CELIKOM-10067-24025695.apk`, 72 671 270 bytes.
-- SHA-256: `1031f54d67bf7663cc7820a86f7d555e99792d18680df53b3e22f679d058e10f`.
-- Runtime на HONOR 50 ещё не подтверждён; ждать обратную связь владельца.
+- PR #186, merge commit `bc37398493e04b4c04443f646bbe49cf0262cdfd`; PR head `0e2ae50ff5e012e653b3f3d76f3ccc4795de923c`.
+- Source commit сборки: `3f70b0847f802e30c87bbf673bbbcbb0bde88bd8`.
+- Owner workflow run #52827701027 — оба job SUCCESS; first-install gate SKIPPED.
+- A1-562 #52827701029, A1-563 #52827701049 и owner prebuild #52824550799 — SUCCESS.
+- CELIKOM 100.68 / 24025696, UPDATE_EXISTING over 100.67 / 24025695.
+- APK: `CELIKOM-10068-24025696.apk`, 72 675 366 bytes.
+- SHA-256: `72835210d0b1f295e0d8bfa042ce1bd613fba56e46660bf67032270ae836cb0d`.
+- Package: `pro.celikom.yandex.nativeclonelab`; Android manifest versionName `2025.10.4 #120.1gpr`.
+- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- CMS artifact #18273705544: ZIP SHA-256 `33368bb2d9a405391ede010c884f58a9cbeddd708814c2910bcadc655333462e`; CMS SHA-256 `0b8ae0114498ca4a30251e0dd6c9139ac89c7dc02552807833b33b485b20f91f`. В GitHub загружался только зашифрованный CMS, не plaintext APK.
+- Временный transport cert SHA-256 `37:D0:E6:6B:12:A4:F2:AC:4E:DC:76:41:88:3D:85:79:A5:85:97:4B:DA:32:20:2C:B4:0D:E0:FD:83:CD:0F:7F`; стандартный cert восстановлен (SHA-256 `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`), временный закрытый ключ удалён.
+- Runtime на HONOR 50 не подтверждён; native_runtime_tested=false, Redroid guest APEX/init infrastructure failure.
