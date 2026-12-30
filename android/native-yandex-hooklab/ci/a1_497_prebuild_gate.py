@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A1-496 fail-closed scoped prebuild gate against OWNER GO 24025620 source."""
-# A1-602 private build gate: same-song CELIKOM bytes plus PLAYING UI only; private 100.64 UPDATE_EXISTING over 100.63; audio and identity remain untouched.
+# A1-603 rollback checkpoint: retain the delivered 100.64 / 24025692 private UPDATE_EXISTING version guard; no APK build is authorized in this phase.
 from pathlib import Path
 import os,subprocess,sys,json,datetime as dt,ast
 ROOT=Path(__file__).resolve().parents[3]
@@ -55,7 +55,6 @@ ALLOWED={
     "android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs",
     "android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py",
     "android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py",
-    "android/native-yandex-hooklab/ci/test_a1_602_approved_playback_gate.py",
     "android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py",
     "android/native-yandex-hooklab/ci/test_a1_563_idb_contribution_status.py",
     "android/native-yandex-hooklab/ci/a1_564_decoder_gap_probe.py",

@@ -119,10 +119,7 @@ def main():
     assert "initialActionBridge=initialActionDispatchAllowed" in current_web
     assert '"upload-config".equals(action)||"suggest-presence".equals(action)' in current_web
     assert "IDB_PRESENCE_WEBVIEW_PAYLOAD" in current_web
-    assert 'if(currentSongState.approvedAudioWaiting!==true)checkSuggestionRequest();' in current_js
-    assert 'renderCurrentSong(currentSongState);' in current_js
-    assert 'const approvedWaiting=approved&&currentSongState.approvedAudioWaiting===true' in current_js
-    assert 'const approvedPlaybackConfirmed=approved&&currentSongState.approvedAudioPlaybackConfirmed===true;' in current_js
+    assert 'if(!p.hidden){checkSuggestionRequest();renderCurrentSong(currentSongState);}' in current_js
     assert 'case "upload-config":\n                background.refreshContributionStatusForRead();' in current_web
     assert '"contribution",contributionPayload' in current_web
     assert 'contributionPayload.put("refreshing",contribution.refreshing);' in current_web
@@ -476,7 +473,7 @@ def main():
     assert request_track.count("stillCurrent.getAsBoolean()")==1
     assert request_track.index("String token=access(generation)") < request_track.index("stillCurrent.getAsBoolean()") < request_track.index("submitTrackMultipart(")
 
-    # Release guard stays strict for approved product sources and permits only private A1-602 100.64 UPDATE_EXISTING over 100.63; protected ID-A/ID-B identity and audio core remain unchanged.
+    # Release guard stays strict for approved product sources and retains the delivered private 100.64 / 24025692 UPDATE_EXISTING version guard over 100.63; protected ID-A/ID-B identity and audio core remain unchanged.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -607,9 +604,14 @@ def main():
         "android/native-yandex-hooklab/ci/test_a1_495_status.py",
         # A1-588: paired strict one-slot UI regression assertion; no audio edits.
         "android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py",
-        # A1-602: approved-audio proof-only regression + source-only CI branch trigger.
+        # A1-603: the A1-602 proof test is removed; its historical deletion and CI cleanup remain scope-audited.
         "android/native-yandex-hooklab/ci/test_a1_602_approved_playback_gate.py",
         ".github/workflows/android-a1-506-restore-1002-check.yml",
+        # A1-603 handoff/history is documentation-only; protected source checks remain strict.
+        "docs/android/CELIKOM-A1-598-10060-ANDROID-AUDIO-FIRST-PLAY-AND-NOTIFICATION-TZ-20261229.md",
+        "docs/android/CELIKOM-A1-602-10064-APPROVED-AUDIO-ACTUAL-PLAYBACK-GATE-HANDOFF-20261229.md",
+        "docs/android/CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md",
+        "docs/android/NEXT-CHAT.md"
     }
     unexpected = sorted(set(changed) - allowed)
     assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"

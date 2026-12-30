@@ -23,34 +23,12 @@ const shadeSource = readFileSync(resolve(
 const backgroundSource = readFileSync(resolve(
   here, "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java"
 ), "utf8");
-const exitSource = readFileSync(resolve(
-  here, "../app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java"
-), "utf8");
 assert.match(shadeSource,/background==null\?this\.catalogue:background\.presence\(\)/,
   "shade actions read the same verified background catalogue as the menu");
-assert.match(shadeSource,/approvedAudioPlaybackConfirmed\(/,
-  "notification and main window use the same read+PLAYING latch");
 assert.match(shadeSource,/if\(background==null\)\s+catalogue\.observe\(/,
   "shade does not issue a second metadata/HTTP check when background is ready");
 assert.doesNotMatch(backgroundSource,/hasFreshVerifiedNoneForSuggest\(/,
   "the A1-580 byte-pinned background must stay unchanged");
-assert.match(javaSource,/String versionLabel=new NativeWindowSongPresence\.View/);
-assert.match(javaSource,/approvedAudioPlaybackConfirmed\(/,
-  "APPROVED alone must not claim CELIKOM playback");
-assert.match(javaSource,/markApprovedAudioReadProof\(\s*NativeCurrentSong\.Snapshot song,String publisherTrackId,long ownerEpoch,\s*String accountScope\)/,
-  "positive-read proof is pinned to song, Publisher ID, owner and account");
-assert.doesNotMatch(javaSource,/ModeTransitionSourceReadWitness\.setUiStatusListener/,
-  "the removed A1-563 listener method must not reappear");
-assert.match(javaSource,/Версия песни CELIKOM одобрена · ожидаем подключения/,
-  "approval without selected positive bytes remains an honest waiting state");
-assert.match(javaSource,/CELIKOM-аудио поступает в плеер/,
-  "positive CELIKOM bytes plus PLAYING state get the active label");
-assert.match(exitSource,/clearApprovedAudioReadProof\(\s*state\.song,exact,state\.ownerEpoch,scope\)/,
-  "new approved-source transition clears its own account-scoped proof");
-assert.match(exitSource,/markApprovedAudioReadProof\(\s*state\.song,exact,state\.ownerEpoch,scope\)/,
-  "selected positive CELIKOM bytes confirm the current account-scoped song");
-assert.match(exitSource,/markApprovedAudioReadProof\(\s*attempt\.song,attempt\.exactIdB,attempt\.ownerEpoch,attempt\.accountScope\)/,
-  "re-prepared song is confirmed after source read and position restoration");
 assert.match(javaSource,/private static final VerifiedContributionDisplayCache VERIFIED_CONTRIBUTION_DISPLAY/,
   "a recreated WebPanel must reuse the process-scoped verified contribution display cache");
 assert.match(javaSource,/VERIFIED_CONTRIBUTION_DISPLAY\.resolve\(/,
@@ -478,28 +456,23 @@ const payload = (overrides = {}) => {
 const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) => {
   const suggest = target.q("[data-action=suggest]");
   const upload = target.q("[data-action=add]");
-  assert.equal(suggest.hidden, false, "Suggest button remains visible");
-  assert.equal(upload.hidden, false, "Upload button remains visible");
+  assert.equal(suggest.hidden, false, "suggest CTA must remain visible");
+  assert.equal(upload.hidden, false, "upload CTA must remain visible");
+  // A1-485: approved is NEVER openable; only pending audio is a
+  // verified, read-only status card. Proposals leave the upload form usable.
   const state=target.state;
   const verified=!!state.hasTrack&&state.signed===true
     &&state.statusIdentityVerified===true
     &&state.versionStatus==="pending"&&!state.versionStatusRefreshing;
-  const waiting=state.versionStatus==="approved"
-    &&state.approvedAudioWaiting===true
-    &&state.approvedAudioPlaybackConfirmed!==true
-    &&state.hasTrack&&state.signed===true&&!state.versionStatusRefreshing;
-  const noneSuggest=!state.versionStatusRefreshing&&state.versionStatus==="none"
-    &&state.canSuggest&&state.signed;
-  const noneUpload=!state.versionStatusRefreshing&&state.versionStatus==="none"
-    &&state.canUpload&&state.signed;
-  const allowedSuggest=waiting||state.versionStatus!=="approved"&&(noneSuggest||verified);
-  const allowedUpload=waiting||state.versionStatus!=="approved"&&(noneUpload||verified);
-  assert.equal(suggest.disabled,!allowedSuggest,"Suggest native/UI permission consistency");
-  assert.equal(upload.disabled,!allowedUpload,"Upload native/UI permission consistency");
-  assert.equal(suggest.disabled,suggestDisabled);
-  assert.equal(upload.disabled,uploadDisabled);
-  assert.equal(suggest.dataset.version,version);
-  assert.equal(upload.dataset.version,version);
+  const approved=state.versionStatus==="approved";
+  assert.equal(suggest.disabled,approved||!(!state.versionStatusRefreshing&&state.versionStatus==="none"
+    &&state.canSuggest&&state.signed||verified),
+    "top-level Suggest requires a verified catalogue status, while inner button keeps its slot");
+  assert.equal(upload.disabled,approved||!(!state.versionStatusRefreshing&&state.versionStatus==="none"
+    &&state.canUpload&&state.signed||verified),
+    "upload must be disabled when approved, or otherwise require verified action");
+  assert.equal(suggest.dataset.version, version);
+  assert.equal(upload.dataset.version, version);
 };
 
 ui.renderCurrentSong(payload());
@@ -1746,27 +1719,14 @@ assert.equal(duplicateUi.q("[data-upload-form]").hidden,true);
 assert.equal(duplicateUi.q("[data-version-status]").textContent,"Версия песни CELIKOM на проверке");
 assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,"Версия уже на\u00a0проверке");
 assert.match(duplicateUi.q("[data-upload-result-note]").textContent,/администраторов на\u00a0проверке/);
-const waitingState=payload({stateSequence:2,versionStatus:"approved",
- versionLabel:"Версия песни CELIKOM одобрена · ожидаем подключения",statusIdentityVerified:true,
- approvedAudioWaiting:true,approvedAudioPlaybackConfirmed:false,
- canSuggest:false,canUpload:false});
-duplicateUi.renderCurrentSong(waitingState);
-assert.equal(duplicateUi.q("[data-action=suggest]").disabled,false);
-assert.equal(duplicateUi.q("[data-action=add]").disabled,false);
-assert.equal(duplicateUi.q("[data-suggest-panel]").hidden,false);
-assert.equal(duplicateUi.q("[data-upload-panel]").hidden,false);
-assert.equal(duplicateUi.q("[data-version-status]").textContent,"Версия песни CELIKOM одобрена · ожидаем подключения");
-assert.equal(duplicateUi.q("[data-suggest-submit]").hidden,true);
-assert.equal(duplicateUi.q("[data-upload-form]").hidden,true);
-duplicateUi.renderCurrentSong(payload({stateSequence:3,versionStatus:"approved",
- versionLabel:"CELIKOM-аудио поступает в плеер",statusIdentityVerified:true,
- approvedAudioWaiting:false,approvedAudioPlaybackConfirmed:true,
+duplicateUi.renderCurrentSong(payload({stateSequence:2,versionStatus:"approved",
+ versionLabel:"Версия песни CELIKOM доступна для подмены",statusIdentityVerified:true,
  canSuggest:false,canUpload:false}));
 assert.equal(duplicateUi.q("[data-action=suggest]").disabled,true);
 assert.equal(duplicateUi.q("[data-action=add]").disabled,true);
 assert.equal(duplicateUi.q("[data-suggest-panel]").hidden,true);
 assert.equal(duplicateUi.q("[data-upload-panel]").hidden,true);
-assert.equal(duplicateUi.q("[data-version-status]").textContent,"CELIKOM-аудио поступает в плеер");
+assert.equal(duplicateUi.q("[data-version-status]").textContent,"Версия песни CELIKOM доступна для подмены");
 console.log("A1_485_APPROVED_DISABLED_PENDING_READONLY_GOLDEN_COPY_PASS");
 const htmlRights=JSON.parse(htmlLiteral[1]);
 assert.match(htmlRights,/Подтверждаю права на этот аудиофайл\./);
@@ -1815,8 +1775,8 @@ unverified.renderCurrentSong(payload({hasTrack:true,canSuggest:false,canUpload:f
 assert.equal(unverified.q("[data-action=suggest]").disabled,true);
 assert.equal(unverified.q("[data-action=add]").disabled,true);
 assert.equal(script.includes("Источник звука уточняется"),false);
-assert.ok(script.includes("canOpenSuggest=approvedWaiting?hasTrack&&allowedSigned&&!refreshing:!approved&&(canSuggest||canViewPending)"));
-assert.ok(script.includes("canOpenUpload=approvedWaiting?hasTrack&&allowedSigned&&!refreshing:!approved&&(canUpload||canViewPending)"));
+assert.ok(script.includes("canOpenSuggest=!approved&&(canSuggest||canViewPending)"));
+assert.ok(script.includes("canOpenUpload=!approved&&(canUpload||canViewPending)"));
 assert.ok(!script.includes("canOpenStatusPanel=hasTrack&&allowedSigned"));
 assert.match(javaSource,/windowPresence\.matchesPublisher\(song\.id,publisherTrackId/);
 console.log("A1_482_CATALOGUE_STATUS_PER_SONG_AND_VERIFIED_CTA_PASS");

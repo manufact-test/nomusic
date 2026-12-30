@@ -1,7 +1,7 @@
 name: CELIKOM A1-506 restore 100.2 UI and current-song gates
 on:
   push:
-    branches: [main, fix/android-a1-602-approved-audio-ui-gate-20261230]
+    branches: [main]
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
@@ -53,7 +53,5 @@ jobs:
           java -cp "$OUT" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
           java -cp "$OUT" pro.celikom.a1exitwitness.NativeCurrentSongTest
           java -cp "$OUT" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
-      - name: Execute actual Java approved-audio PLAYING proof regressions
-        run: python3 android/native-yandex-hooklab/ci/test_a1_602_approved_playback_gate.py
       - name: Parse embedded panel JavaScript and exercise real Suggest/Upload UI
         run: node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs

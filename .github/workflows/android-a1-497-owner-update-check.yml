@@ -178,7 +178,6 @@ jobs:
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
           # A1-580: exercise Suggest form -> exact ID-B -> GET response -> pending view.
           python3 -B "$ci/test_a1_563_idb_contribution_status.py" "a3227f5c3929a4ba537f7d96c6485490d44c8fbf"
-          python3 android/native-yandex-hooklab/ci/test_a1_602_approved_playback_gate.py
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
           module_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java"
           native_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/app/src/main/java"

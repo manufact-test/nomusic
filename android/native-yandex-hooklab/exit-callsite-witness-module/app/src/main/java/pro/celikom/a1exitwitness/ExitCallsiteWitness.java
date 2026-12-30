@@ -8850,14 +8850,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             +state.ownerEpoch+"|"+exact;
         if(!approvedSourceRefreshGate.observe(identity,selected.previousSource,
                 selected.previousGeneration,status))return;
-        NativeCelikomWebPanel.clearApprovedAudioReadProof(
-            state.song,exact,state.ownerEpoch,scope);
         // A newer approved status can arrive after this same source has
         // already opened CELIKOM bytes. Never restart correct audio.
         if(MODE_TRANSITION_READ_WITNESS.hasSelectedCelikomPositiveRead(
                 selected.previousGeneration,state.ownerEpoch)) {
-            NativeCelikomWebPanel.markApprovedAudioReadProof(
-                state.song,exact,state.ownerEpoch,scope);
             emitFileInfoCorrelation(exact,"A1_598_APPROVED_SOURCE_REFRESH",
                 "ALREADY_SELECTED_CELIKOM_BYTES_NO_ACTION");
             return;
@@ -8945,12 +8941,6 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(approvedRefreshAttempt!=attempt)return;
             approvedRefreshAttempt=null;
         }
-        if(success)
-            NativeCelikomWebPanel.markApprovedAudioReadProof(
-                attempt.song,attempt.exactIdB,attempt.ownerEpoch,attempt.accountScope);
-        else
-            NativeCelikomWebPanel.clearApprovedAudioReadProof(
-                attempt.song,attempt.exactIdB,attempt.ownerEpoch,attempt.accountScope);
         emitFileInfoCorrelation(attempt.exactIdB,
             "A1_598_APPROVED_SOURCE_REFRESH",
             success?"FRESH_CELIKOM_SELECTED_READ_AND_POSITION_VERIFIED":reason);
