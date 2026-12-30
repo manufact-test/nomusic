@@ -749,6 +749,12 @@ final class NativeCelikomWebPanel {
             ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
                 "WINDOW_STATUS_PAYLOAD",displayedStatus.toUpperCase(java.util.Locale.ROOT),
                 0L,"CTA_S"+(canSuggest?"1":"0")+"_U"+(canUpload?"1":"0"));
+            if("approved".equals(displayedStatus)&&!"approved".equals(presence.status)
+                    &&ExitCallsiteWitness.confirmedUiPlaybackPublisherFor(
+                        state,catalogueStatusSessionScope())!=null)
+                ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
+                    "A1_611_UI_PROVEN_PLAYBACK_OVERRIDE","APPROVED",0L,
+                    "CATALOGUE_"+presence.status.toUpperCase(java.util.Locale.ROOT));
             if("approved".equals(displayedStatus))
                 ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
                     "A1_604_UI_APPROVAL_PRESENTATION",
@@ -810,8 +816,9 @@ final class NativeCelikomWebPanel {
             presence.status,state==null?"unknown":state.versionStatus,
             selected&&state.hasPublisherIdentity()
                 &&!state.versionStatusRefreshing,
-            selected&&songState.hasSignedGrantApproval(
-                state.song,state.ownerEpoch));
+            selected&&songState.hasSignedGrantApproval(state.song,state.ownerEpoch)
+                ||selected&&ExitCallsiteWitness.confirmedUiPlaybackPublisherFor(
+                    state,catalogueStatusSessionScope())!=null);
     }
 
     private boolean canSuggestWindow(NativeCurrentSong.State state,String status,

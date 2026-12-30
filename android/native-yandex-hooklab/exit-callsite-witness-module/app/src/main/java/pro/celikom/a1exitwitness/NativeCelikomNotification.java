@@ -196,7 +196,11 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             state.song.id,state.song.revision,state.ownerEpoch);
         boolean matched=catalogueId!=null&&catalogue.matchesPublisher(
             state.song.id,catalogueId,state.song.revision,state.ownerEpoch);
+        String playbackScope=NativeCelikomBackgroundPresence.sessionScope(targetContext,owner);
+        boolean confirmedPlayback=ExitCallsiteWitness.confirmedUiPlaybackPublisherFor(
+            state,playbackScope)!=null;
         boolean positiveEvidence="approved".equals(state.versionStatus)
+            ||confirmedPlayback
             ||"pending".equals(state.versionStatus)
             ||songState.hasSignedGrantApproval(state.song,state.ownerEpoch)
             ||exact!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
@@ -206,10 +210,10 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         String status=NativeWindowSongPresence.selectedVersionStatus(
             view.status,state.versionStatus,state.hasPublisherIdentity()
                 &&!state.versionStatusRefreshing,
-            songState.hasSignedGrantApproval(state.song,state.ownerEpoch));
+            confirmedPlayback||songState.hasSignedGrantApproval(state.song,state.ownerEpoch));
         boolean playbackNotConfirmed=ExitCallsiteWitness.approvalUiWaitingForPlayback(
             state,matched?catalogueId:null,
-            NativeCelikomBackgroundPresence.sessionScope(targetContext,owner),status);
+            playbackScope,status);
         boolean approvalPendingPlayback=matched&&playbackNotConfirmed
             &&"approved".equals(status);
         // Pending/approved-but-not-playing actions reopen read-only status cards.
@@ -230,7 +234,11 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             :contributionView.notificationLabel();
         // The independent contribution GET can report approval before the
         // catalogue view catches up. Never let it bypass the same playback latch.
-        if(playbackNotConfirmed&&contributionView!=null
+        if(confirmedPlayback) {
+            String requestLabel=contributionView==null?"":contributionView.suggestionLabel();
+            contributionLabel=requestLabel.isEmpty()?"Версия доступна":
+                requestLabel+" · Версия доступна";
+        } else if(playbackNotConfirmed&&contributionView!=null
                 &&"approved".equals(contributionView.audioStatus))
             contributionLabel=new NativeTrackContributionPresence.View(
                 contributionView.available,contributionView.refreshing,

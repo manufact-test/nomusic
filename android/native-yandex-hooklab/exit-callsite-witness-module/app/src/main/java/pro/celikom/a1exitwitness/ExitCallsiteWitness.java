@@ -8959,14 +8959,37 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final java.util.concurrent.atomic.AtomicBoolean approvedUiCheckQueued=
         new java.util.concurrent.atomic.AtomicBoolean();
 
-    static boolean approvedUiPlaybackConfirmed(NativeCurrentSong.State state,
-            String publisherId,String scope) {
+    // A1-611: a weak reference to the witness that established the existing
+    // exact selected-read+PLAYING latch. It supplies the current MediaSession
+    // for read-only rendering, not a new identity resolver or audio hook.
+    private static volatile java.lang.ref.WeakReference<ExitCallsiteWitness> approvedUiWitnessOwner=
+        new java.lang.ref.WeakReference<>(null);
+
+    /** The proved playing publisher belongs to this exact selected snapshot,
+     * session, account and owner. Never copy a metadata candidate or ID-B into
+     * the action identity, nor confer permission to upload/suggest. */
+    static String confirmedUiPlaybackPublisherFor(NativeCurrentSong.State state,String scope) {
         NativeOwnerControlPlane control=nativeOwnerControl;
-        return state!=null&&state.song!=null&&state.signedIn&&!state.sessionSuspended
-            &&control!=null&&control.enabled()&&control.hasSession()
-            &&control.ownerEpoch()==state.ownerEpoch
-            &&APPROVED_UI_PLAYBACK.confirmedFor(state.song,state.revision,state.ownerEpoch,
-                publisherId,scope);
+        ExitCallsiteWitness witness=approvedUiWitnessOwner.get();
+        NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+        if(state==null||state.song==null||live==null||live.song!=state.song
+                ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch
+                ||!state.signedIn||!live.signedIn||state.sessionSuspended||live.sessionSuspended
+                ||control==null||!control.enabled()||!control.hasSession()
+                ||control.ownerEpoch()!=state.ownerEpoch||witness==null
+                ||scope==null||scope.isEmpty()
+                ||!scope.equals(NativeCelikomBackgroundPresence.sessionScope(
+                    witness.approvedRefreshContext,control)))return null;
+        Object session=witness.selectedPublisherMediaSession();
+        String id=APPROVED_UI_PLAYBACK.confirmedPublisherFor(state.song,state.revision,
+            state.ownerEpoch,scope,session,live.hasPublisherIdentity()?live.publisherTrackId:null);
+        NativeCurrentSong.State after=CURRENT_CUSTOMER_SONG.state();
+        return id!=null&&after!=null&&after.song==state.song&&after.revision==state.revision
+            &&after.ownerEpoch==state.ownerEpoch&&after.signedIn&&!after.sessionSuspended
+            &&(!after.hasPublisherIdentity()||id.equals(after.publisherTrackId))
+            &&control==nativeOwnerControl&&control.ownerEpoch()==state.ownerEpoch
+            &&control.hasSession()&&control.enabled()
+            &&session==witness.selectedPublisherMediaSession()?id:null;
     }
 
     // A1-604: track the actual audio moderation transition, independently of
@@ -8990,9 +9013,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         // The real playback proof below remains strictly owner-epoch scoped.
         if(!live.signedIn||!control.enabled()||live.sessionSuspended
                 ||control.ownerEpoch()!=state.ownerEpoch||scope==null||scope.isEmpty())return false;
+        // The metadata catalogue can report UNKNOWN or the wrong edition's
+        // NONE while the selected playback is already positively confirmed.
+        // Use the independently proved ID only for the existing UI transition,
+        // and never clear it on a metadata-only conflict.
+        String confirmed=confirmedUiPlaybackPublisherFor(state,scope);
         return APPROVED_UI_TRANSITION.shouldHold(state.song,state.revision,state.ownerEpoch,
-            publisherId,scope,audioStatus,
-            approvedUiPlaybackConfirmed(state,publisherId,scope));
+            confirmed!=null?confirmed:publisherId,scope,
+            confirmed!=null?"approved":audioStatus,confirmed!=null);
     }
 
     private void observeApprovedUiCatalogueStatus() {
@@ -9219,6 +9247,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         if(APPROVED_UI_PLAYBACK.confirm(state.song,state.revision,state.ownerEpoch,
                 id,scope,session,true,true)) {
+            approvedUiWitnessOwner=new java.lang.ref.WeakReference<>(this);
             lastApprovedUiCheckReason="";
             emitCurrentSongStatusTrace(live,"A1_603_UI_PLAYBACK_GATE","CONFIRMED",
                 0L,"SELECTED_EXACT_CELIKOM_READ_AND_PLAYING");
