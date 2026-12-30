@@ -207,10 +207,11 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             view.status,state.versionStatus,state.hasPublisherIdentity()
                 &&!state.versionStatusRefreshing,
             songState.hasSignedGrantApproval(state.song,state.ownerEpoch));
-        boolean approvalPendingPlayback=matched&&currentOwner&&owner.enabled()
-            &&"approved".equals(status)
+        boolean playbackNotConfirmed=currentOwner&&owner.enabled()
             &&!ExitCallsiteWitness.approvedUiPlaybackConfirmed(state,catalogueId,
                 NativeCelikomBackgroundPresence.sessionScope(targetContext,owner));
+        boolean approvalPendingPlayback=matched&&playbackNotConfirmed
+            &&"approved".equals(status);
         // Pending/approved-but-not-playing actions reopen read-only status cards.
         // The native panel still enforces the unchanged actual version and POST gates.
         boolean readOnlyPending=matched&&currentOwner&&!state.sessionSuspended
@@ -227,7 +228,9 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         // Never mutate the verified request or audio status used by submission.
         String contributionLabel=contributionView==null?""
             :contributionView.notificationLabel();
-        if(approvalPendingPlayback&&contributionView!=null
+        // The independent contribution GET can report approval before the
+        // catalogue view catches up. Never let it bypass the same playback latch.
+        if(playbackNotConfirmed&&contributionView!=null
                 &&"approved".equals(contributionView.audioStatus))
             contributionLabel=new NativeTrackContributionPresence.View(
                 contributionView.available,contributionView.refreshing,
