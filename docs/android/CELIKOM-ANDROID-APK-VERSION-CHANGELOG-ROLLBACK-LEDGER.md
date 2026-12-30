@@ -1,3 +1,16 @@
+## A1-603 — 30.12.2026: OWNER REJECTED 100.64 UI RESULT — CORRECTED TASK / 100.65 NEXT
+
+- Owner installed/tested CELIKOM 100.64 / versionCode 24025692 and supplied screenshot plus diagnostic CELIKOM-A1-Diagnostics-1798616802777.txt. The screenshot shows the unrequested label "Версия песни CELIKOM одобрена · ожидаем подключения"; owner explicitly rejected that UI and clarified the real task. 100.64 is **not accepted** for runtime/UI behavior. Do not mark HONOR 50 PASS.
+- Current main HEAD at handoff: 4d78cd3db5928ed313bc66474581df3374ddbfc8; A1-602 source merge 3f53b57133a48825946fd44d2f86de97d0284ded; build marker 967cb5601f34e93eb40b1e44e6d9f389898b575b; PR #182 merged. Previous 100.63 UI baseline checkpoint: 38095acb16111f8d3bf43ca78c4798bca500d0a8.
+- Actual task: preserve prior UI, green cards and Suggest request status; never replace "Песня предложена/Предложение уже на проверке" with the invented waiting label. Only when exact current CELIKOM replacement is truly playing should both action buttons remain visible but disabled and the existing standard active label "Версия песни CELIKOM доступна для подмены" appear. Keep requestStatus and audioStatus separate; no audio-core modifications. Full scope and diagnostic summary: [A1-603 handoff](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md).
+- Diagnostic confirms V24025692, APPROVED payloads and DTO patch events, but CELIKOM_PATCHED reads at revisions 2/3 are logged as DIFFERENT_DATASOURCE; no actual decoder/PCM playback evidence was found. This is not enough to conclude that replacement audio was playing or not playing. Do not treat DTO patch/APPROVED/bytes alone as playback proof.
+- 100.64 private owner build succeeded: [Actions #52625751360](https://github.com/manufact-test/nomusic/actions/runs/52625751360). APK size 72,671,270 bytes; SHA-256 a4eae890129af3b55c611b7bfe7de3e84ed84f9263b467f2ec750f06f90e77bc; package pro.celikom.yandex.nativeclonelab; signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf. Build success is not user acceptance.
+- Next candidate: CELIKOM 100.65 / versionCode 24025693, only after checking monotonic guards and current device baseline. Private owner-signed UPDATE_EXISTING only. No first install, uninstall/data wipe, Stable/OTA/Floki/Store/public release.
+- Temporary A1-602 delivery certificate remains in .github/workflows/android-a1-497-owner-private.yml as CELIKOM_A1_PRIVATE_DELIVERY_CERT; public certificate fingerprint AF:A0:53:7B:FE:BF:15:B0:63:A7:17:3D:EA:DA:9F:53:12:E9:CD:B3:83:4F:AD:4E:C1:0E:87:40:2B:BF:E4:2D. The private key was not uploaded. Remove the one-time certificate after verifying delivery and restore the standard secure workflow. Keep version guards and history; do not reset main.
+- Source code has **not** been rolled back or corrected yet. This commit is documentation/handoff only.
+
+---
+
 ## A1-602 — 29.12.2026: APPROVED-AUDIO PLAYBACK GATE — SOURCE PARTIAL; NO APK YET
 
 - **Status:** узкая UI-proof реализация частично добавлена в main, но задача не завершена. Новая APK не собрана и владельцу не передана. Последний application-source HEAD: `eeef7a2bd8873b384d565294a4c2d7935267f9ee`; последующие изменения main — только docs-only handoff commits. Перед работой получи актуальный main HEAD.

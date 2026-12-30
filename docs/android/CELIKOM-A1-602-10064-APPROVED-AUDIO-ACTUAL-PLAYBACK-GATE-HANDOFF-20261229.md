@@ -1,3 +1,5 @@
+> **SUPERSEDED BY OWNER CLARIFICATION 30.12.2026:** this A1-602 handoff contains the incorrect waiting-label requirement «Версия песни CELIKOM одобрена · ожидаем подключения». The owner explicitly rejected that wording and clarified the real task. Do NOT implement this handoff's user-facing waiting label. Read and follow [A1-603 corrected handoff](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md) first. A1-602 remains historical evidence of what was implemented and built in 100.64.
+
 # CELIKOM A1-602 — approved audio must wait for actual playback
 ## Handoff, completion task and private APK 100.64
 
