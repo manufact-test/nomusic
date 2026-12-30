@@ -20,6 +20,17 @@ def without_a1_603_ui_only_delta(name, text):
     the exact restored checkpoint.
     """
     import difflib, hashlib
+    # A1-609/610 add exact selected-source action and UI-only audio provenance.
+    # Pin this specific reviewed delta, then run all older checkpoints unchanged.
+    a1608=old(J+name,"4aded77e4a852e55d8541a88f8f616e263caba9d")
+    current_delta="".join(difflib.unified_diff(a1608.splitlines(keepends=True),
+                                             text.splitlines(keepends=True),n=0))
+    current_expected={
+        "ModeTransitionSourceReadWitness.java":"3a1f3e0f0011c387ca519683e5f62777c1cb096ed35951d053d7688b6f86419a",
+        "ExitCallsiteWitness.java":"f61678556b6dd967a75dafa2603a07aa6212a7010a70a63a1f87329ed601aeb4",
+    }
+    assert hashlib.sha256(current_delta.encode()).hexdigest()==current_expected[name], "A1-609/610 exact delta changed"
+    text=a1608
     # A1-607 adds only passive presentation attribution and wake-ups.
     # Keep the older A1-606 / A1-604 / A1-603 exact source checks intact.
     a1606=old(J+name,"9e4a2769e02437a0d1a7bcec596d91e0d2e7ce7d")
@@ -71,6 +82,15 @@ def without_a1_603_ui_only_delta(name, text):
         for forbidden in ("dispatchOnce(", "prepareRestore(", ".stop(", ".play(",
                           ".seekTo(", "postDelayed(", "customerGet(", "customerPost("):
             assert forbidden not in added, forbidden
+    return baseline
+
+
+def without_a1_609_renderer_delta(text):
+    import difflib, hashlib
+    baseline=old(J+"NativeRendererStreamEvidence.java","4aded77e4a852e55d8541a88f8f616e263caba9d")
+    delta="".join(difflib.unified_diff(baseline.splitlines(keepends=True),
+                                      text.splitlines(keepends=True),n=0))
+    assert hashlib.sha256(delta.encode()).hexdigest()=="dac7e142bedffdb76de7d71c5675c266cd00e5366a4cb60dbf5899ad5ef1a6a0", "A1-609 exact renderer read-only delta changed"
     return baseline
 
 
@@ -632,7 +652,7 @@ class A1495(unittest.TestCase):
                          "bec5463f67627d6571bc234eb745d25abf85bc8a")
         # A1-593 reviewed exact Upload GET reuse blob: never waive Golden pin.
         self.assertEqual(git("rev-parse","HEAD:"+J+"NativeCelikomBackgroundPresence.java"),
-                         "34e8deac8041d5fb2da8b04c3a986590b4cf3050")
+                         "aa59f61e8c0a00cc501742224cf3e959560186e6")
         self.assertEqual(source(J+"NativeIdBCurrentSongIdentity.java"),
                          old(J+"NativeIdBCurrentSongIdentity.java",
                              "cc13cd0c11faef85feb043f03eacc9f226fda477"))
@@ -730,7 +750,7 @@ class A1495(unittest.TestCase):
         trace=trace[:trace_start]+trace[trace_end:]
         self.assertEqual(trace,old(J+"NativeSourceBatchTrace.java"))
 
-        renderer=source(J+"NativeRendererStreamEvidence.java")
+        renderer=without_a1_609_renderer_delta(source(J+"NativeRendererStreamEvidence.java"))
         renderer=renderer.replace(
             "interface CurrentPeriodSourceProbe { void observe(Object period,Object source,Object selectedMediaItem); }",
             "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }")
@@ -913,7 +933,7 @@ class A1495(unittest.TestCase):
     def test_a1_513_idb_witness_is_wired_to_existing_read_only_callbacks(self):
         exit_source=source(J+"ExitCallsiteWitness.java")
         stage=source(J+"StageBAudioEvidence.java")
-        renderer=source(J+"NativeRendererStreamEvidence.java")
+        renderer=without_a1_609_renderer_delta(source(J+"NativeRendererStreamEvidence.java"))
         self.assertIn("A1_571_IDB_SUBMISSION_PROOF_LATCHED",exit_source)
         self.assertIn("captureCurrentIdBContributionProofAtRendererRead(",exit_source)
         self.assertIn("media_item_revalidation=NOT_REQUIRED",exit_source)

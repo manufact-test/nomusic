@@ -1151,6 +1151,88 @@ final class NativeRendererStreamEvidence {
         }
     }
 
+    static final class ContributionSelection {
+        final WeakReference<Object> player,engine,holder,period,source,wrapper,track,album,uid;
+        final long setterEpoch;
+        final int first,second;
+        ContributionSelection(Object player,Object engine,Object[] owner,Object period,
+                Object uid,int first,int second) {
+            this.player=new WeakReference<>(player);this.engine=new WeakReference<>(engine);
+            holder=new WeakReference<>(owner[7]);this.period=new WeakReference<>(period);
+            source=new WeakReference<>(owner[1]);wrapper=new WeakReference<>(owner[2]);
+            track=new WeakReference<>(owner[3]);album=new WeakReference<>(owner[4]);
+            this.uid=new WeakReference<>(uid);setterEpoch=((Long)owner[5]).longValue();
+            this.first=first;this.second=second;
+        }
+    }
+
+    /** Contribution-only anchor for an ID-B already proved by a live status read.
+     * Never consulted by playback, new GETs, or audio admission. */
+    synchronized ContributionSelection captureContributionSelection(Object[] before) {
+        if(before==null||before.length<8||!"MATCH".equals(before[0])
+                ||!(before[5] instanceof Long))return null;
+        Object[] after=inspectA1561OwnerCurrentSourceAtRead();
+        if(!"MATCH".equals(after[0])||!before[5].equals(after[5]))return null;
+        for(int i:new int[]{1,2,3,4,7})if(before[i]==null||before[i]!=after[i])return null;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        Object player=owner==null?null:owner.player.get();
+        Object engine=owner==null?null:owner.engine.get();
+        if(player==null||engine==null)return null;
+        try {
+            Object holder=before[7],nested=holderWrapperField.get(holder),period=nested;
+            if(exactWrapperClass!=null&&exactWrapperClass.isInstance(nested))
+                period=wrapperPeriodField.get(nested);
+            Object id=currentHolderIdField.get(currentHolderInfoField.get(holder));
+            Object uid=currentPeriodUidField.get(id);
+            if(period==null||uid==null)return null;
+            ContributionSelection anchor=new ContributionSelection(player,engine,before,period,uid,
+                currentPeriodFirstIntField.getInt(id),currentPeriodSecondIntField.getInt(id));
+            return currentContributionSelectionMatches(anchor)?anchor:null;
+        } catch(Throwable unavailable) {return null;}
+    }
+
+    /** Re-read real selected player/queue/PeriodID and the same period/source.
+     * A newer unrelated setter or a missing selected MediaItem alone does not
+     * erase this proof, but an actual selection change always rejects it. */
+    synchronized boolean currentContributionSelectionMatches(ContributionSelection anchor) {
+        if(anchor==null||poisoned||earlySourceInFlight!=null)return false;
+        Object player=anchor.player.get(),engine=anchor.engine.get(),holder=anchor.holder.get();
+        Object period=anchor.period.get(),source=anchor.source.get(),uid=anchor.uid.get();
+        if(player==null||engine==null||holder==null||period==null||source==null||uid==null
+                ||anchor.wrapper.get()==null||anchor.track.get()==null||anchor.album.get()==null)
+            return false;
+        OriginalPlayerEngineLink link=originalPlayerEngineLink;
+        if(link!=null&&(link.player.get()!=player||link.engine.get()!=engine))return false;
+        boolean attached=false;
+        for(LiveQueueLink live:liveQueueLinks) {
+            Object e=live.engine.get(),h=live.holder.get();
+            if(liveQueueSlotMatches(e,h)!=1)continue;
+            if(e!=engine||h!=holder)return false;
+            attached=true;
+        }
+        if(link==null&&!attached)return false;
+        try {
+            if(originalPlayerEngineField.get(player)!=engine
+                    ||liveQueueSlotMatches(engine,holder)!=1
+                    ||!holderStillHasExactPeriod(holder,period,source)
+                    ||!originalPeriodIdStillCurrent(engine,holder))return false;
+            Object holderInfo=currentHolderInfoField.get(holder);
+            Object id=currentHolderIdField.get(holderInfo);
+            if(id==null||currentPeriodUidField.get(id)!=uid
+                    ||currentPeriodFirstIntField.getInt(id)!=anchor.first
+                    ||currentPeriodSecondIntField.getInt(id)!=anchor.second)return false;
+            return originalPlayerEngineField.get(player)==engine
+                    &&liveQueueSlotMatches(engine,holder)==1
+                    &&holderStillHasExactPeriod(holder,period,source)
+                    &&originalPeriodIdStillCurrent(engine,holder)
+                    &&currentHolderInfoField.get(holder)==holderInfo
+                    &&currentHolderIdField.get(holderInfo)==id
+                    &&currentPeriodUidField.get(id)==uid
+                    &&currentPeriodFirstIntField.getInt(id)==anchor.first
+                    &&currentPeriodSecondIntField.getInt(id)==anchor.second;
+        } catch(Throwable unavailable) {return false;}
+    }
+
     synchronized String ownerSelectedPeriodStatus(Object engine,Object holder,Object source) {
         if(engine==null)return "ENGINE_UNAVAILABLE";
         if(holder==null)return "HOLDER_UNAVAILABLE";

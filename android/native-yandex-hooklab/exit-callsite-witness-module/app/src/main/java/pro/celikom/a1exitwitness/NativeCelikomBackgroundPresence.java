@@ -54,6 +54,37 @@ final class NativeCelikomBackgroundPresence {
             }
         });
     private final NativeTrackContributionPresence contributionPresence;
+    private static final class ContributionActionAnchor {
+        final NativeCurrentSong.Snapshot song;
+        final long revision,ownerEpoch;
+        final String scope,id;
+        final NativeRendererStreamEvidence.ContributionSelection selection;
+        ContributionActionAnchor(NativeCurrentSong.State state,String scope,String id,
+                NativeRendererStreamEvidence.ContributionSelection selection) {
+            song=state.song;revision=state.revision;ownerEpoch=state.ownerEpoch;
+            this.scope=scope;this.id=id;this.selection=selection;
+        }
+        boolean matches(NativeCurrentSong.State state,String scope,String id) {
+            return state!=null&&song==state.song&&revision==state.revision
+                &&ownerEpoch==state.ownerEpoch&&Objects.equals(this.scope,scope)
+                &&Objects.equals(this.id,id);
+        }
+    }
+    private volatile ContributionActionAnchor contributionActionAnchor;
+
+    private void captureContributionActionAnchor(NativeCurrentSong.State state,
+            String scope,String exactId) {
+        if(state==null||state.song==null||exactId==null||scope==null||scope.isEmpty()
+                ||!isCurrentContributionSubmission(state,state.song,scope))return;
+        ContributionActionAnchor last=contributionActionAnchor;
+        if(last!=null&&last.matches(state,scope,exactId)
+                &&ExitCallsiteWitness.currentContributionSelectionMatches(state,exactId,last.selection))return;
+        NativeRendererStreamEvidence.ContributionSelection selection=
+            ExitCallsiteWitness.captureContributionSelection(state,exactId);
+        if(selection!=null&&isCurrentContributionSubmission(state,state.song,scope))
+            contributionActionAnchor=new ContributionActionAnchor(state,scope,exactId,selection);
+    }
+
     private volatile boolean closed;
     private volatile boolean forceContributionRefresh;
     private long unresolvedRevision=-1L,unresolvedOwnerEpoch=-1L;
@@ -143,6 +174,7 @@ final class NativeCelikomBackgroundPresence {
                             String exactRead=strictCurrentId==null
                                 ?ExitCallsiteWitness.currentA1513IdBForStatusRead(responseState)
                                 :strictCurrentId;
+                            if(exactRead!=null)captureContributionActionAnchor(responseState,scope,exactRead);
                             // Retain already verified identity for an existing
                             // in-flight GET during a brief same-source proof gap.
                             // This never authorizes a fresh GET or submission.
@@ -354,6 +386,7 @@ final class NativeCelikomBackgroundPresence {
             final String idb=strictIdb==null
                 ?ExitCallsiteWitness.currentA1513IdBForStatusRead(pinned)
                 :strictIdb;
+            if(idb!=null)captureContributionActionAnchor(pinned,scope,idb);
             traceContributionStatus(trace,"IDB_PRESENCE_ID_RESOLVE",
                 idb==null?"UNAVAILABLE":"READY",
                 idb==null?"NO_EXACT_IDB_PROOF"
@@ -547,9 +580,17 @@ final class NativeCelikomBackgroundPresence {
             NativeTrackContributionPresence.VerifiedGet accepted) {
         if(accepted==null)return false;
         NativeCurrentSong.State current=songState.state();
-        return isCurrentContributionSubmission(current,pinned,accepted.accountScope)
-            &&accepted.trackIdB.equals(
-                ExitCallsiteWitness.currentA1513IdBForStatusRead(current));
+        if(!isCurrentContributionSubmission(current,pinned,accepted.accountScope))return false;
+        String active=ExitCallsiteWitness.currentA1513IdBForStatusRead(current);
+        if(active!=null)return accepted.trackIdB.equals(active)
+            &&isCurrentContributionSubmission(current,pinned,accepted.accountScope);
+        ContributionActionAnchor anchor=contributionActionAnchor;
+        boolean exactAnchor=anchor!=null&&anchor.matches(current,accepted.accountScope,accepted.trackIdB)
+            &&ExitCallsiteWitness.currentContributionSelectionMatches(current,accepted.trackIdB,anchor.selection)
+            &&isCurrentContributionSubmission(current,pinned,accepted.accountScope);
+        traceContributionStatus(traceContext(current,null),"A1_609_CONTRIBUTION_SOURCE_FENCE",
+            exactAnchor?"ACCEPTED":"REJECTED",exactAnchor?"SAME_LIVE_SELECTED_SOURCE":"ANCHOR_NOT_EXACT");
+        return exactAnchor;
     }
 
     /**
@@ -578,7 +619,7 @@ final class NativeCelikomBackgroundPresence {
             return;
         }
         boolean queued=identityHandler.post(()->{
-            String active=ExitCallsiteWitness.currentA1513IdBForStatusRead(before);
+            boolean active=currentSuggestSourceMatches(pinned,accepted);
             main.post(()->{
                 NativeCurrentSong.State latest=songState.state();
                 if(!isCurrentContributionSubmission(before,pinned,scope)) {
@@ -592,7 +633,7 @@ final class NativeCelikomBackgroundPresence {
                     reply.accept(null,"NO_CURRENT_VERIFIED_GET");
                     return;
                 }
-                if(!accepted.trackIdB.equals(active)) {
+                if(!active) {
                     reply.accept(null,"WRONG_IDB");
                     return;
                 }

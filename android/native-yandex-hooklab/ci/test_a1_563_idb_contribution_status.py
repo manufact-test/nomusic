@@ -355,6 +355,19 @@ def main():
         "boolean currentSuggestSourceMatches(")
     assert "verifiedNoneForSubmit(" in suggest_resolver
     assert "currentA1513IdBForStatusRead(" not in suggest_resolver
+    action_fence = between(background_source,
+        "boolean currentSuggestSourceMatches(","    /**\n     * Upload-only handoff.")
+    for marker in ("if(active!=null)return accepted.trackIdB.equals(active)",
+                   "anchor.matches(current,accepted.accountScope,accepted.trackIdB)",
+                   "ExitCallsiteWitness.currentContributionSelectionMatches(current,accepted.trackIdB,anchor.selection)",
+                   "isCurrentContributionSubmission(current,pinned,accepted.accountScope)"):
+        assert marker in action_fence, marker
+    for forbidden in ("postDelayed", "customerGet(", "customerPost(", "requestTrack(",
+                      "resolveContributionIdForSubmit", "NativeIdBSubmissionWait"):
+        assert forbidden not in action_fence, forbidden
+    assert "if(exactRead!=null)captureContributionActionAnchor(responseState,scope,exactRead);" in background_source
+    assert "if(idb!=null)captureContributionActionAnchor(pinned,scope,idb);" in background_source
+    assert "boolean active=currentSuggestSourceMatches(pinned,accepted);" in background_source
     assert "reassociateVerifiedSameSource(" in background_source
     assert "IDB_PRESENCE_PROVIDER" in background_source
     assert "IDB_PRESENCE_RESPONSE" in background_source
@@ -543,6 +556,10 @@ def main():
     ).splitlines()
     allowed = {
         WEB, EXIT, IDENTITY, PRESENCE, BACKGROUND, SUBMISSION_WAIT, NOTIFICATION,
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitnessTest.java",
+        "android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py",
         "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIdBStatusReadLatch.java",
         "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIdBStatusReadLatchTest.java",
         ".github/workflows/android-a1-497-owner-update-check.yml",
