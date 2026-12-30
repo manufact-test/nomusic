@@ -8919,12 +8919,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
         if(state==null||live==null||live.song!=state.song
                 ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return false;
-        if(state.song==null||!live.signedIn||live.sessionSuspended
-                ||control==null||!control.enabled()||!control.hasSession()
+        if(!live.signedIn||control==null||!control.enabled()||!control.hasSession()
                 ||control.ownerEpoch()!=state.ownerEpoch) {
             APPROVED_UI_TRANSITION.shouldHold(null,-1L,-1L,null,null,null,false);
             return false;
         }
+        // A temporarily inactive MediaSession is not a moderation/account change.
+        if(live.sessionSuspended)return false;
         return APPROVED_UI_TRANSITION.shouldHold(state.song,state.revision,state.ownerEpoch,
             publisherId,scope,audioStatus,
             approvedUiPlaybackConfirmed(state,publisherId,scope));
@@ -9012,6 +9013,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 id,scope,session,true,true)) {
             emitCurrentSongStatusTrace(live,"A1_603_UI_PLAYBACK_GATE","CONFIRMED",
                 0L,"SELECTED_EXACT_CELIKOM_READ_AND_PLAYING");
+            // Release the remembered exact-ID wait even with both UIs closed.
+            approvalUiWaitingForPlayback(live,id,scope,"approved");
             NativeCelikomWebPanel.refreshApprovedPlaybackPresentation();
             if(customerNotification!=null)customerNotification.refresh();
         }
