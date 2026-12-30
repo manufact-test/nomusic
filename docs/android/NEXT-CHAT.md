@@ -1,26 +1,22 @@
-## A1-603 — 30.12.2026: OWNER CORRECTED TASK; PHASE 1 RESTORED; PHASE 2 WAITING
+## A1-603 — 30.12.2026: PHASE 1 ROLLBACK COMPLETE; PHASE 2 OWNER-AUTHORIZED; NO APK
 
-**Полное ТЗ второго этапа:** [CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md). Это действующая спецификация пользовательского поведения. Последнее уточнение владельца отменяет первоначальную формулировку A1-602 про текст «Версия песни CELIKOM одобрена · ожидаем подключения». Не вводить эту фразу и не смешивать Suggest request status с audio approval.
+**Полное ТЗ и первое сообщение следующему чату:** [CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md). Прочитать полностью, включая раздел 8 и все перечисленные документы.
 
-**Работа разделена владельцем на два самостоятельных этапа.**
+**Этап 1 выполнен:** узкий rollback ошибочной A1-602 UI-реализации к baseline `38095acb16111f8d3bf43ca78c4798bca500d0a8`.
+- Rollback commit: [9ad77e81384a0294fb6bc91fdca1254af70b78d0](https://github.com/manufact-test/nomusic/commit/9ad77e81384a0294fb6bc91fdca1254af70b78d0).
+- Основные Java-файлы WebPanel / Notification / ExitCallsiteWitness, JS UI test и A1-393 UI stability test совпадают с baseline blobs.
+- A1-602-only proof test и его CI/prebuild вызовы удалены.
+- Временный A1-602 delivery certificate удалён; прежний recipient certificate восстановлен.
+- PR #182 и история 100.64 / 24025692 сохранены; main не сбрасывался, version guards не удалялись.
+- После rollback A1-506, A1-562 и A1-563 workflows завершились SUCCESS. APK не собиралась.
 
-**Этап 1 — выполнен.** 30.12.2026 выполнен только rollback ошибочной A1-602 реализации к проверенному UI baseline 38095acb16111f8d3bf43ca78c4798bca500d0a8.
+**Этап 2 теперь прямо разрешён владельцем:** реализовать только синхронное переключение существующего UI после фактического воспроизведения CELIKOM-подмены именно текущей песни на Android. До этого UI должен оставаться полностью прежним: зелёные карточки, существующие статусы заявки, обе доступные кнопки; никаких новых надписей/карточек. Не смешивать Suggest request status с audio-version status. После подтверждённого playback — одним переходом существующий активный статус и обе видимые, но disabled кнопки.
 
-- Rollback commit: 9ad77e81384a0294fb6bc91fdca1254af70b78d0.
-- Три Java-файла WebPanel / Notification / ExitCallsiteWitness и существующий JS UI test восстановлены побайтно к baseline.
-- Удалён A1-602 proof regression test; удалены его вызовы из CI и prebuild gate; восстановлены прежние UI assertions.
-- Удалён одноразовый A1-602 delivery certificate, восстановлен прежний recipient certificate.
-- История PR #182, main и документы сохранены. VersionCode 24025692 и monotonic version guards сохранены, поскольку 100.64 уже собрана и передана.
-- Никакой новой UI-логики, APK или публичной публикации не делалось.
+Диагностика `CELIKOM-A1-Diagnostics-1798616802777.txt` показывает APPROVED/DTO patch, но CELIKOM_PATCHED read на DIFFERENT_DATASOURCE; это не доказывает, что замена играет. Изучить PR #182, rollback diff, A1-603 handoff и существующие playback/source witnesses. Не угадывать по одному событию.
 
-**Этап 2 — НЕ НАЧАТ.** Владелец сначала проверяет восстановленный интерфейс. Не начинать реализацию новой логики, не менять UI state, не собирать APK и не запускать выпуск до отдельного прямого разрешения владельца.
+**Жёсткие границы:** не менять аудиоядро, ID-A/ID-B resolver/proof, API/server/admin/auth, POST/Upload/rights gates, Windows/extension. Никаких дополнительных GET/suggest-presence, polling, timers, retries, loops. UI-вёрстку/стили/тексты/расположение не менять; только внутренняя логика времени переключения. Не ослаблять CI.
 
-**Суть второго этапа:** сохранить прежний интерфейс и playback; зелёные карточки/кнопки и обычный статус «Песня предложена» не должны исчезать при серверном APPROVED. Только после доказанного фактического воспроизведения точной CELIKOM replacement этой песни обе кнопки остаются видимыми, но disabled; статус — существующий стандартный «Версия песни CELIKOM доступна для подмены». Никаких изменений аудиоядра.
-
-**Последняя APK:** 100.64 / 24025692 уже передана, но не принята по UI/runtime поведению. Диагностика CELIKOM-A1-Diagnostics-1798616802777.txt подтверждает V24025692, APPROVED payload, но не доказывает фактический CELIKOM playback. Следующий кандидат после отдельного GO — 100.65 / 24025693; перед ним повторно проверить version guards и установленную на устройстве базу.
-
-
----
+**После реализации:** реальные регрессии для трёх состояний, identity и A→B→A, WebPanel/notification parity; полный source/JVM/JS, A1-506/A1-562/A1-563/GOLDEN/prebuild. **Остановиться после успешных проверок. APK не собирать, build marker не добавлять, owner workflow не запускать, version guards не менять.** Позже владелец отдельно решит вопрос одной общей приватной owner-signed UPDATE_EXISTING APK 100.65 / 24025693, включающей rollback и исправление.
 ## A1-600 — 29.12.2026: 100.62 HONOR 50 runtime follow-up — intermittent disabled inner Suggest button (investigation only)
 
 **Текущий статус:** A1-600 PR #179 merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all four source-only/prebuild workflows PASS. Private build 100.62 / versionCode `24025690` был подготовлен. Владелец уже проверяет CELIKOM 100.62 на HONOR 50; его текущий диагностический TXT содержит `WINDOW_BUILD_VERSION=V24025690`. Для A1-601 следующий отдельный кандидат — приватная 100.63; A1-600 сборку 100.62 не повторять.
