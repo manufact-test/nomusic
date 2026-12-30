@@ -1,22 +1,16 @@
-## A1-603 — 30.12.2026: PHASE 1 ROLLBACK COMPLETE; PHASE 2 OWNER-AUTHORIZED; NO APK
+## A1-603 — 30.12.2026: IMPLEMENTATION MERGED; PRIVATE 100.65 BUILD SUCCESS; HONOR 50 QA PENDING
 
-**Полное ТЗ и первое сообщение следующему чату:** [CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md). Прочитать полностью, включая раздел 8 и все перечисленные документы.
+**Полное ТЗ:** [CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md](CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md). A1-603 уже реализована Dot в PR #183 и объединена в `main`; повторно не разрабатывать.
 
-**Этап 1 выполнен:** узкий rollback ошибочной A1-602 UI-реализации к baseline `38095acb16111f8d3bf43ca78c4798bca500d0a8`.
-- Rollback commit: [9ad77e81384a0294fb6bc91fdca1254af70b78d0](https://github.com/manufact-test/nomusic/commit/9ad77e81384a0294fb6bc91fdca1254af70b78d0).
-- Основные Java-файлы WebPanel / Notification / ExitCallsiteWitness, JS UI test и A1-393 UI stability test совпадают с baseline blobs.
-- A1-602-only proof test и его CI/prebuild вызовы удалены.
-- Временный A1-602 delivery certificate удалён; прежний recipient certificate восстановлен.
-- PR #182 и история 100.64 / 24025692 сохранены; main не сбрасывался, version guards не удалялись.
-- После rollback A1-506, A1-562 и A1-563 workflows завершились SUCCESS. APK не собиралась.
+- PR #183 source head `56dd3152b7f59de90384724dcf29ab73bcc0878f`; merge commit `073c2441833227f1cd7e32082f2b2a667db293a3`.
+- Rollback A1-602 commit `9ad77e81384a0294fb6bc91fdca1254af70b78d0` уже включён. Повторно не откатывать.
+- Source-only checks: A1-562 [#52766090055](https://github.com/manufact-test/nomusic/actions/runs/52766090055) PASS; A1-563 [#52766089971](https://github.com/manufact-test/nomusic/actions/runs/52766089971) PASS including full Android diagnostic-source compile.
+- Owner run [#52767286856](https://github.com/manufact-test/nomusic/actions/runs/52767286856): `validate-private-target-generators` SUCCESS and `build-and-deliver` SUCCESS. One private CELIKOM 100.65 / versionCode 24025693 built from `main` source commit `95bc5fb529ca34788236dcada323893ebf9662c2`.
+- Artifact ID `18248527403`, name `celikom-a1-603-10065-24025693-update-existing-private-encrypted`. Package `pro.celikom.yandex.nativeclonelab`; `UPDATE_EXISTING` over 100.64; first-install=false; product_release=false. Owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Plaintext APK SHA-256 `15059ee30a7d1a39f3c7780f313eff06235a10edc7f63573cdbbb6c255d12825`, size 72,671,270 bytes; workflow `apksigner verify` PASS. Current workflow uploads only encrypted CMS transport: CMS SHA-256 `ca73908334c2ba58b3f4fd9221669c725c9b58976ba6ca12d43c29753eac5389`. Owner decrypts locally using matching private recipient key; do not share the key.
+- No Stable/OTA/Floki/Store/public release. HONOR 50 physical installation/playback test remains pending; do not call runtime accepted.
+- Next step: owner decrypts the transport locally, installs the resulting APK over 100.64 without uninstall/data wipe, tests A1-603 on HONOR 50, then sends the diagnostic TXT. Do not change code or rebuild before reviewing that result.
 
-**Этап 2 теперь прямо разрешён владельцем:** реализовать только синхронное переключение существующего UI после фактического воспроизведения CELIKOM-подмены именно текущей песни на Android. До этого UI должен оставаться полностью прежним: зелёные карточки, существующие статусы заявки, обе доступные кнопки; никаких новых надписей/карточек. Не смешивать Suggest request status с audio-version status. После подтверждённого playback — одним переходом существующий активный статус и обе видимые, но disabled кнопки.
-
-Диагностика `CELIKOM-A1-Diagnostics-1798616802777.txt` показывает APPROVED/DTO patch, но CELIKOM_PATCHED read на DIFFERENT_DATASOURCE; это не доказывает, что замена играет. Изучить PR #182, rollback diff, A1-603 handoff и существующие playback/source witnesses. Не угадывать по одному событию.
-
-**Жёсткие границы:** не менять аудиоядро, ID-A/ID-B resolver/proof, API/server/admin/auth, POST/Upload/rights gates, Windows/extension. Никаких дополнительных GET/suggest-presence, polling, timers, retries, loops. UI-вёрстку/стили/тексты/расположение не менять; только внутренняя логика времени переключения. Не ослаблять CI.
-
-**После реализации:** реальные регрессии для трёх состояний, identity и A→B→A, WebPanel/notification parity; полный source/JVM/JS, A1-506/A1-562/A1-563/GOLDEN/prebuild. **Остановиться после успешных проверок. APK не собирать, build marker не добавлять, owner workflow не запускать, version guards не менять.** Позже владелец отдельно решит вопрос одной общей приватной owner-signed UPDATE_EXISTING APK 100.65 / 24025693, включающей rollback и исправление.
 ## A1-600 — 29.12.2026: 100.62 HONOR 50 runtime follow-up — intermittent disabled inner Suggest button (investigation only)
 
 **Текущий статус:** A1-600 PR #179 merged as `ffb61e133c80bb6a99a98e4921fe5713cdcbc7a4`; all four source-only/prebuild workflows PASS. Private build 100.62 / versionCode `24025690` был подготовлен. Владелец уже проверяет CELIKOM 100.62 на HONOR 50; его текущий диагностический TXT содержит `WINDOW_BUILD_VERSION=V24025690`. Для A1-601 следующий отдельный кандидат — приватная 100.63; A1-600 сборку 100.62 не повторять.
