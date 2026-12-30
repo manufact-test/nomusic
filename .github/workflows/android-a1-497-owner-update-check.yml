@@ -28,6 +28,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitnessTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoFactoryProductWitnessTest.java'
@@ -71,6 +72,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitnessTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoFactoryProductWitnessTest.java'
@@ -216,11 +218,13 @@ jobs:
             "$test_src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitnessTest.java" \
             "$test_src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeExoFactoryProductWitnessTest.java"
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.ModeTransitionSourceReadWitnessTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1513IdBReadOnlyWitnessTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeExoFactoryProductWitnessTest
 

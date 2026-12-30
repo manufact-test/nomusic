@@ -5788,6 +5788,64 @@ public final class NativeRendererStreamEvidenceTest {
             "OWNER_SELECTED_PERIOD_QUEUE_SLOT_CHANGE_EXPLICIT");
     }
 
+    private static void testContributionAnchorRequiresSameLiveSelection() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object uid=new Object(),wrapper=new Object(),track=new Object(),album=new Object();
+        Object nextWrapper=new Object(),nextTrack=new Object(),nextAlbum=new Object();
+        Object renderer=new Object(),stream=new Object();
+        FakeSource source=new FakeSource(),nextSource=new FakeSource();
+        FakePeriod period=new FakePeriod(source);
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,stream);holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        try {e.setOriginalPlayerEngineField(Nav41SourceSettingPlayer.class.getDeclaredField("internal"));}
+        catch(ReflectiveOperationException invalid){throw new AssertionError(invalid);}
+        e.setEarlyOriginalSourceEvidence(w->w==wrapper?new Object[]{track,album}:
+            w==nextWrapper?new Object[]{nextTrack,nextAlbum}:null);
+        e.setExactPublisherTrackIdEvidence((w,t,a)->w==wrapper&&t==track&&a==album?"123456":
+            w==nextWrapper&&t==nextTrack&&a==nextAlbum?"654321":null);
+        NativeRendererStreamEvidence.TrackPlayerScope scope=e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=e.beginEarlyOriginalSourceSet(source);
+            check(frame!=null,"CONTRIBUTION_EXACT_INITIAL_SETTER");
+            e.finishEarlyOriginalSourceSet(frame,true);
+        } finally {e.exitTrackPlayerSource(scope);}
+        check(e.observeOriginalPlayerEngineAfterSetter(player,source),"CONTRIBUTION_EXACT_PLAYER");
+        nav41Attach(e,engine,holder,renderer,stream);
+        NativeRendererStreamEvidence.ContributionSelection anchor=e.captureContributionSelection(
+            e.inspectA1561OwnerCurrentSourceAtRead());
+        check(anchor!=null&&e.currentContributionSelectionMatches(anchor),"CONTRIBUTION_INITIAL_EXACT_ANCHOR");
+        NativeRendererStreamEvidence.TrackPlayerScope next=e.enterTrackPlayerSource(nextWrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=e.beginEarlyOriginalSourceSet(nextSource);
+            check(frame!=null,"CONTRIBUTION_OTHER_SETTER");
+            check(!e.currentContributionSelectionMatches(anchor),"CONTRIBUTION_IN_FLIGHT_REJECTED");
+            e.finishEarlyOriginalSourceSet(frame,true);
+        } finally {e.exitTrackPlayerSource(next);}
+        check(!"MATCH".equals(e.inspectA1561OwnerCurrentSourceAtRead()[0]),
+            "CONTRIBUTION_OLD_FINAL_PROBE_WOULD_REJECT");
+        check(e.currentContributionSelectionMatches(anchor),
+            "CONTRIBUTION_SAME_ATTACHED_SLOT_SURVIVES_LATEST_SETTER_GAP");
+        Nav41Id changed=new Nav41Id(uid,-1,6);
+        engine.playback.currentId=changed;holder.info.id=changed;
+        check(!e.currentContributionSelectionMatches(anchor),"CONTRIBUTION_NEW_PERIOD_ID_REJECTED");
+        engine.playback.currentId=id;holder.info.id=id;
+        holder.nested=new FakePeriod(source);
+        check(!e.currentContributionSelectionMatches(anchor),"CONTRIBUTION_NEW_PERIOD_INSTANCE_REJECTED");
+        holder.nested=period;period.source=nextSource;
+        check(!e.currentContributionSelectionMatches(anchor),"CONTRIBUTION_REBOUND_SOURCE_REJECTED");
+        period.source=source;
+        Nav41Holder nextHolder=new Nav41Holder(id,stream);nextHolder.nested=new FakePeriod(nextSource);
+        engine.queue.slotB=nextHolder;
+        check(!e.currentContributionSelectionMatches(anchor),"CONTRIBUTION_CHANGED_SLOT_REJECTED");
+        engine.queue.slotB=holder;
+        e.onDetach(renderer);
+        check(!e.currentContributionSelectionMatches(anchor),"CONTRIBUTION_NO_CURRENT_OWNER_OR_ATTACH_REJECTED");
+        System.out.println("A1_609_CONTRIBUTION_SAME_LIVE_SELECTION_FENCE_PASS");
+    }
+
     private static void testOwnerSourceTrackIdPendingIsExplicit() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
@@ -6159,6 +6217,7 @@ public final class NativeRendererStreamEvidenceTest {
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
         testOwnerSelectedPeriodReasonCodes();
+        testContributionAnchorRequiresSameLiveSelection();
         testOwnerSourceTrackIdPendingIsExplicit();
         testExactOwnerStopTargetsOnlyCurrentPlayerAndPeriod();
         testFreshPublisherSourceReloadRequiresNewSameTrackSelectedSource();

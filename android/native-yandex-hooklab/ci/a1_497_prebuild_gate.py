@@ -128,7 +128,7 @@ def main():
     # explicit resolution/GET/response/WebView trace plus empty-success normalization.
     # The ID-B proof resolver and one-shot submission wait remain pinned to A1-571.
     approved_status_blobs={
-        "NativeCelikomBackgroundPresence.java":"34e8deac8041d5fb2da8b04c3a986590b4cf3050",
+        "NativeCelikomBackgroundPresence.java":"aa59f61e8c0a00cc501742224cf3e959560186e6",
         "NativeTrackContributionPresence.java":"3e8b4bb6d58fe04b774b422120619fa6f925a1c5",
     }
     # The A1-587 status receipt is byte-pinned; original A1-563 version
