@@ -1,3 +1,13 @@
+## A1-606 — 30.12.2026: PRIVATE 100.67 / 24025695 OWNER BUILD AUTHORIZED; BUILD PENDING
+
+- **Код:** PR [#185](https://github.com/manufact-test/nomusic/pull/185) объединён в `main` (squash commit `50c70872644b3c9bdbd07c1afb8f921ec7779b9e`); исходный PR commit `d4a6a49be3776ea7be48efd2462f07cb69c9ea26`.
+- **Поведение:** A1-606 сохраняет незавершённое ожидание audio PENDING точного Publisher ID при переключении песен и Stop/Start в рамках той же авторизованной сессии. Ожидание снимается только после точного подтверждения воспроизведения выбранного CELIKOM-источника; смена аккаунта/сессии очищает ожидание.
+- **Проверки:** PR CI — все три SUCCESS; A1-562 [#52813928594](https://github.com/manufact-test/nomusic/actions/runs/52813928594) PASS; A1-563 [#52813928504](https://github.com/manufact-test/nomusic/actions/runs/52813928504) PASS; owner prebuild [#52813257659](https://github.com/manufact-test/nomusic/actions/runs/52813257659) — `validate-private-target-generators=SUCCESS`, build intentionally skipped.
+- **Кандидат:** CELIKOM 100.67 / versionCode `24025695`, package `pro.celikom.yandex.nativeclonelab`, только `UPDATE_EXISTING` поверх 100.66 / 24025694; прежний постоянный owner signer. Первая установка запрещена.
+- **Границы:** одна приватная APK; без Stable/OTA/Floki/Store/публичной публикации. APK и runtime пока не подтверждены — эту запись обновить только после успешной сборки, расшифровки и проверки обычного подписанного файла.
+
+---
+
 ## A1-604 — 30.12.2026: PRIVATE 100.66 / 24025694 APK BUILT AND DELIVERED; HONOR 50 TEST PENDING
 
 - **Код:** PR [#184](https://github.com/manufact-test/nomusic/pull/184) объединён в `main` (merge commit `ffb6be955ce04b92155f58c14b87fc08a0ded9c9`). Source commit сборки: `8b66687643c6a8f5288c2106a96de6b70e99b294`. После сборки стандартный транспортный сертификат workflow восстановлен commit `aa24b2f53f62f09e1351735b26509323d9541db5`; app source и постоянная подпись не менялись.
