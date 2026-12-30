@@ -207,9 +207,9 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             view.status,state.versionStatus,state.hasPublisherIdentity()
                 &&!state.versionStatusRefreshing,
             songState.hasSignedGrantApproval(state.song,state.ownerEpoch));
-        boolean playbackNotConfirmed=currentOwner&&owner.enabled()
-            &&!ExitCallsiteWitness.approvedUiPlaybackConfirmed(state,catalogueId,
-                NativeCelikomBackgroundPresence.sessionScope(targetContext,owner));
+        boolean playbackNotConfirmed=ExitCallsiteWitness.approvalUiWaitingForPlayback(
+            state,matched?catalogueId:null,
+            NativeCelikomBackgroundPresence.sessionScope(targetContext,owner),status);
         boolean approvalPendingPlayback=matched&&playbackNotConfirmed
             &&"approved".equals(status);
         // Pending/approved-but-not-playing actions reopen read-only status cards.

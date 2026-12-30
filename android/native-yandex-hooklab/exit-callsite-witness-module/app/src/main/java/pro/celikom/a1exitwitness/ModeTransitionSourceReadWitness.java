@@ -269,6 +269,46 @@ final class ModeTransitionSourceReadWitness {
         return true;
     }
 
+    /** A1-604: only a previously observed audio PENDING for this exact
+     * selected song can hold its subsequent approval presentation. An initial
+     * APPROVED is an already available catalogue entry, not a new approval.
+     * Request/proposal status is deliberately not an input. */
+    static final class UiApprovalTransition {
+        private Object song;
+        private long revision=-1L,ownerEpoch=-1L;
+        private String id,scope;
+        private boolean pendingSeen,approvedSeen,completed;
+
+        synchronized boolean shouldHold(Object song,long revision,long ownerEpoch,
+                String id,String scope,String audioStatus,boolean playbackConfirmed) {
+            if(song==null||revision<0||ownerEpoch<0||scope==null||scope.isEmpty()) {
+                this.song=null;this.id=null;this.scope=null;
+                pendingSeen=approvedSeen=completed=false;
+                return false;
+            }
+            if(this.song!=song||this.revision!=revision||this.ownerEpoch!=ownerEpoch
+                    ||!scope.equals(this.scope)
+                    ||id!=null&&this.id!=null&&!id.equals(this.id)) {
+                this.song=song;this.revision=revision;this.ownerEpoch=ownerEpoch;
+                this.id=id;this.scope=scope;
+                pendingSeen=approvedSeen=completed=false;
+            }
+            // A transient missing ID is not a new proof or a different song.
+            if(id==null||id.isEmpty())return false;
+            this.id=id;
+            if(playbackConfirmed) {
+                approvedSeen=true;completed=true;pendingSeen=false;
+                return false;
+            }
+            if("approved".equals(audioStatus))approvedSeen=true;
+            else if("pending".equals(audioStatus)&&!approvedSeen)pendingSeen=true;
+            else if("none".equals(audioStatus)&&!approvedSeen)pendingSeen=false;
+            // Do not infer pending from unknown/refreshing, from an old
+            // proposal, from a missing read witness, or from a new selection.
+            return pendingSeen&&!completed;
+        }
+    }
+
     /** In-memory UI latch only. It cannot confer permission or affect audio. */
     static final class UiPlaybackLatch {
         private Object song,session;

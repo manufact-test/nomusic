@@ -1999,6 +1999,79 @@ try {
   execFileSync("javac",["--release","17","-d",a1603Jvm,resolve(a1598Root,"ModeTransitionSourceReadWitness.java"),harness],{stdio:"inherit"});
   execFileSync("java",["-cp",a1603Jvm,"pro.celikom.a1exitwitness.A1603UiPlaybackHarness"],{stdio:"inherit"});
 } finally {rmSync(a1603Jvm,{recursive:true,force:true});}
-assert.match(javaSource,/ExitCallsiteWitness\.approvedUiPlaybackConfirmed\(/);
-assert.match(shadeSource,/ExitCallsiteWitness\.approvedUiPlaybackConfirmed\(/);
+assert.match(javaSource,/ExitCallsiteWitness\.approvalUiWaitingForPlayback\(/);
+assert.match(shadeSource,/ExitCallsiteWitness\.approvalUiWaitingForPlayback\(/);
 assert.match(shadeSource,/contributionView\.requestStatus,"pending"/);
+
+
+// A1-604: HONOR 50 regression: first real audio status is APPROVED, even
+// with an old PENDING *proposal*. The missing playback witness is not pending.
+const a1604Jvm=mkdtempSync(join(tmpdir(),"celikom-a1604-"));
+try {
+  const harness=join(a1604Jvm,"A1604ApprovalUiHarness.java");
+  writeFileSync(harness,`package pro.celikom.a1exitwitness;
+public final class A1604ApprovalUiHarness {
+  static void check(boolean actual,boolean expected,String name) {
+    if(actual!=expected)throw new AssertionError(name+": "+actual);
+  }
+  public static void main(String[] args) {
+    Object old=new Object(), next=new Object();
+    ModeTransitionSourceReadWitness.UiApprovalTransition g=
+      new ModeTransitionSourceReadWitness.UiApprovalTransition();
+    check(g.shouldHold(old,9,1,"101","a","unknown",false),false,"unknown");
+    boolean oldApproved=g.shouldHold(old,9,1,"101","a","approved",false);
+    check(oldApproved,false,"initial APPROVED without selected read");
+    check(g.shouldHold(old,9,1,"101","a","pending",false),false,"late pending cannot reopen old");
+    check(g.shouldHold(old,9,1,"101","a","approved",false),false,"repeat approved");
+    check(g.shouldHold(next,10,1,"102","a","pending",false),true,"actual audio pending");
+    check(g.shouldHold(next,10,1,null,"a","unknown",false),false,"unmatched ID");
+    boolean newApproved=g.shouldHold(next,10,1,"102","a","approved",false);
+    check(newApproved,true,"same pending song newly approved");
+    check(g.shouldHold(next,10,1,"102","a","approved",false),true,"both consumers hold");
+    boolean confirmed=g.shouldHold(next,10,1,"102","a","approved",true);
+    check(confirmed,false,"exact confirmed selected read + PLAYING releases");
+    check(g.shouldHold(next,10,1,"102","a","approved",false),false,"pause or missing later proof cannot reopen");
+    check(g.shouldHold(old,11,1,"101","a","approved",false),false,"A-B-A old approval");
+    check(g.shouldHold(next,12,1,"102","a","none",false),false,"no audio version");
+    check(g.shouldHold(next,12,1,"102","a","approved",false),false,"no fabricated pending");
+    check(g.shouldHold(next,13,1,"102","a","pending",false),true,"new revision");
+    check(g.shouldHold(next,13,1,"103","a","approved",false),false,"different publisher ID");
+    check(g.shouldHold(next,14,1,"102","a","pending",false),true,"new pending");
+    check(g.shouldHold(next,14,1,"102","b","approved",false),false,"account change");
+    check(g.shouldHold(next,15,1,"102","a","pending",false),true,"new pending");
+    check(g.shouldHold(next,15,2,"102","a","approved",false),false,"owner epoch change");
+    check(g.shouldHold(next,16,2,"102","a","pending",false),true,"pending before rejection");
+    check(g.shouldHold(next,16,2,"102","a","none",false),false,"removed/moderation rejected");
+    check(g.shouldHold(next,16,2,"102","a","approved",false),false,"no stale green card");
+    System.out.println(oldApproved+","+newApproved+","+confirmed);
+  }
+}
+`);
+  execFileSync("javac",["--release","17","-d",a1604Jvm,
+    resolve(a1598Root,"ModeTransitionSourceReadWitness.java"),harness],{stdio:"inherit"});
+  const [oldHold,newHold,released]=execFileSync("java",["-cp",a1604Jvm,
+    "pro.celikom.a1exitwitness.A1604ApprovalUiHarness"],{encoding:"utf8"}).trim().split(",").map(x=>x==="true");
+  assert.deepEqual([oldHold,newHold,released],[false,true,false]);
+  const ui=buildRenderer();
+  const oldTrack={id:"old-approved",revision:9,ownerEpoch:1,stateSequence:99,
+    statusIdentityVerified:true,versionStatus:"approved",approvalPendingPlayback:oldHold,
+    versionLabel:"Версия песни CELIKOM доступна для подмены",canSuggest:false,canUpload:false,
+    contribution:{available:true,refreshing:false,requestStatus:"pending",audioStatus:"approved",
+      revision:9,ownerEpoch:1,verifiedSerial:5}};
+  ui.q("[data-suggest-panel]").hidden=false;
+  ui.q("[data-upload-panel]").hidden=false;
+  ui.renderCurrentSong(payload(oldTrack));
+  for(const action of ["suggest","add"]) {
+    assert.equal(ui.q("[data-action="+action+"]").disabled,true);
+    assert.equal(ui.q("[data-action="+action+"]").hidden,false);
+  }
+  for(const panel of ["suggest","upload"]) {
+    assert.equal(ui.q("[data-"+panel+"-panel]").hidden,true);
+  }
+  assert.equal(ui.q("[data-version-status]").textContent,oldTrack.versionLabel);
+  const witnessSource=readFileSync(resolve(a1598Root,"ExitCallsiteWitness.java"),"utf8");
+  assert.match(witnessSource,/onApprovedSourceStatusChanged\(\)\s*\{\s*queueApprovedUiPlaybackCheck\(\);\s*try \{observeApprovedUiCatalogueStatus\(\);\}/);
+  assert.match(javaSource,/approvalUiWaitingForPlayback\(\s*state,identityVerified\?publisherTrackId:null/);
+  assert.match(shadeSource,/approvalUiWaitingForPlayback\(\s*state,matched\?catalogueId:null/);
+  console.log("A1_604_ALREADY_APPROVED_AND_PENDING_TRANSITION_REAL_GATE_PASS");
+} finally {rmSync(a1604Jvm,{recursive:true,force:true});}
