@@ -2039,10 +2039,10 @@ public final class A1604ApprovalUiHarness {
     check(g.shouldHold(next,14,1,"102","a","pending",false),true,"new pending");
     check(g.shouldHold(next,14,1,"102","b","approved",false),false,"account change");
     check(g.shouldHold(next,15,1,"102","a","pending",false),true,"new pending");
-    check(g.shouldHold(next,15,2,"102","a","approved",false),false,"owner epoch change");
-    check(g.shouldHold(next,16,2,"102","a","pending",false),true,"pending before rejection");
-    check(g.shouldHold(next,16,2,"102","a","none",false),false,"removed/moderation rejected");
-    check(g.shouldHold(next,16,2,"102","a","approved",false),false,"no stale green card");
+    check(g.shouldHold(next,15,2,"102","a","approved",false),true,"Stop/Start is not playback confirmation");
+    check(g.shouldHold(next,16,2,"104","a","pending",false),true,"pending before rejection");
+    check(g.shouldHold(next,16,2,"104","a","none",false),false,"removed/moderation rejected");
+    check(g.shouldHold(next,16,2,"104","a","approved",false),false,"no stale green card");
     // A1-606: recorded HONOR trace PENDING on rev17/21/23; navigate away
     // (including no selected snapshot), then rev27 APPROVED with no exact read.
     ModeTransitionSourceReadWitness.UiApprovalTransition revisit=
@@ -2063,8 +2063,15 @@ public final class A1604ApprovalUiHarness {
     check(releaseAfterReturn,false,"actual selected playback releases remembered wait");
     check(revisit.shouldHold(other,31,1,"504","a","approved",false),true,"unrelated wait preserved");
     check(revisit.shouldHold(new Object(),32,1,"501","a","approved",false),false,"completed track remains approved");
-    check(revisit.shouldHold(other,33,1,"504","b","approved",false),false,"new account cannot inherit wait");
-    check(revisit.shouldHold(other,34,2,"504","a","approved",false),false,"new epoch cannot inherit wait");
+    // Stop increments the owner epoch; the pending UI memory may survive,
+    // but no actual playback proof from a prior epoch is accepted.
+    check(revisit.shouldHold(null,-1,2,null,"a","unknown",false),false,"stopped/selection unavailable");
+    check(revisit.shouldHold(other,33,2,"504","a","approved",false),true,"same account restart without playback proof");
+    check(revisit.shouldHold(other,34,2,"504","b","approved",false),false,"new account cannot inherit wait");
+    check(revisit.shouldHold(other,35,3,"504","a","approved",false),false,"old account wait discarded");
+    check(revisit.shouldHold(other,36,3,"505","a","pending",false),true,"pending before logout");
+    check(revisit.shouldHold(null,-1,-1,null,null,null,false),false,"actual session invalidation");
+    check(revisit.shouldHold(other,37,4,"505","a","approved",false),false,"logout cannot preserve wait");
     System.out.println(oldApproved+","+newApproved+","+confirmed+","+returnHold+","+releaseAfterReturn);
   }
 }

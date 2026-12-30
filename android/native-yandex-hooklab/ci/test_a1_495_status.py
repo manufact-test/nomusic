@@ -26,8 +26,8 @@ def without_a1_603_ui_only_delta(name, text):
     reselection_delta="".join(difflib.unified_diff(a1604.splitlines(keepends=True),
                                          text.splitlines(keepends=True),n=0))
     reselection_expected={
-        "ModeTransitionSourceReadWitness.java":"5930b968492d35d758f90f6370eae4844069f4ada0b0395f4abb9a0f5edc87a5",
-        "ExitCallsiteWitness.java":"a236daf10cd12b31e62e43f43a6715ebabbe9c5b1b8cd197da7965c86aca2832",
+        "ModeTransitionSourceReadWitness.java":"2575ff7c3b87f12c47957dff09094c4a674699576e2869ae158b89c52cc3e347",
+        "ExitCallsiteWitness.java":"f42318c23e5e9f39995fa0eb040b91b61327a370bc71da6e2710d41bf475c28a",
     }
     assert hashlib.sha256(reselection_delta.encode()).hexdigest()==reselection_expected[name], "A1-606 UI-only delta changed"
     text=a1604

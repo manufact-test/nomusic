@@ -270,8 +270,8 @@ final class ModeTransitionSourceReadWitness {
     }
 
     /** A1-606: keep an observed audio moderation wait by verified Publisher
-     * ID within the same account/owner epoch, independently of selection
-     * revisions. A first APPROVED for an untracked song remains normal.
+     * ID within the same authenticated session scope, independently of selection
+     * revisions and Stop/Start. A first APPROVED for an untracked song remains normal.
      * Only the exact, current selected-playback witness may release a wait.
      * Request/proposal status is deliberately not an input. */
     static final class UiApprovalTransition {
@@ -292,15 +292,16 @@ final class ModeTransitionSourceReadWitness {
                 approvedSeen=completed=false;waiting.clear();
                 return false;
             }
-            if(this.ownerEpoch!=ownerEpoch||!scope.equals(this.scope)) {
+            if(!scope.equals(this.scope)) {
                 waiting.clear();
                 this.song=null;this.id=null;this.revision=-1L;
                 this.ownerEpoch=ownerEpoch;this.scope=scope;
                 approvedSeen=completed=false;
             }
-            if(this.song!=song||this.revision!=revision
+            if(this.song!=song||this.revision!=revision||this.ownerEpoch!=ownerEpoch
                     ||id!=null&&this.id!=null&&!id.equals(this.id)) {
                 this.song=song;this.revision=revision;this.id=null;
+                this.ownerEpoch=ownerEpoch;
                 approvedSeen=completed=false;
             }
             // A navigation gap or missing exact ID cannot clear or transfer a wait.

@@ -8919,13 +8919,15 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
         if(state==null||live==null||live.song!=state.song
                 ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return false;
-        if(!live.signedIn||control==null||!control.enabled()||!control.hasSession()
-                ||control.ownerEpoch()!=state.ownerEpoch) {
+        if(control==null||!control.hasSession()) {
             APPROVED_UI_TRANSITION.shouldHold(null,-1L,-1L,null,null,null,false);
             return false;
         }
-        // A temporarily inactive MediaSession is not a moderation/account change.
-        if(live.sessionSuspended)return false;
+        // Stop/Start or temporary MediaSession loss is not a moderation change.
+        // Do not present or clear a wait while the owner/session is not active.
+        // The real playback proof below remains strictly owner-epoch scoped.
+        if(!live.signedIn||!control.enabled()||live.sessionSuspended
+                ||control.ownerEpoch()!=state.ownerEpoch||scope==null||scope.isEmpty())return false;
         return APPROVED_UI_TRANSITION.shouldHold(state.song,state.revision,state.ownerEpoch,
             publisherId,scope,audioStatus,
             approvedUiPlaybackConfirmed(state,publisherId,scope));
