@@ -4,8 +4,8 @@
 - **Кандидат:** CELIKOM `100.66 / 24025694`, только приватная `UPDATE_EXISTING` поверх `100.65 / 24025693`; прежняя постоянная подпись. Номер проверен по журналу и свободен.
 - **Границы:** одна APK для ручной проверки владельцем; без first-install, удаления данных, Stable/OTA/Floki/Store или публичной публикации. До успешного owner workflow сборка не считается готовой.
 - **Промежуточные попытки:** run [#52788137826](https://github.com/manufact-test/nomusic/actions/runs/52788137826) остановлен prebuild gate из-за старого номера в workflow. Run [#52788445494](https://github.com/manufact-test/nomusic/actions/runs/52788445494) собрал APK и подтвердил постоянную подпись, но финальная проверка одного APK ожидала старое имя с `24025693`; файл не был загружен в artifact и не передавался. Исправлен ожидаемый filename.
-- **Проверки:** A1-562 [#52789631140](https://github.com/manufact-test/nomusic/actions/runs/52789631140) PASS. A1-563 [#52789631148](https://github.com/manufact-test/nomusic/actions/runs/52789631148) ещё выполняется; финальную сборку запускать после PASS.
-- **Состояние:** ожидается завершение A1-563 и один финальный owner build через `[build-only-a1-497]`.
+- **Проверки:** A1-562 [#52790441145](https://github.com/manufact-test/nomusic/actions/runs/52790441145) PASS; A1-563 [#52790441198](https://github.com/manufact-test/nomusic/actions/runs/52790441198) PASS; owner prebuild validation [#52790441349](https://github.com/manufact-test/nomusic/actions/runs/52790441349) PASS. Исправлен финальный ожидаемый APK filename `CELIKOM-A1-497-24025694-UPDATE-CENTER-OWNER-CANDIDATE.apk`; соответствующая регрессия добавлена в owner test.
+- **Состояние:** все source-only и prebuild gates PASS; разрешён один финальный owner build через `[build-only-a1-497]`. Предыдущие неуспешные попытки не содержали опубликованного или переданного APK.
 
 ---
 
