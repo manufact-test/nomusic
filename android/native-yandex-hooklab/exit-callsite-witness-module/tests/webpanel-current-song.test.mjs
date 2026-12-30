@@ -1955,3 +1955,50 @@ try {
 }finally {
   rmSync(a1598Tmp,{recursive:true,force:true});
 }
+
+
+// A1-603: keep the actual server status APPROVED for both submit gates;
+// presentation alone retains the existing pending green cards until playback.
+const a1603Ui=buildRenderer();
+a1603Ui.q("[data-suggest-panel]").hidden=false;
+a1603Ui.q("[data-upload-panel]").hidden=false;
+const a1603Base={id:"approved-queue",revision:90,ownerEpoch:5,
+  statusIdentityVerified:true,canSuggest:false,canUpload:false};
+a1603Ui.renderCurrentSong(payload({...a1603Base,stateSequence:90,
+ versionStatus:"pending",versionLabel:"Версия песни CELIKOM на проверке"}));
+const a1603Status=()=>a1603Ui.q("[data-version-status]").textContent;
+assert.equal(a1603Ui.q("[data-suggest-result]").hidden,false);
+assert.equal(a1603Ui.q("[data-upload-result]").hidden,false);
+a1603Ui.renderCurrentSong(payload({...a1603Base,stateSequence:91,
+ versionStatus:"approved",approvalPendingPlayback:true,
+ versionLabel:"Версия песни CELIKOM на проверке"}));
+assert.equal(a1603Ui.q("[data-action=suggest]").disabled,false);
+assert.equal(a1603Ui.q("[data-action=add]").disabled,false);
+assert.equal(a1603Ui.q("[data-suggest-result]").hidden,false);
+assert.equal(a1603Ui.q("[data-upload-result]").hidden,false);
+assert.equal(a1603Ui.q("[data-suggest-submit]").disabled,true);
+assert.equal(a1603Ui.q("[data-upload-submit]").disabled,true);
+assert.equal(a1603Status(),"Версия песни CELIKOM на проверке");
+a1603Ui.renderCurrentSong(payload({...a1603Base,stateSequence:92,
+ versionStatus:"approved",approvalPendingPlayback:false,
+ versionLabel:"Версия песни CELIKOM доступна для подмены"}));
+assert.equal(a1603Ui.q("[data-action=suggest]").hidden,false);
+assert.equal(a1603Ui.q("[data-action=add]").hidden,false);
+assert.equal(a1603Ui.q("[data-action=suggest]").disabled,true);
+assert.equal(a1603Ui.q("[data-action=add]").disabled,true);
+assert.equal(a1603Ui.q("[data-suggest-panel]").hidden,true);
+assert.equal(a1603Ui.q("[data-upload-panel]").hidden,true);
+assert.equal(a1603Status(),"Версия песни CELIKOM доступна для подмены");
+console.log("A1_603_ATOMIC_EXISTING_PENDING_TO_ACTIVE_UI_PASS");
+
+// Execute the real production witness, not a duplicated JavaScript model.
+const a1603Jvm=mkdtempSync(join(tmpdir(),"celikom-a1603-"));
+try {
+  const harness=join(a1603Jvm,"A1603UiPlaybackHarness.java");
+  writeFileSync(harness,"package pro.celikom.a1exitwitness;\npublic final class A1603UiPlaybackHarness {\n    private static void yes(boolean condition,String message) {\n        if(!condition)throw new AssertionError(message);\n    }\n    public static void main(String[] args) {\n        String grant=\"https://example.invalid/audio?ticket=synthetic-fixture\";\n        // A1-603: read proof belongs to precisely the selected instance and\n        // exact patched publisher ID, even when its read precedes selection.\n        ModeTransitionSourceReadWitness ui=new ModeTransitionSourceReadWitness();\n        Object prefetched=new Object(),original=new Object(),other=new Object();\n        ui.successfulDtoPatch(grant,8L,\"2010\");\n        ui.opened(prefetched,grant,false,8L,true);\n        yes(!ui.hasExactUiRead(prefetched,\"2010\",8L),\"open alone not proof\");\n        ui.firstPositiveRead(prefetched,16,false,8L,true);\n        yes(ui.hasExactUiRead(prefetched,\"2010\",8L),\"exact read retained\");\n        yes(!ui.hasExactUiRead(original,\"2010\",8L),\"other selected object rejected\");\n        yes(!ui.hasExactUiRead(prefetched,\"2011\",8L),\"other publisher rejected\");\n        yes(!ui.hasExactUiRead(prefetched,\"2010\",9L),\"other owner rejected\");\n        yes(ui.takeUiReadWake(prefetched,8L)&&!ui.takeUiReadWake(prefetched,8L),\n            \"one wake per open\");\n        ui.opened(other,grant,false,8L,true);\n        ui.firstPositiveRead(other,16,false,9L,true);\n        yes(!ui.hasExactUiRead(other,\"2010\",8L),\"wrong read epoch rejected\");\n        ui.opened(prefetched,\"https://music.example/download/x\",false,8L,true);\n        ui.firstPositiveRead(prefetched,16,false,8L,true);\n        yes(!ui.hasExactUiRead(prefetched,\"2010\",8L),\"reopen original invalidates\");\n        // Positive evidence/wake must keep working after diagnostic budget\n        // exhaustion; no log line is the authority for presentation.\n        for(int i=0;i<200;i++){\n            Object x=new Object();ui.opened(x,null,false,8L,true);\n            ui.firstPositiveRead(x,1,false,8L,true);\n        }\n        Object selectedAfterQueue=new Object();\n        ui.opened(selectedAfterQueue,grant,false,8L,true);\n        ui.firstPositiveRead(selectedAfterQueue,16,false,8L,true);\n        yes(ui.takeUiReadWake(selectedAfterQueue,8L),\"wake after log budget\");\n        ModeTransitionSourceReadWitness.UiPlaybackLatch latch=\n            new ModeTransitionSourceReadWitness.UiPlaybackLatch();\n        Object songA=new Object(),songB=new Object(),session=new Object();\n        yes(!latch.confirm(songA,1,8,\"2010\",\"accountA\",session,false,true),\n            \"paused or buffering never first playback\");\n        yes(!latch.confirm(songA,1,8,\"2010\",\"accountA\",session,true,false),\n            \"playing original never first playback\");\n        yes(latch.confirm(songA,1,8,\"2010\",\"accountA\",session,true,true),\n            \"exact current proof on PLAYING\");\n        yes(latch.matches(songA,1,8,\"2010\",\"accountA\"),\"same identity stays active on pause\");\n        yes(!latch.matches(songA,1,8,\"2011\",\"accountA\"),\"different publisher\");\n        yes(!latch.matches(songA,1,8,\"2010\",\"accountB\"),\"different account\");\n        yes(!latch.matches(songA,1,9,\"2010\",\"accountA\"),\"other owner\");\n        yes(!latch.matches(songA,2,8,\"2010\",\"accountA\"),\"new revision\");\n        latch.invalidateUnless(songB,2,8,\"accountA\",session);\n        yes(!latch.matches(songA,1,8,\"2010\",\"accountA\"),\"A-B-A no reuse\");\n        yes(latch.confirm(songA,3,8,\"2010\",\"accountA\",session,true,true),\"fresh A proof\");\n        yes(!latch.confirmedFor(songA,3,8,\"2011\",\"accountA\"),\"publisher changed\");\n        yes(!latch.matches(songA,3,8,\"2010\",\"accountA\"),\"old publisher must not revive\");\n        yes(latch.confirm(songA,3,8,\"2010\",\"accountA\",session,true,true),\"fresh exact proof\");\n        latch.invalidateUnless(songA,3,8,\"accountA\",new Object());\n        yes(!latch.matches(songA,3,8,\"2010\",\"accountA\"),\"new MediaSession\");\n        System.out.println(\"A1_603_EXACT_SELECTED_PLAYBACK_PRESENTATION_PASS\");\n    }\n}\n");
+  execFileSync("javac",["--release","17","-d",a1603Jvm,resolve(a1598Root,"ModeTransitionSourceReadWitness.java"),harness],{stdio:"inherit"});
+  execFileSync("java",["-cp",a1603Jvm,"pro.celikom.a1exitwitness.A1603UiPlaybackHarness"],{stdio:"inherit"});
+} finally {rmSync(a1603Jvm,{recursive:true,force:true});}
+assert.match(javaSource,/ExitCallsiteWitness\.approvedUiPlaybackConfirmed\(/);
+assert.match(shadeSource,/ExitCallsiteWitness\.approvedUiPlaybackConfirmed\(/);
+assert.match(shadeSource,/contributionView\.requestStatus,"pending"/);

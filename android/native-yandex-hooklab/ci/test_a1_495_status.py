@@ -13,6 +13,34 @@ def source(path): return (ROOT/path).read_text(encoding="utf-8")
 def old(path,rev=SIGNED_A1494):
     return subprocess.check_output(["git","show",f"{rev}:{path}"],cwd=ROOT).decode()
 
+def without_a1_603_ui_only_delta(name, text):
+    """Pin the exact passive UI observer addition before the older audio audit.
+    This does NOT waive the existing comparison: any byte change in either
+    observer outside this reviewed delta fails, and all old assertions run on
+    the exact restored checkpoint.
+    """
+    import difflib, hashlib
+    baseline=old(J+name,"f68f83e4d2077cabb331c23fc6e4a96ead030e85")
+    expected={
+        "ModeTransitionSourceReadWitness.java":"c32afc0577688a31034d3925db30b11a797569b3a4aa796b41e6a869c066abc6",
+        "ExitCallsiteWitness.java":"14be29a2f169b3e110d41ca96b7a6d61883d8b1320ae3683fd95cb365af991da",
+    }
+    delta="".join(difflib.unified_diff(baseline.splitlines(keepends=True),
+                                         text.splitlines(keepends=True),n=0))
+    assert hashlib.sha256(delta.encode()).hexdigest()==expected[name],         "A1-603 passive presentation delta changed"
+    if name=="ExitCallsiteWitness.java":
+        added=text.split("    // A1-603: UI-only wakeups",1)[1].split(
+            "    private boolean isApprovedSourceSessionPlaying(",1)[0]
+        for marker in ("inspectA1561OwnerCurrentSourceAtRead(",
+                       "hasExactUiRead(", "isApprovedSourceSessionPlaying(session,false)",
+                       "refreshApprovedPlaybackPresentation()"):
+            assert marker in added, marker
+        for forbidden in ("dispatchOnce(", "prepareRestore(", ".stop(", ".play(",
+                          ".seekTo(", "postDelayed(", "customerGet(", "customerPost("):
+            assert forbidden not in added, forbidden
+    return baseline
+
+
 def without_a1_598_approved_source_refresh(text):
     """Strip the isolated A1-598 same-song publication handler ONLY for historical
     A1-495 golden comparison; the complete new handler is checked separately.
@@ -599,7 +627,8 @@ class A1495(unittest.TestCase):
         self.assertEqual(git("merge-base",OWNER,"HEAD"),OWNER)
         self.assertEqual(source(J+"NativeModeAudioCacheKeyScope.java"),
                          old(J+"NativeModeAudioCacheKeyScope.java"))
-        witness=source(J+"ModeTransitionSourceReadWitness.java")
+        witness=without_a1_603_ui_only_delta("ModeTransitionSourceReadWitness.java",
+            source(J+"ModeTransitionSourceReadWitness.java"))
         begin=witness.index("    /**\n     * Strictly passive confirmation:")
         end=witness.index("    /** Called only for a positive actual byte read;",begin)
         addition=witness[begin:end]
@@ -816,7 +845,8 @@ class A1495(unittest.TestCase):
             emit("CUSTOMER_CURRENT_SONG","MEDIA_URI_IDENTITY",identity);
         }
         return parsed;""")
-        actual=source(J+"ExitCallsiteWitness.java")
+        actual=without_a1_603_ui_only_delta("ExitCallsiteWitness.java",
+            source(J+"ExitCallsiteWitness.java"))
         actual=without_a1_598_approved_source_refresh(actual)
         actual=without_a1_571_submission_proof_latch(actual)
         # Strip only the exact additive first-read logging route before
