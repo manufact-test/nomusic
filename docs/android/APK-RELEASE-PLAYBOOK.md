@@ -1,6 +1,6 @@
 # CELIKOM Android — стандартная процедура приватного APK-релиза
 
-Дата актуализации: 30.12.2026. Основной workflow: `.github/workflows/android-a1-497-owner-private.yml`.
+Дата актуализации: 31.12.2026. Основной workflow: `.github/workflows/android-a1-497-owner-private.yml`.
 
 ## Назначение и границы
 
@@ -22,7 +22,7 @@
    - PR действительно merged;
    - source commit и точный diff относительно принятой базы;
    - нет ли более свежего релиза или занятого versionCode.
-3. Уточнить базовую установленную версию. Для последнего релиза A1-609/610 это 100.68 / 24025696. CELIKOM 100.69 / 24025697 уже выпущена; её versionCode нельзя использовать повторно.
+3. Уточнить базовую установленную версию. Для последнего релиза A1-611 это 100.69 / 24025697. CELIKOM 100.70 / 24025698 уже выпущена; её versionCode нельзя использовать повторно.
 4. Проверить, что задача действительно требует новой APK и владелец поручил её собрать. Если пользователь прислал только диагностику или просит изучить поведение — сначала анализ, без сборки.
 
 ## 2. Версия и область изменений
@@ -65,7 +65,9 @@
 
 A1-607/608: после PR #186 и точечного обновления активных version guards один owner workflow выполнил validate и build в одном запуске; first-install gate остался SKIPPED, A1-562/A1-563 прошли. После расшифровки CMS стандартный transport certificate восстановлен, временный закрытый ключ удалён. Повторную APK-сборку не запускать.
 
-A1-609/610: PR #187 merged; актуальные A1-562/A1-563 и owner validation прошли. Финальный owner workflow #52841199869 выполнил validate и build в одном запуске; first-install gate SKIPPED. APK 100.69/24025697 собрана, расшифрована, сверена по SHA/размеру/manifest; постоянная подпись сохранена. Стандартный transport certificate восстановлен, временный ключ удалён. Runtime на HONOR 50 ещё не подтверждён.
+A1-609/610: PR #187 merged; A1-562/A1-563 и owner validation прошли. Owner workflow #52841199869 выполнил validate и build; first-install gate SKIPPED. APK 100.69/24025697 собрана и проверена; стандартный transport certificate восстановлен, временный ключ удалён. Runtime на HONOR 50 не подтверждён.
+
+A1-611: PR #188 merged; все PR CI, A1-562 #52852156257, A1-563 #52852156396 и owner validation #52852156288 прошли. В одном owner workflow выполнены validate (20/20) и build SUCCESS; first-install gate SKIPPED. APK 100.70/24025698 собрана, расшифрована, сверена по SHA/размеру/manifest и постоянной owner-подписи. Стандартный transport certificate восстановлен, временный recipient private key удалён. Runtime на HONOR 50 не подтверждён.
 
 ## 4. Единственный owner build
 
@@ -165,7 +167,7 @@ GitHub Actions artifact намеренно содержит зашифрован
 - Временный transport cert SHA-256 `37:D0:E6:6B:12:A4:F2:AC:4E:DC:76:41:88:3D:85:79:A5:85:97:4B:DA:32:20:2C:B4:0D:E0:FD:83:CD:0F:7F`; стандартный cert восстановлен (SHA-256 `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`), временный закрытый ключ удалён.
 - Runtime на HONOR 50 не подтверждён; native_runtime_tested=false, Redroid guest APEX/init infrastructure failure.
 
-## Последний подтверждённый релиз A1-609/610
+## Предыдущий подтверждённый релиз A1-609/610
 
 - PR #187, merge commit `e56f4beba1aa7f1956c5fe9e9555ae3c6cc04a24`; PR head `4b25dabc758b7a5ff7ede3387089cd17a21f3871`.
 - Source commit сборки: `94a0cf4535420280765d133e54bf0ee71ca1c0da`.
@@ -178,6 +180,22 @@ GitHub Actions artifact намеренно содержит зашифрован
 - Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 - CMS artifact #18278566387: ZIP SHA-256 `5894921799ef50fe7934968214e5268d8922edd4e52a445fc9d4ea72e193fd11`; CMS SHA-256 `b568dc32572b48cdb0ffbe6eb9a50f098889a24d773475a8748267a3dd405bae`. В GitHub загружался только зашифрованный CMS, не plaintext APK.
 - Temporary transport cert SHA-256 `D2:67:5E:4A:CD:76:39:0E:19:7F:D7:F6:94:9C:DB:EC:2F:FB:99:07:AB:7B:FE:78:B8:44:70:FE:CB:FD:95:77`; стандартный cert восстановлен (SHA-256 `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`), временный закрытый ключ удалён.
+- Runtime на HONOR 50 не подтверждён; `native_runtime_tested=false`, `native_runtime_gate=NOT_TESTED_REDROID_GUEST_APEX_INFRA_FAILURE`.
+- Без first-install, удаления данных, Stable/OTA/Floki/Store или публичной публикации. Следующую APK не собирать без отдельного поручения владельца.
+
+## Последний подтверждённый релиз A1-611
+
+- PR #188, merge commit `bf79ecbf87f2ffd770e4fd672393ced089a798ca`; PR head `ee57485ab0ce45d543c2b5c0820a2258da50577f`.
+- Source commit сборки: `a7455cf31137797c74f90d47d618ecb46731fc1b`.
+- Owner workflow run #52852156288 — `validate-private-target-generators=SUCCESS` (20/20), `build-and-deliver=SUCCESS`; first-install gate SKIPPED.
+- A1-562 #52852156257, A1-563 #52852156396 и все PR CI checks — SUCCESS.
+- CELIKOM 100.70 / 24025698, UPDATE_EXISTING over 100.69 / 24025697.
+- APK: `CELIKOM-10070-24025698.apk`, **72 683 558 bytes**.
+- SHA-256: `8088f08f0aee4242e462628917d09cf1fd8f567a430a405a1f3ca840eb332931`.
+- Package: `pro.celikom.yandex.nativeclonelab`; Android manifest versionName `2025.10.4 #120.1gpr`.
+- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- CMS artifact #18282543477: ZIP SHA-256 `b2e8cd0bd6d5f4df6e4fd32e5ca4e4fb034f1e2108415a05b30393dc6fa5c347`; CMS SHA-256 `dd129b1bfa519ca96348ffb7861965e39c6ffd63c88312d62bc2e2e5540c0d94`. В GitHub загружался только зашифрованный CMS, не plaintext APK.
+- Temporary transport cert SHA-256 `CC:79:28:14:BF:CC:DC:FB:58:4D:81:54:21:A6:38:9A:A7:65:99:E4:38:14:24:74:8E:FC:AA:16:49:3B:3F:7B`; стандартный cert восстановлен (SHA-256 `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`), временный закрытый ключ удалён.
 - Runtime на HONOR 50 не подтверждён; `native_runtime_tested=false`, `native_runtime_gate=NOT_TESTED_REDROID_GUEST_APEX_INFRA_FAILURE`.
 - Без first-install, удаления данных, Stable/OTA/Floki/Store или публичной публикации. Следующую APK не собирать без отдельного поручения владельца.
 
