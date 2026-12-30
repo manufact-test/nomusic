@@ -11,7 +11,7 @@
 - **Финальная сборка:** owner workflow [#52814935225](https://github.com/manufact-test/nomusic/actions/runs/52814935225), оба job SUCCESS. A1-562 [#52813928594](https://github.com/manufact-test/nomusic/actions/runs/52813928594), A1-563 [#52813928504](https://github.com/manufact-test/nomusic/actions/runs/52813928504), owner prebuild [#52813257659](https://github.com/manufact-test/nomusic/actions/runs/52813257659) — SUCCESS. Все три CI PR #185 прошли.
 - **Runtime не подтверждён:** Redroid guest APEX/init infrastructure failure; `native_runtime_tested=false`. Владелец ещё должен проверить APK на HONOR 50. Не называть сборку runtime-tested и не собирать новую APK без отдельного поручения.
 - После доставки стандартный transport certificate восстановлен; временный закрытый ключ удалён. Проверочный docs-only run [#52816841995](https://github.com/manufact-test/nomusic/actions/runs/52816841995): validate SUCCESS, build-and-deliver SKIPPED — повторной APK-сборки не было.
-- Текущий `main` на момент передачи: `9e4a2769e02437a0d1a7bcec596d91e0d2e7ce7d`. Source commit, из которого собрана APK: `b9148f8c8066a037b3db5411ad7eb73cbe708b36`.
+- Source commit, из которого собрана APK: `b9148f8c8066a037b3db5411ad7eb73cbe708b36`. Перед любыми новыми действиями получать актуальный HEAD `main` из GitHub; не полагаться на SHA из старой передачи.
 - **Сейчас нет открытого поручения на новую APK или новую правку.** Не запускать повторную сборку 100.67. Следующий шаг — дождаться результата проверки владельцем; если он пришлёт диагностику или новую задачу, сначала определить её границы.
 
 ## Обязательный порядок следующего APK-релиза
