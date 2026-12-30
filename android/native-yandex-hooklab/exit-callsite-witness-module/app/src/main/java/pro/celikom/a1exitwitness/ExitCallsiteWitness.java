@@ -8957,6 +8957,43 @@ public final class ExitCallsiteWitness extends XposedModule {
         }))approvedUiCheckQueued.set(false);
     }
 
+    // A1-607: observe the existing synchronous read call only while an
+    // unresolved moderation wait exists. Never call open/read/close ourselves.
+    private ModeTransitionSourceReadWitness.UiReadCall beginApprovedUiRead(
+            Object dataSource,Object buffer,int offset,int requested) {
+        try {
+            NativeOwnerControlPlane control=nativeOwnerControl;
+            if(APPROVED_UI_TRANSITION.hasWaiting()&&control!=null&&control.enabled())
+                return MODE_TRANSITION_READ_WITNESS.beginUiRead(
+                    dataSource,buffer,offset,requested,control.ownerEpoch());
+        }catch(Throwable ignored) {}
+        return null;
+    }
+
+    private void finishApprovedUiRead(ModeTransitionSourceReadWitness.UiReadCall call,
+            Object dataSource,Object result) {
+        if(call==null)return;
+        try {
+            NativeOwnerControlPlane control=nativeOwnerControl;
+            long epoch=control==null?-1L:control.ownerEpoch();
+            int bytes=result instanceof Integer?(Integer)result:0;
+            MODE_TRANSITION_READ_WITNESS.completeUiRead(call,bytes,epoch,
+                control!=null&&control.enabled());
+            if(bytes>0&&MODE_TRANSITION_READ_WITNESS.takeUiReadWake(dataSource,epoch))
+                queueApprovedUiPlaybackCheck();
+        }catch(Throwable ignored) {}
+        finally {MODE_TRANSITION_READ_WITNESS.abandonUiRead(call);}
+    }
+
+    private String lastApprovedUiCheckReason="";
+    private void traceApprovedUiCheck(NativeCurrentSong.State state,String reason) {
+        if(state==null||!APPROVED_UI_TRANSITION.hasWaiting())return;
+        String key=state.revision+"|"+state.ownerEpoch+"|"+reason;
+        if(key.equals(lastApprovedUiCheckReason))return;
+        lastApprovedUiCheckReason=key;
+        emitCurrentSongStatusTrace(state,"A1_607_UI_PLAYBACK_RECHECK","WAITING",0L,reason);
+    }
+
     private void checkApprovedUiPlayback() {
         NativeOwnerControlPlane control=nativeOwnerControl;
         NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
@@ -8966,36 +9003,70 @@ public final class ExitCallsiteWitness extends XposedModule {
             state==null?-1L:state.revision,state==null?-1L:state.ownerEpoch,scope,session);
         if(control==null||state==null||state.song==null||scope==null
                 ||!state.signedIn||state.sessionSuspended||!control.enabled()
-                ||!control.hasSession()||control.ownerEpoch()!=state.ownerEpoch
+                ||!control.hasSession()||control.ownerEpoch()!=state.ownerEpoch) {
+            traceApprovedUiCheck(state,"OWNER_SESSION_NOT_READY");
+            return;
+        }
+        // Keep both playback fences. The cached snapshot flag resets at song
+        // change, so the preceding item's PLAYING cannot release a fresh wait.
+        CustomerMediaSessionIdentity sessionIdentity=selectedCustomerMediaSessionIdentity(state.song,true);
+        if(sessionIdentity==null||sessionIdentity.session!=session
                 ||!"playing".equals(state.playbackStatus)
-                ||!isApprovedSourceSessionPlaying(session,false))return;
+                ||!isApprovedSourceSessionPlaying(session,false)) {
+            traceApprovedUiCheck(state,"SELECTED_SESSION_NOT_PLAYING");
+            return;
+        }
         Object[] selected=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
         if(selected==null||selected.length<8||!"MATCH".equals(selected[0])
-                ||!(selected[5] instanceof Long)||!(selected[6] instanceof String))return;
-        String id=(String)selected[6];
-        // The current UI identity is independently bound to this same live
-        // source. A valid grant for another song cannot complete the gate.
-        if(APPROVED_UI_PLAYBACK.confirmedFor(state.song,state.revision,state.ownerEpoch,id,scope))return;
+                ||!(selected[5] instanceof Long)) {
+            traceApprovedUiCheck(state,"SELECTED_SOURCE_NOT_EXACT");
+            return;
+        }
         StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
             STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(selected[1]);
         if(identity==null||identity.source!=selected[1]||identity.wrapper!=selected[2]
                 ||identity.track!=selected[3]||identity.album!=selected[4]
                 ||identity.setterEpoch!=((Long)selected[5]).longValue()
-                ||!id.equals(identity.creatorKey))return;
+                ||!NativeYandexTrackLink.isPublicTrackId(identity.creatorKey)
+                ||identity.setterId!=null&&!identity.creatorKey.equals(identity.setterId)
+                ||identity.candidateId!=null&&!identity.creatorKey.equals(identity.candidateId)) {
+            traceApprovedUiCheck(state,"SOURCE_CREATOR_NOT_EXACT");
+            return;
+        }
+        String id=identity.creatorKey;
+        // A1-591 already proves the exact current creator when the original
+        // setter has no public ID. Reuse that independently verified read-only
+        // identity; never substitute a display/title/nearby prefetch candidate.
+        if(selected[6]!=null&&!id.equals(selected[6])) {
+            traceApprovedUiCheck(state,"SOURCE_ID_CONFLICT");
+            return;
+        }
+        String exact=selected[6]==null||!state.hasPublisherIdentity()
+            ?currentA1513IdBForStatusRead(state):state.publisherTrackId;
+        if(!ModeTransitionSourceReadWitness.exactUiPublisher(id,selected[6],exact,
+                state.hasPublisherIdentity()?state.publisherTrackId:null)) {
+            traceApprovedUiCheck(state,"CURRENT_ID_NOT_EXACT");
+            return;
+        }
+        if(APPROVED_UI_PLAYBACK.confirmedFor(state.song,state.revision,state.ownerEpoch,id,scope))return;
         Object selectedDataSource=STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(
             identity.wrapper,identity.source);
         if(!MODE_TRANSITION_READ_WITNESS.hasExactUiRead(
-                selectedDataSource,id,state.ownerEpoch))return;
-        String exact=state.hasPublisherIdentity()?state.publisherTrackId:
-            currentA1513IdBForStatusRead(state);
-        if(!id.equals(exact))return;
-        // Re-read the same selection and exact DataSource before publication.
+                selectedDataSource,id,state.ownerEpoch)) {
+            traceApprovedUiCheck(state,selectedDataSource==null?"DATASOURCE_NOT_LINKED":"SIGNED_READ_NOT_JOINED");
+            return;
+        }
+        // Re-read exactly the same active source, song and session before
+        // publication, including any late setter ID and exact ID-B fallback.
         Object[] after=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
         NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+        CustomerMediaSessionIdentity liveSession=selectedCustomerMediaSessionIdentity(state.song,true);
         if(after==null||after.length<8||!"MATCH".equals(after[0])
                 ||after[1]!=selected[1]||after[2]!=selected[2]
                 ||after[3]!=selected[3]||after[4]!=selected[4]
-                ||!selected[5].equals(after[5])||!id.equals(after[6])
+                ||!selected[5].equals(after[5])
+                ||after[6]!=null&&!id.equals(after[6])
+                ||selected[6]!=null&&!id.equals(after[6])
                 ||after[7]!=selected[7]||live==null||live.song!=state.song
                 ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch
                 ||!live.signedIn||live.sessionSuspended
@@ -9004,18 +9075,34 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||control!=nativeOwnerControl||control.ownerEpoch()!=state.ownerEpoch
                 ||!control.enabled()||!control.hasSession()
                 ||selectedPublisherMediaSession()!=session
+                ||liveSession==null||liveSession.session!=session
+                ||liveSession.metadataSequence!=sessionIdentity.metadataSequence
                 ||!isApprovedSourceSessionPlaying(session,false)
                 ||!scope.equals(NativeCelikomBackgroundPresence.sessionScope(
-                    approvedRefreshContext,control)))return;
-        if(STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(identity.wrapper,identity.source)
+                    approvedRefreshContext,control))) {
+            traceApprovedUiCheck(state,"LIVE_SELECTION_CHANGED");
+            return;
+        }
+        StageBAudioEvidence.CurrentPeriodSourceTrackId identityAfter=
+            STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(after[1]);
+        if(identityAfter==null||identityAfter.source!=identity.source
+                ||identityAfter.wrapper!=identity.wrapper||identityAfter.track!=identity.track
+                ||identityAfter.album!=identity.album||identityAfter.setterEpoch!=identity.setterEpoch
+                ||!id.equals(identityAfter.creatorKey)
+                ||identityAfter.setterId!=null&&!id.equals(identityAfter.setterId)
+                ||identityAfter.candidateId!=null&&!id.equals(identityAfter.candidateId)
+                ||STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(identity.wrapper,identity.source)
                     !=selectedDataSource
                 ||!MODE_TRANSITION_READ_WITNESS.hasExactUiRead(
-                    selectedDataSource,id,state.ownerEpoch))return;
+                    selectedDataSource,id,state.ownerEpoch)) {
+            traceApprovedUiCheck(state,"SIGNED_READ_CHANGED");
+            return;
+        }
         if(APPROVED_UI_PLAYBACK.confirm(state.song,state.revision,state.ownerEpoch,
                 id,scope,session,true,true)) {
+            lastApprovedUiCheckReason="";
             emitCurrentSongStatusTrace(live,"A1_603_UI_PLAYBACK_GATE","CONFIRMED",
                 0L,"SELECTED_EXACT_CELIKOM_READ_AND_PLAYING");
-            // Release the remembered exact-ID wait even with both UIs closed.
             approvalUiWaitingForPlayback(live,id,scope,"approved");
             NativeCelikomWebPanel.refreshApprovedPlaybackPresentation();
             if(customerNotification!=null)customerNotification.refresh();
@@ -9300,6 +9387,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         FILEINFO_CORRELATION.audioTrackEvent(track,"PLAY");
                         emitPlaybackCorrelation(binding.correlationId,
                             "AUDIOTRACK_PLAY",binding.status);
+                        if(APPROVED_UI_TRANSITION.hasWaiting())queueApprovedUiPlaybackCheck();
                         long generation=NATIVE_EARLY_ADMISSION.approvedOwnerPcmGeneration();
                         if(!SOURCE_FIRST_BATCH_READ_ONLY && generation>=0
                                 && ownerMediaPcm(track) && ownerSinkPlaying(track))
@@ -11133,6 +11221,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     read.setAccessible(true);
                     hook(read).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
+                            ModeTransitionSourceReadWitness.UiReadCall a1607Call=beginApprovedUiRead(
+                                chain.getThisObject(),chain.getArg(0),(Integer)chain.getArg(1),(Integer)chain.getArg(2));
                             try {
                                 try { STAGE_B_AUDIO.onExoSourceInstanceReadAttempt(
                                     chain.getThisObject()); } catch(Throwable ignored) { }
@@ -11190,11 +11280,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         } catch(Throwable ignored) { }
                                     }
                                 } catch(Throwable ignored) { }
+                                finishApprovedUiRead(a1607Call,chain.getThisObject(),result);
                                 return result;
                             } catch (Throwable failure) {
                                 try { STAGE_B_AUDIO.onExoFailure(); }
                                 catch (Throwable ignored) { }
                                 throw failure;
+                            } finally {
+                                MODE_TRANSITION_READ_WITNESS.abandonUiRead(a1607Call);
                             }
                         });
                     synchronized(exactNestedSourceReadOnlyObserverMethods) {
@@ -11357,6 +11450,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 STAGE_B_AUDIO.onExoSourceInstanceOpenAttempt(
                                     chain.getThisObject());
                             } catch(Throwable ignored) { }
+                            NativeOwnerControlPlane a1607Control=nativeOwnerControl;
+                            long a1607OpenEpoch=a1607Control==null?-1L:a1607Control.ownerEpoch();
+                            boolean a1607OpenEnabled=a1607Control!=null&&a1607Control.enabled();
                             Object result;
                             try {
                                 result=chain.proceed();
@@ -11368,6 +11464,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 } catch(Throwable ignored) { }
                                 throw failure;
                             }
+                            try {
+                                MODE_TRANSITION_READ_WITNESS.observeUiOnlyOpen(chain.getThisObject(),
+                                    a1476ExactUc2Uri(chain.getArg(0)),a1607OpenEpoch,a1607OpenEnabled);
+                            }catch(Throwable ignored) {}
                             try {
                                 Long position=null,length=null,actual=null;
                                 if(result instanceof Long)actual=(Long)result;
@@ -11399,6 +11499,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     hook(methods.read)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
+                            ModeTransitionSourceReadWitness.UiReadCall a1607Call=beginApprovedUiRead(
+                                chain.getThisObject(),chain.getArg(0),(Integer)chain.getArg(1),(Integer)chain.getArg(2));
                             try {
                                 STAGE_B_AUDIO.onExoSourceInstanceReadAttempt(
                                     chain.getThisObject());
@@ -11407,6 +11509,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             try {
                                 result=chain.proceed();
                             } catch(Throwable failure) {
+                                MODE_TRANSITION_READ_WITNESS.abandonUiRead(a1607Call);
                                 try { STAGE_B_AUDIO.onExoFailure(); }
                                 catch(Throwable ignored) { }
                                 throw failure;
@@ -11418,6 +11521,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 STAGE_B_AUDIO.onExoSourceInstanceRead(
                                     chain.getThisObject(),bytes);
                             } catch(Throwable ignored) { }
+                            finishApprovedUiRead(a1607Call,chain.getThisObject(),result);
                             return result;
                         });
                     registered++;
