@@ -1,4 +1,4 @@
-# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-609/610 private 100.69 / 24025697 UPDATE_EXISTING over 100.68 only; no first-install or public release.
+# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-609/610 private 100.69 / 24025697 UPDATE_EXISTING over 100.68 only; не публикуется в Stable, OTA, Floki или публичный каталог; no first-install or public release.
 # A1-609/610 PRIVATE UPDATE_EXISTING 100.69 — A1-609 binds Suggest/Upload to the exact selected-source action anchor using the existing verified ID-B result; A1-610 adds exact selected-source signed-read provenance to the existing UI playback gate. No extra GET/POST, audio/decoder/queue changes, resolver fallback, or public release. Existing owner/session/revision/identity and PLAYING fences remain.
 # Previous A1-589 100.55 device candidate FAILED; this is NOT a public release or a runtime PASS.
 # A1-588 100.54 / 24025682 is the prior HONOR 50 runtime-failed candidate.
