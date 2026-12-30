@@ -280,6 +280,15 @@
       "size": 2529815,
       "source_commit": "f6886ca5a42d7217ac18fd65ca5ced7bf6a3e910",
       "version": "0.4.121"
+    },
+    {
+      "attempt": "1",
+      "name": "celikom-extension-0.4.122.zip",
+      "run_id": "52825068316",
+      "sha256": "b85a2547ff9b3e0052192d57d876f45bc9fdce23e2b1ee5533153f98b8fb2f0f",
+      "size": 2530921,
+      "source_commit": "6a9f85e859973a05078d5924ea6f3fa3ecf57e03",
+      "version": "0.4.122"
     }
   ],
   "public_stable": null
