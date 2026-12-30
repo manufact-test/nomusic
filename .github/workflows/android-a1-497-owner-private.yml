@@ -942,37 +942,36 @@ jobs:
         env:
           CELIKOM_A1_PRIVATE_DELIVERY_CERT: |
             -----BEGIN CERTIFICATE-----
-            MIIETTCCArWgAwIBAgIUaJTcueGFKTTpIZ0fUMm308ya+qgwDQYJKoZIhvcNAQEL
-            BQAwNjE0MDIGA1UEAwwrQ0VMSUtPTSBBMS02MDYgcHJpdmF0ZSBBUEsgdHJhbnNw
-            b3J0IDEwMC42NzAeFw0yNjEyMzAxODEzMTZaFw0yNzAxMDYxODEzMTZaMDYxNDAy
-            BgNVBAMMK0NFTElLT00gQTEtNjA2IHByaXZhdGUgQVBLIHRyYW5zcG9ydCAxMDAu
-            NjcwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQC7iOsLxYU866KvbweO
-            zx8g3qAcx1a/bOTfknkQiRlijuW2mKzSH+7RuAQLOCbjzyzESNWSpH23/20aRpgT
-            pZJ2vLY16jEhBsYGnV3UAOARVLwjGga4JtA9r4xet+S4xb4tAwbrFR8Vm6cZnRkG
-            wpU0AfqPN3GzEO6LVuWiDZ7DETsDpNE8lY0Y1vZtJMTGNK+qU03BDf6LttyhetZD
-            G+PPmf8TPSc0B4BoZa7VY52VeKNEBWTk2dQI07XkIKsOFLE9iDzNk8oMfFoamL7s
-            89bW1zkXOhY3myUjBnfN+LP/o5tzkwobKqyatCZAN0DA0hGwC0DTRYTsZq5vTIcJ
-            j3rlplh4712N+s455iBS7pngxRV+dhoypmT1hev55NCO/6yePffPWb4tIBSPi234
-            Y684kvqaWHeUG0Ru/7CpaQXBvUoDJAmiQyxhgkUJJnWxNdmTEz11PcOqaIJYD1Rn
-            0O2b/keXGGYByAvFozoRQ3WwvLsooRRg3dAIbgE+yj4sLvUCAwEAAaNTMFEwHQYD
-            VR0OBBYEFNtBPC0f6YlMoJ9ju6H2dJ5mcIVWMB8GA1UdIwQYMBaAFNtBPC0f6YlM
-            oJ9ju6H2dJ5mcIVWMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGB
-            AEuul8ApatL5cwZW/FOewRgoE5GjXu1lunNdizStHRRSDhwiBqHIlYIRXeZmJiD+
-            n9h2qbOWQXCQSfUDYsxOUH9MLZApSNMClCzOzRTcfziOPNbUA8v0HPTDsBPfJHAp
-            ZMwzYKhup2qOA//T4YkUhuiaSGcfs1Nl425Cpi/gQLz0hiCHS4J4NRpbzm3EmN1a
-            6a9J3WIKHHj87qnO7pDHO4a+kk8Q2VkqMbsTqBmpNYUtMcbho991PkRSROxRsFhP
-            ZkCJqXu4cXqjNM06iTYskIF/NeJFp6U2MdUlxZjdVem/QvsZVeglNBGnjRjub4DG
-            ziCHLAXCEfMxUcnfTBcVgtRD3QPiLKAugNZ9VaIGzSf+Wclj8fdMPPWY87oVMf2i
-            JkDpTcW1C28nJWHiqaG+A+MCZpDhWQj4DbRG88TuEDLy0/ww7BG28HKJ28AtCigV
-            +D7G9Y9tmzx8eOlIZsVllDLrhMqcPPEUYMmi59uYXz02cKF9FdOgDP3IPRSHmMtD
-            bA==
+            MIIEPzCCAqegAwIBAgIUQqQ4fosmvcra0VcRGo4scmy7iqkwDQYJKoZIhvcNAQEL
+            BQAwLzEtMCsGA1UEAwwkQ0VMSUtPTSBBMS02MDMgcHJpdmF0ZSBBUEsgdHJhbnNw
+            b3J0MB4XDTI2MTIzMDEzNDAxMVoXDTI3MDEwMjEzNDAxMVowLzEtMCsGA1UEAwwk
+            Q0VMSUtPTSBBMS02MDMgcHJpdmF0ZSBBUEsgdHJhbnNwb3J0MIIBojANBgkqhkiG
+            9w0BAQEFAAOCAY8AMIIBigKCAYEAnE8YCroqWAJftsIhrcka6lZWHp6dgj4AHRFz
+            Js3AXzWPnXwU/vQpU/fAsoxlY4+VxgDXnkgVYft0kBlzn72jN5XHUDDmBbkBOBr3
+            XYGtrb/804OYwcYC2/31eY5QptZ+hjCYK3z+4nqLti9MB7uktABI4oDjlasxwf86
+            hEeqH84H6v+pU2PfqvcHVT27Pr+Dk1sFpIpdQGF2DLBIqza8/Z8J+D2EBrAh/PwN
+            bJXP37MiiAQ4txqOFPeSAzSYQjZpp87inh+Aw/I/h6cNQST5fOKn0UsLkQ2DWL7K
+            h4oKLUsp3oHUi7l3igTIZq4vvfRvqnJJIDqUW+eyU8vda1H+LWPw+nvoEFgz0dDl
+            NlCKv0YFDXzgi4dtdSOnbJ+QJnMC8F6baqsb0EFP1OcxS/Pcxf1zshU2GKFBRVH8
+            7kUDY1eBqTBp1YEIy8SDlMnSnkdsIRZ8geQcZhKQZTEVev82uElGC6GWX25kARb5
+            XMU9Tmp+qLThfLQOQA6eA5BZdZyLAgMBAAGjUzBRMB0GA1UdDgQWBBTW57veMelr
+            MqsBDKcK6HnE78SMNTAfBgNVHSMEGDAWgBTW57veMelrMqsBDKcK6HnE78SMNTAP
+            BgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAs5ls/iQ9QgOAMYP1z
+            viU9xHtubA+r8XgKela4vixXNfpk+Lp1hnZERPqYb4ewUTQ/0cZ7eaFHTrGse8v3
+            2Ff3Epovtr0VOx6dn2BU/aNPoUOqruEDKy6+buzgwxrNZCCWaluWtWpGS2Z7rctg
+            yuYNBBVyEDvQB0LSTTOtXagyFeagslG28e8eflY2OIjeo3zhDb800BOF6fxbA0EZ
+            QZjGXV6pvYY1GBGJVaacQJ4CiU4nt8fxlYMvwqUebdxtsRYfa9Mgqf8d72Tn06IK
+            IriVaXzJmIp57o19YaqyUkr509ISO4SJbfb4CYIhIW6dpA09a3G483n7DvUIZgnG
+            XMHYUZ9nKCPByYFi3SJLJGXoBq1XIl7C6MXv/l5HSMkTLaMZdK9Pvn8uE8GNABws
+            kkBNXq/H5mdStpb2n0WUod5lvl8hkafSD8ejblxKgvL72kNIns9UC8P7laU/uABg
+            K/qOPQgrYYElUDJP0Yxh9nTFZycKlkePfRmv6m1g5ZiSSDs=
             -----END CERTIFICATE-----
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           apk="$CELIKOM_A1_FINAL_APK_PATH"
           delivery="$RUNNER_TEMP/celikom-a1-private-delivery"
-          cert="$RUNNER_TEMP/celikom-a1-606-delivery-cert.pem"
+          cert="$RUNNER_TEMP/celikom-a1-603-delivery-cert.pem"
           rm -rf "$delivery"
           mkdir -p "$delivery"
           printf '%s\n' "$CELIKOM_A1_PRIVATE_DELIVERY_CERT" > "$cert"

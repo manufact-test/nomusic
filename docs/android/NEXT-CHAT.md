@@ -4,7 +4,11 @@
 - Диагностика `CELIKOM-A1-Diagnostics-1798653051542.txt` (5492 строки): точный publisher digest `bd244b76846c07f2` в ревизиях 17, 21, 23 и 27. WINDOW_STATUS_PAYLOAD PENDING на строках 434, 544, 1000, 1085. После смены песни WINDOW_STATUS_PAYLOAD APPROVED в ревизии 27 (1851, 1907), A1_604_UI_APPROVAL_PRESENTATION APPROVED (1852, 1908), без A1_603_UI_PLAYBACK_GATE в экспортированном окне. ID-B contribution GET NONE (не доказательство отсутствия аудио; отдельный API). Это не My Wave UNKNOWN из предыдущего теста. A1-604 ошибочно забывала ранее наблюдавшийся audio PENDING при каждой смене Snapshot/revision.
 - A1-606 сохраняет только незавершённое ожидание для точного Publisher ID в том же защищённом session scope, независимо от навигации, временного отсутствия выбранной песни и Stop/Start. Иное значение owner epoch не считается playback proof. Первое APPROVED для неизвестного/давно загруженного трека остаётся обычным approved UI. Другой ID не наследует ожидание; смена account scope или отсутствие авторизованной сессии очищает историю. Сама проверка фактического выбранного DataSource и PLAYING остаётся строго привязана к текущему Snapshot/revision/owner/account/session/ID. Подтверждение снимает ожидание даже с закрытыми UI. Только presentation, без изменения HTML/CSS/JS, текстов, CTA/POST/Upload permissions, ID-A/ID-B, A1-598, аудио или API. История ограничена 512 незавершёнными ID в текущем процессе; не утверждать восстановление после смерти процесса или смены аккаунта.
 - Новый JVM+WebPanel regression проигрывает последовательность rev17 → другая песня → rev21 → пустая сессия → rev23 → другая старая APPROVED → rev27 APPROVED без playback proof: ожидающий UI сохраняется, оба CTA переключаются только при доказанном выбранном чтении. Также проверены два независимых ожидающих ID, Stop/Start с новым owner epoch без переноса playback proof, смена account scope, отсутствие ID и завершённое ожидание.
-- Source-only, APK не собирать в этой задаче. Для частной проверки на HONOR 50 использовать штатный owner UPDATE_EXISTING workflow, прежнюю подпись, следующий свободный номер (100.67/24025695 только если свободны), обычный .apk. Не повторять A1-602 rollback, не изменять публичные Stable/OTA/Floki/Store. На устройстве проверить именно новую песню pending → approval, уйти/вернуться до подмены, затем фактический звук + синхронный UI. Проверка 100.66 по слуху не является успешной; новая сборка ещё не проверена.
+- **Релиз A1-606:** PR [#185](https://github.com/manufact-test/nomusic/pull/185) объединён в `main`; source commit сборки `b9148f8c8066a037b3db5411ad7eb73cbe708b36`. A1-562 [#52813928594](https://github.com/manufact-test/nomusic/actions/runs/52813928594), A1-563 [#52813928504](https://github.com/manufact-test/nomusic/actions/runs/52813928504), owner prebuild [#52813257659](https://github.com/manufact-test/nomusic/actions/runs/52813257659) — SUCCESS. Финальный owner workflow [#52814935225](https://github.com/manufact-test/nomusic/actions/runs/52814935225) — оба job SUCCESS.
+- **APK передана:** `CELIKOM-10067-24025695.apk`, 72 671 270 байт, SHA-256 `1031f54d67bf7663cc7820a86f7d555e99792d18680df53b3e22f679d058e10f`. CELIKOM 100.67 / 24025695, package `pro.celikom.yandex.nativeclonelab`, только `UPDATE_EXISTING` поверх 100.66 / 24025694, прежняя постоянная подпись. First install не разрешён.
+- GitHub artifact [#18267808566](https://github.com/manufact-test/nomusic/actions/runs/52814935225) содержал только зашифрованный CMS; обычный APK расшифрован локально, размер/SHA/подпись сверены. Стандартный transport certificate восстановлен, временный закрытый ключ удалён.
+- **Runtime на HONOR 50 ещё не проверен.** Следующий шаг — установить APK поверх 100.66 без удаления данных и проверить A1-606: песня, у которой до approval действительно был audio PENDING, должна продолжать ждать после переходов на другие песни, возврата и Stop/Start; UI снимает ожидание только после фактического CELIKOM-чтения выбранного источника при PLAYING. Старые давно одобренные песни не должны получать ложную блокировку.
+- Не повторять A1-602 rollback, не менять UI/API/audio/ID-A/ID-B и не трогать Stable/OTA/Floki/Store. Новую APK не собирать без отдельного поручения.
 
 ---
 
@@ -21,9 +25,11 @@
 
 ---
 
-# CELIKOM Android — следующее окно работы (30.12.2026)
+# Историческая передача после A1-604 (30.12.2026; superseded by актуальный A1-606 раздел выше)
 
-## Текущий статус
+## Исторический статус на момент завершения A1-604
+
+Этот блок сохранён для истории версии 100.66. Текущий релиз и дальнейшие действия описаны в верхнем разделе A1-606.
 
 - A1-602 откатана; A1-603 объединена через PR [#183](https://github.com/manufact-test/nomusic/pull/183); исправление A1-604 объединено через PR [#184](https://github.com/manufact-test/nomusic/pull/184).
 - Собрана и передана владельцу обычная подписанная APK **CELIKOM 100.66 / 24025694**. Только `UPDATE_EXISTING` поверх 100.65 / 24025693, прежняя постоянная подпись, без удаления приложения и очистки данных.
