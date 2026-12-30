@@ -1,5 +1,5 @@
-# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-603 private 100.65 / 24025693 UPDATE_EXISTING over 100.64 only; no first-install or public release.
-# A1-603 PRIVATE UPDATE_EXISTING 100.65 — exact selected CELIKOM source-read plus PLAYING gate; preserve existing UI until confirmed; no audio/identity, POST or Upload changes; no Stable/OTA.
+# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-604 private 100.66 / 24025694 UPDATE_EXISTING over 100.65 only; no first-install or public release.
+# A1-604 PRIVATE UPDATE_EXISTING 100.66 — restore normal UI for already-approved songs; preserve the A1-603 same-song PENDING-to-PLAYING gate; no audio/identity, POST or Upload changes; no Stable/OTA.
 # Previous A1-589 100.55 device candidate FAILED; this is NOT a public release or a runtime PASS.
 # A1-588 100.54 / 24025682 is the prior HONOR 50 runtime-failed candidate.
 # Runtime HONOR 50 remains unverified. No Stable/OTA/Floki/first-install.
@@ -18,9 +18,9 @@
 # CELIKOM 100.50 / 24025678 is a higher-versionCode private UPDATE_EXISTING build over installed 100.49; public Stable remains 100.31 / 24025659.
 # Owner explicitly authorized this A1-576 private UPDATE_EXISTING build on 2026-12-27; no Stable/OTA/Floki/publication.
 # A1-584 owner authorization confirmed for 100.50: one private UPDATE_EXISTING APK only; no Stable, OTA, Floki, first-install or public release.
-name: CELIKOM A1-603 100.65 private confirmed-audio UI (UPDATE_EXISTING)
+name: CELIKOM A1-604 100.66 private approval-transition UI (UPDATE_EXISTING)
 env:
-  CELIKOM_A1_SOURCE_VERSION_CODE: '24025693'
+  CELIKOM_A1_SOURCE_VERSION_CODE: '24025694'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
 on:
   push:
@@ -296,9 +296,9 @@ jobs:
       # AUDIO ONLY: resolve publisher TrackID from the exact current source setter; never MediaSession.id for audio grants/reselect/playback.
       # STATUS ONLY: reuse existing MediaSession current-song ID after metadata NOT_INDEXED; no new detector and no audio-path use.
       # A1-556 binds FileInfo issuer evidence only after exact equality with the signed Track String field on the selected source Track object.
-      # Candidate 24025693 / 100.65 is one private owner-signed UPDATE_EXISTING over installed 100.64; public Stable/OTA untouched. A1-603 requires an exact current selected CELIKOM source read plus active PLAYING before the existing WebPanel and shade actions lock together. Protected submit/Upload gates unchanged.
+      # Candidate 24025694 / 100.66 is one private owner-signed UPDATE_EXISTING over installed 100.65; public Stable/OTA untouched. A1-604 restores the normal approved UI for already-approved songs and retains the A1-603 exact current selected CELIKOM source read plus active PLAYING gate for a real same-song PENDING-to-APPROVED transition. Protected submit/Upload gates unchanged.
       # Source/JVM and protected-scope checks must pass before this owner-signed build; no manual APK delivery or public release from this job.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025693'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025694'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'
       CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'
@@ -773,10 +773,10 @@ jobs:
             } > "$bundle/README-A1-405-RU.tmp"
           else
             {
-              echo "CELIKOM A1-603 / 100.65 / 24025693 — ПРИВАТНАЯ UPDATE_EXISTING APK: интерфейс сохраняет состояние проверки до подтверждённого чтения CELIKOM-аудио текущим выбранным источником при PLAYING. После подтверждения существующий UI и действия шторки переключаются одновременно. Внутренние отправка предложения и загрузка сохраняют прежние строгие проверки. Аудиоядро и ID-A/ID-B не менялись."
-              echo "Приватная CELIKOM 100.65 с versionCode 24025693: устанавливать ТОЛЬКО поверх установленной CELIKOM 100.64, без удаления и очистки данных; подпись должна совпадать."
+              echo "CELIKOM A1-604 / 100.66 / 24025694 — ПРИВАТНАЯ UPDATE_EXISTING APK: для уже одобренных песен восстановлен обычный approved UI; реальный переход audio PENDING → APPROVED сохраняет ожидание до точного чтения CELIKOM-аудио выбранным источником при PLAYING по механизму A1-603. Основное окно и шторка переключаются вместе. Аудиоядро, ID-A/ID-B и строгие POST/Upload-проверки не менялись."
+              echo "Приватная CELIKOM 100.66 с versionCode 24025694: устанавливать ТОЛЬКО поверх установленной CELIKOM 100.65, без удаления и очистки данных; подпись должна совпадать."
               echo "Не удаляй CELIKOM и не очищай данные. Режим установки — UPDATE_EXISTING с прежней подписью."
-              echo "Пакет предназначен только для ручной HONOR 50 проверки шторки/UI. Публичная 100.31 / 24025659 без изменений. APK не публикуется в Stable, OTA, Floki или публичный каталог; публичный Actions artifact содержит только зашифрованный транспорт."
+              echo "На HONOR 50 проверь обе задачи: (1) давно одобренная песня со старым PENDING предложением должна сразу показывать обычный approved UI — две видимые неактивные кнопки, закрытые формы и нижний статус доступной версии; (2) у другой песни, которая до одобрения действительно показывала audio PENDING, прежний UI должен сохраняться до фактического CELIKOM-чтения и PLAYING, после чего основное окно и шторка переключаются одновременно. Публичная 100.31 / 24025659 без изменений. APK не публикуется в Stable, OTA, Floki или публичный каталог; Actions artifact содержит только зашифрованный транспорт."
               echo "GitHub Actions artifact is an encrypted CMS transport bundle (.apk.cms), not an installable APK. The unencrypted APK is not uploaded to this public repository."
               echo "Проверь на HONOR 50 две проблемные песни: «Зачем мне — ТРАВМА, safetypleace» ID-B 141248783 и «Вечно молодой — ГРАНЖ» ID-B 14705437. Для каждой не менее 20 раз открыть/закрыть «Предложить песню» из шторки, чередовать вход через логотип; при свежем NONE/NONE кнопка должна оставаться активной после временного Source gap. Одно нажатие — не более одного POST. Проверить A→B→A, смену аккаунта/owner, PENDING/REVIEWED без повторной отправки и верхнюю «Загрузить версию». Затем отдельно проверить A1-598 audio refresh на «БУГИ-ВУГИ» 53151327 и «БОНИ И КЛАЙД» 53151325; этот переход ещё не подтверждён пользователем."
               echo "A1-598 audio refresh remains exactly as shipped in 100.60 and is not modified or claimed tested by A1-601."
@@ -825,7 +825,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025693 and int(version_code) > 24025692
+          assert int(version_code) == 24025694 and int(version_code) > 24025693
 
           receipt = {
               "schema": 1,
@@ -847,7 +847,7 @@ jobs:
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
                "song_status_state": "A1_487_OWNER_GOLDEN_UNCHANGED_A1_491_FLOKI_CATALOGUE_IDENTITY_OWNER_UNVERIFIED",
-               "song_status_open_item": "100.65 PRIVATE UPDATE_EXISTING over installed 100.64: A1-603 keeps the existing review UI until the exact current selected CELIKOM source is read while PLAYING; then the WebPanel and notification shade switch together. Earlier A1-601 Suggest GET/POST receipt and A1-600 Source-gap behavior remain unchanged; ID-A/ID-B resolver and audio core protected; HONOR 50 runtime acceptance pending.",
+               "song_status_open_item": "100.66 PRIVATE UPDATE_EXISTING over installed 100.65: A1-604 restores normal approved UI for already-approved songs, including old PENDING proposal receipts. A real same-song audio PENDING-to-APPROVED transition still waits for the A1-603 exact selected CELIKOM source read while PLAYING; WebPanel and notification shade switch together. ID-A/ID-B resolver, audio core and strict POST/Upload gates remain unchanged; HONOR 50 runtime acceptance pending.",
               "combined_changes": [
                    "GOLDEN FileInfo patcher, Cipher and signed vendor XAPK preserved byte-for-byte; original Yandex single player/queue preserved",
                    "A1-480 exact signed factory string-result mode namespace for known CELIKOM/original FileInfo URLs; no vendor cache deletion",
@@ -869,7 +869,8 @@ jobs:
                     "A1-585 observed unproved-first Source generation prevents next exact source using stale MediaSession; bounded source/proof diagnostic archive",
                     "A1-588 coalesced exact status-only event replay after busy identity worker and a true single-slot Suggest action; no new ID fallback or retry timers; fresh successful GET still gates Suggest POST",
                     "A1-591 read-only status joins current original Source creator ID-B to ID-A revision; no MediaItem/issuer for GET, protected POST/Upload and audio untouched",
-                   "A1-601 stores the verified ID-B serial used by an accepted Suggest POST with its persisted receipt; only a newer exact NONE/NONE GET clears that receipt after admin deletion; the previous A1-600 same-song Source-gap reuse remains; the intermittent disabled inner Suggest button is intentionally not changed; ID-A/ID-B identity resolver and audio core unchanged"
+                   "A1-601 stores the verified ID-B serial used by an accepted Suggest POST with its persisted receipt; only a newer exact NONE/NONE GET clears that receipt after admin deletion; the previous A1-600 same-song Source-gap reuse remains; the intermittent disabled inner Suggest button is intentionally not changed; ID-A/ID-B identity resolver and audio core unchanged",
+                   "A1-604 restores the original approved UI for first-observed APPROVED catalogue entries; only an observed same-song audio PENDING-to-APPROVED transition retains the A1-603 playback presentation hold; no new GET, timer, audio action, POST or Upload behavior"
                ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -986,10 +987,10 @@ jobs:
           cp "$bundle"/A1-497-* "$delivery/" 2>/dev/null || true
           cat > "$delivery/PRIVATE-DELIVERY-MANIFEST.txt" <<EOF
           CELIKOM_PRIVATE_APK_TRANSPORT=ENCRYPTED
-          CELIKOM_RELEASE=A1-603 / 100.65 / 24025693
+          CELIKOM_RELEASE=A1-604 / 100.66 / 24025694
           PACKAGE=pro.celikom.yandex.nativeclonelab
           INSTALL_MODE=UPDATE_EXISTING
-          BASE_VERSION=100.64 / 24025692
+          BASE_VERSION=100.65 / 24025693
           PLAINTEXT_APK=$(basename "$apk")
           PLAINTEXT_APK_SIZE_BYTES=$apk_size
           PLAINTEXT_APK_SHA256=$apk_sha
@@ -1017,7 +1018,7 @@ jobs:
       - name: Upload encrypted private APK transport
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-603-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10065-24025693-update-existing-private-encrypted' }}
+          name: celikom-a1-604-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10066-24025694-update-existing-private-encrypted' }}
           path: ${{ runner.temp }}/celikom-a1-private-delivery/*
           if-no-files-found: error
           retention-days: 90
