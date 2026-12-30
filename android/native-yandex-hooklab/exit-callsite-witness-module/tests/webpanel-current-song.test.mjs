@@ -2263,3 +2263,77 @@ public final class A1607UiReadHarness {
     resolve(a1598Root,"ModeTransitionSourceReadWitness.java"),harness],{stdio:"inherit"});
   execFileSync("java",["-cp",a1607Jvm,"pro.celikom.a1exitwitness.A1607UiReadHarness"],{stdio:"inherit"});
 } finally {rmSync(a1607Jvm,{recursive:true,force:true});}
+
+// A1-611: HONOR 50 reproduction: catalogue ambiguous/false NONE while the
+// exact selected replacement was already confirmed by A1-610. The proof may
+// only upgrade presentation to APPROVED (no new ID-A or action entitlement).
+const a1611Dir=mkdtempSync(join(tmpdir(),"celikom-a1611-"));
+try {
+  const harness=join(a1611Dir,"A1611ProvenPlaybackUiHarness.java");
+  writeFileSync(harness,`package pro.celikom.a1exitwitness;
+public final class A1611ProvenPlaybackUiHarness {
+  static void check(boolean value,String name){if(!value)throw new AssertionError(name);}
+  static String status(String catalogue, String proof){
+    return NativeWindowSongPresence.selectedVersionStatus(catalogue,"unknown",false,proof!=null);
+  }
+  public static void main(String[] args) {
+    ModeTransitionSourceReadWitness.UiPlaybackLatch latch=new ModeTransitionSourceReadWitness.UiPlaybackLatch();
+    Object song=new Object(), next=new Object(), session=new Object(), otherSession=new Object();
+    check(latch.confirmedPublisherFor(song,12,1,"account",session,null)==null,"no proof");
+    check(status("unknown",null).equals("unknown"),"ambiguous catalogue stays unknown before actual playback");
+    check(status("none",null).equals("none"),"real NONE remains usable");
+    check(!latch.confirm(song,12,1,"148716140","account",session,true,false),"mere playback not selected signed read");
+    check(!latch.confirm(song,12,1,"148716140","account",session,false,true),"mere signed read not playback");
+    check(latch.confirm(song,12,1,"148716140","account",session,true,true),"exact selected CELIKOM read and PLAYING");
+    String proved=latch.confirmedPublisherFor(song,12,1,"account",session,null);
+    check("148716140".equals(proved),"missing metadata catalogue ID is irrelevant");
+    check(status("unknown",proved).equals("approved"),"Odin doma / ambiguous");
+    check(status("none",proved).equals("approved"),"Brigada / false NONE");
+    check(!NativeWindowSongPresence.allowsSuggest(status("none",proved),false,true,true,false,true,true,false),"known replacement closes both contribution actions");
+    check(!NativeWindowSongPresence.allowsSuggest("none",false,true,true,false,true,true,proved!=null),"notification false NONE is blocked by positive evidence");
+    check(latch.confirmedPublisherFor(song,12,1,"account",session,"678901") == null,"contradictory independent exact publisher fails closed");
+    check(latch.confirmedPublisherFor(song,12,1,"different",session,null)==null,"account isolation");
+    check(latch.confirmedPublisherFor(song,12,2,"account",session,null)==null,"epoch isolation");
+    check(latch.confirmedPublisherFor(next,12,1,"account",session,null)==null,"snapshot isolation");
+    check(latch.confirmedPublisherFor(song,13,1,"account",session,null)==null,"revision isolation");
+    check(latch.confirmedPublisherFor(song,12,1,"account",otherSession,null)==null,"session isolation");
+    check("148716140".equals(latch.confirmedPublisherFor(song,12,1,"account",session,null)),"display-only mismatch cannot erase live playback proof");
+    check(!latch.confirm(song,12,1,"148716140","account",session,true,true),"no repeat confirmation for the same selected proof");
+    ModeTransitionSourceReadWitness.UiApprovalTransition wait=new ModeTransitionSourceReadWitness.UiApprovalTransition();
+    check(wait.shouldHold(song,12,1,"148716140","account","pending",false),"keep actual pending");
+    check(wait.shouldHold(song,12,1,"148716140","account","approved",false),"approval alone does not release");
+    check(!wait.shouldHold(song,12,1,proved,"account","approved",true),"only actual proof releases pending");
+    latch.invalidateUnless(next,13,1,"account",session);
+    check(latch.confirmedPublisherFor(song,12,1,"account",session,null)==null,"old proof cannot reappear");
+    System.out.println("A1_611_PROVEN_PLAYBACK_OVERRIDES_FALSE_NONE_AND_UNKNOWN_PASS");
+  }
+}`);
+  execFileSync("javac",["--release","17","-d",a1611Dir,...["ModeTransitionSourceReadWitness.java","NativeWindowSongPresence.java","NativeYandexTrackLink.java"].map(n=>resolve(a1598Root,n)),harness],{stdio:"inherit"});
+  execFileSync("java",["-cp",a1611Dir,"pro.celikom.a1exitwitness.A1611ProvenPlaybackUiHarness"],{stdio:"inherit"});
+  const ui=buildRenderer();
+  const missing={id:"platinum-A",trackId:"",revision:12,ownerEpoch:1,stateSequence:210,
+    statusIdentityVerified:false,versionStatus:"unknown",versionLabel:"Не удалось проверить версию песни CELIKOM",
+    canSuggest:false,canUpload:false};
+  ui.renderCurrentSong(payload(missing));
+  for(const action of ["suggest","add"]) assert.equal(ui.q("[data-action="+action+"]").disabled,true);
+  const exactUi={...missing,stateSequence:211,versionStatus:"approved",versionLabel:"Версия песни CELIKOM доступна для подмены"};
+  ui.renderCurrentSong(payload(exactUi));
+  assert.equal(ui.q("[data-version-status]").textContent,exactUi.versionLabel);
+  for(const action of ["suggest","add"]) assert.equal(ui.q("[data-action="+action+"]").disabled,true);
+  // Recreate false NONE with old catalogue permission and even open panels.
+  const falseNone={...missing,trackId:"9999",revision:15,stateSequence:212,
+    statusIdentityVerified:true,versionStatus:"none",versionLabel:"Версии нет",canSuggest:true,canUpload:true};
+  ui.renderCurrentSong(payload(falseNone));
+  for(const action of ["suggest","add"]) assert.equal(ui.q("[data-action="+action+"]").disabled,false);
+  ui.q("[data-suggest-panel]").hidden=false;ui.q("[data-upload-panel]").hidden=false;
+  ui.renderCurrentSong(payload({...falseNone,stateSequence:213,versionStatus:"approved",canSuggest:false,canUpload:false,versionLabel:exactUi.versionLabel}));
+  for(const action of ["suggest","add"]) assert.equal(ui.q("[data-action="+action+"]").disabled,true);
+  for(const panel of ["suggest","upload"]) assert.equal(ui.q("[data-"+panel+"-panel]").hidden,true);
+  // A genuinely absent different song must still permit its original actions.
+  ui.renderCurrentSong(payload({...falseNone,id:"real-absent",revision:16,stateSequence:214,trackId:"88888"}));
+  for(const action of ["suggest","add"]) assert.equal(ui.q("[data-action="+action+"]").disabled,false);
+  assert.match(javaSource,/selected&&ExitCallsiteWitness\.confirmedUiPlaybackPublisherFor\(/);
+  assert.match(shadeSource,/boolean positiveEvidence="approved"\.equals\(state\.versionStatus\)\s*\|\|confirmedPlayback/);
+  assert.match(a1598Exit,/confirmed!=null\?confirmed:publisherId,scope,\s*confirmed!=null\?"approved":audioStatus,confirmed!=null/);
+  console.log("A1_611_RENDERER_POSITIVE_ONLY_ALREADY_PLAYING_CTA_PASS");
+} finally {rmSync(a1611Dir,{recursive:true,force:true});}

@@ -20,6 +20,17 @@ def without_a1_603_ui_only_delta(name, text):
     the exact restored checkpoint.
     """
     import difflib, hashlib
+    # A1-611 consumes the existing selected-playback latch only for status.
+    # Pin the complete reviewed delta before all A1-610/609 and older checks.
+    a1610=old(J+name,"af6e20949841047a9f87c8911c4866eaa1801ca1")
+    display_delta="".join(difflib.unified_diff(a1610.splitlines(keepends=True),
+                                             text.splitlines(keepends=True),n=0))
+    display_expected={
+        "ModeTransitionSourceReadWitness.java":"2abc355cdaabd9bd64025ff9b5f40d1091bcad002c69c6d2d415875fff32de52",
+        "ExitCallsiteWitness.java":"cccee704dc5769a93f420a32771d70df7b853b33b78ea0bebe9c5c0dab68f45a",
+    }
+    assert hashlib.sha256(display_delta.encode()).hexdigest()==display_expected[name], "A1-611 exact presentation-only delta changed"
+    text=a1610
     # A1-609/610 add exact selected-source action and UI-only audio provenance.
     # Pin this specific reviewed delta, then run all older checkpoints unchanged.
     a1608=old(J+name,"4aded77e4a852e55d8541a88f8f616e263caba9d")

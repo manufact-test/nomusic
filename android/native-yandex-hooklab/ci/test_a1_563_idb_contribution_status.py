@@ -412,6 +412,28 @@ def main():
     )
     assert "contribution" not in action_block, "ID-B must not influence notification actions"
 
+    # A1-611 is only a positive playback-proven status override. The actual
+    # GET/POST identity and legacy new-action permission gates above are pinned.
+    positive_ui = between(current_web,"private String windowVersionStatus(",
+        "private boolean canSuggestWindow(NativeCurrentSong.State state,String status,")
+    assert "selected&&ExitCallsiteWitness.confirmedUiPlaybackPublisherFor(" in positive_ui
+    assert "return NativeWindowSongPresence.selectedVersionStatus(" in positive_ui
+    assert "contribution" not in positive_ui
+    assert "boolean confirmedPlayback=ExitCallsiteWitness.confirmedUiPlaybackPublisherFor(" in notification_source
+    assert "||confirmedPlayback" in notification_source
+    assert "confirmedPlayback||songState.hasSignedGrantApproval(state.song,state.ownerEpoch)" in notification_source
+    proof = between(exit_source,"static String confirmedUiPlaybackPublisherFor(",
+        "    // A1-604: track the actual audio moderation transition")
+    for marker in ("live.song!=state.song", "live.revision!=state.revision", "live.ownerEpoch!=state.ownerEpoch",
+                   "!scope.equals(NativeCelikomBackgroundPresence.sessionScope(",
+                   "witness.selectedPublisherMediaSession()", "APPROVED_UI_PLAYBACK.confirmedPublisherFor(",
+                   "live.hasPublisherIdentity()?live.publisherTrackId:null", "after.song==state.song",
+                   "after.ownerEpoch==state.ownerEpoch", "session==witness.selectedPublisherMediaSession()"):
+        assert marker in proof, "A1-611 proof boundary missing: "+marker
+    for forbidden in ("customerGet(","customerPost(","requestTrack(","resolveContributionIdForSubmit(",
+                      "currentA1513IdBForStatusRead(",".play(",".stop(","postDelayed("):
+        assert forbidden not in proof, "A1-611 must not mutate/query: "+forbidden
+
     # A1-571: both admin POSTs use one submission-scoped exact public ID-B proof.
     submit_identity = between(
         background_source, "void resolveContributionIdForSubmit(",

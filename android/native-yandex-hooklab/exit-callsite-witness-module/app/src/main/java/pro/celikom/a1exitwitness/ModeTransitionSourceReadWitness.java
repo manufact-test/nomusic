@@ -690,6 +690,17 @@ final class ModeTransitionSourceReadWitness {
                 &&this.ownerEpoch==ownerEpoch&&id!=null&&id.equals(this.id)
                 &&scope!=null&&scope.equals(this.scope);
         }
+        /** A1-611: read-only presentation evidence from the already proven
+         * selected source. Catalogue/metadata candidates are NOT the authority
+         * for this latch. A conflicting independently bound ID fails closed.
+         * Never returns an ID for an action or a network/audio lookup. */
+        synchronized String confirmedPublisherFor(Object song,long revision,long ownerEpoch,
+                String scope,Object selectedSession,String exactBoundPublisher) {
+            if(selectedSession==null||this.session!=selectedSession
+                    ||!matches(song,revision,ownerEpoch,this.id,scope)
+                    ||exactBoundPublisher!=null&&!exactBoundPublisher.equals(this.id))return null;
+            return this.id;
+        }
         synchronized boolean confirmedFor(Object song,long revision,long ownerEpoch,
                 String id,String scope) {
             if(matches(song,revision,ownerEpoch,id,scope))return true;
