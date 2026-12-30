@@ -724,14 +724,16 @@ final class NativeCelikomWebPanel {
             state.playbackStatus,control.enabled(),displayedStatus,
             identityVerified,identityVerified&&control.hasFreshFileInfoGrant(
                 publisherTrackId,state.revision));
+        boolean waitingForApprovalPlayback=ExitCallsiteWitness.approvalUiWaitingForPlayback(
+            state,identityVerified?publisherTrackId:null,catalogueStatusSessionScope(),
+            refreshing?"unknown":displayedStatus);
         boolean approvalPendingPlayback="approved".equals(displayedStatus)
-            &&control.enabled()&&!ExitCallsiteWitness.approvedUiPlaybackConfirmed(
-                state,publisherTrackId,catalogueStatusSessionScope());
+            &&waitingForApprovalPlayback;
         boolean canSuggest=canSuggestWindow(state,displayedStatus,refreshing);
         boolean canUpload=canSuggest&&song!=null&&song.canUpload();
         String statusTraceKey=state.ownerEpoch+"|"+state.revision+"|"
             +windowPresence.generation()+"|"+displayedStatus+"|"
-            +refreshing+"|"+canSuggest+"|"+canUpload;
+            +refreshing+"|"+canSuggest+"|"+canUpload+"|"+approvalPendingPlayback;
         if(!statusTraceKey.equals(lastWindowStatusTraceKey)) {
             lastWindowStatusTraceKey=statusTraceKey;
             // Second owner case: distinguish an unproven My Wave identity from
@@ -747,6 +749,12 @@ final class NativeCelikomWebPanel {
             ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
                 "WINDOW_STATUS_PAYLOAD",displayedStatus.toUpperCase(java.util.Locale.ROOT),
                 0L,"CTA_S"+(canSuggest?"1":"0")+"_U"+(canUpload?"1":"0"));
+            if("approved".equals(displayedStatus))
+                ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
+                    "A1_604_UI_APPROVAL_PRESENTATION",
+                    approvalPendingPlayback?"PENDING":"APPROVED",0L,
+                    approvalPendingPlayback?"OBSERVED_SAME_SONG_PENDING_AUDIO":
+                        "NO_PENDING_TRANSITION_OR_PLAYBACK_CONFIRMED");
         }
         send("current-song",json(
             "hasTrack",song!=null,

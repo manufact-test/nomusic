@@ -20,6 +20,17 @@ def without_a1_603_ui_only_delta(name, text):
     the exact restored checkpoint.
     """
     import difflib, hashlib
+    # A1-604 adds only an observed-moderation UI transition guard. Pin its
+    # delta independently and run the unchanged A1-603 and older audits.
+    a1603=old(J+name,"56dd3152b7f59de90384724dcf29ab73bcc0878f")
+    approval_delta="".join(difflib.unified_diff(a1603.splitlines(keepends=True),
+                                         text.splitlines(keepends=True),n=0))
+    approval_expected={
+        "ModeTransitionSourceReadWitness.java":"084b33ddbd8646de47e29def96d4c80b4a36c49ef3efab7aab5f028251033e1d",
+        "ExitCallsiteWitness.java":"f2af982fe770153f1c83d8fdf97338c93725183e770c80a26ec4bf7220e77c92",
+    }
+    assert hashlib.sha256(approval_delta.encode()).hexdigest()==approval_expected[name], "A1-604 UI-only delta changed"
+    text=a1603
     baseline=old(J+name,"f68f83e4d2077cabb331c23fc6e4a96ead030e85")
     expected={
         "ModeTransitionSourceReadWitness.java":"c32afc0577688a31034d3925db30b11a797569b3a4aa796b41e6a869c066abc6",

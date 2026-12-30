@@ -8814,6 +8814,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     /** Called on the existing background status MAIN callback, never audio I/O. */
     private void onApprovedSourceStatusChanged() {
         queueApprovedUiPlaybackCheck();
+        try {observeApprovedUiCatalogueStatus();} catch(Throwable ignored) {}
         NativeCelikomBackgroundPresence background=approvedRefreshBackground;
         NativeOwnerControlPlane control=nativeOwnerControl;
         NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
@@ -8904,6 +8905,45 @@ public final class ExitCallsiteWitness extends XposedModule {
             &&control.ownerEpoch()==state.ownerEpoch
             &&APPROVED_UI_PLAYBACK.confirmedFor(state.song,state.revision,state.ownerEpoch,
                 publisherId,scope);
+    }
+
+    // A1-604: track the actual audio moderation transition, independently of
+    // whether either UI is open. Do not equate missing playback proof with
+    // pending moderation for every already-approved catalogue song.
+    private static final ModeTransitionSourceReadWitness.UiApprovalTransition APPROVED_UI_TRANSITION=
+        new ModeTransitionSourceReadWitness.UiApprovalTransition();
+
+    static boolean approvalUiWaitingForPlayback(NativeCurrentSong.State state,
+            String publisherId,String scope,String audioStatus) {
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
+        if(state==null||live==null||live.song!=state.song
+                ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch)return false;
+        if(state.song==null||!live.signedIn||live.sessionSuspended
+                ||control==null||!control.enabled()||!control.hasSession()
+                ||control.ownerEpoch()!=state.ownerEpoch) {
+            APPROVED_UI_TRANSITION.shouldHold(null,-1L,-1L,null,null,null,false);
+            return false;
+        }
+        return APPROVED_UI_TRANSITION.shouldHold(state.song,state.revision,state.ownerEpoch,
+            publisherId,scope,audioStatus,
+            approvedUiPlaybackConfirmed(state,publisherId,scope));
+    }
+
+    private void observeApprovedUiCatalogueStatus() {
+        NativeCelikomBackgroundPresence background=approvedRefreshBackground;
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
+        if(background==null||control==null||state==null||state.song==null)return;
+        NativeWindowSongPresence window=background.presence();
+        String id=window.publisherForStatus(state.song.id,state.revision,state.ownerEpoch);
+        NativeWindowSongPresence.View catalogue=window.view();
+        String status=NativeWindowSongPresence.selectedVersionStatus(
+            catalogue.refreshing?"unknown":catalogue.status,state.versionStatus,
+            state.hasPublisherIdentity()&&!state.versionStatusRefreshing,
+            CURRENT_CUSTOMER_SONG.hasSignedGrantApproval(state.song,state.ownerEpoch));
+        approvalUiWaitingForPlayback(state,id,
+            NativeCelikomBackgroundPresence.sessionScope(approvedRefreshContext,control),status);
     }
 
     private void queueApprovedUiPlaybackCheck() {
