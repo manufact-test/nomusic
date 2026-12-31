@@ -100,7 +100,7 @@ jobs:
           bash -n "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-615-10074-24025702-update-existing-private-encrypted
+          name: celikom-a1-616-10075-24025703-update-existing-private-encrypted
           path: ${{ runner.temp }}/a1-497-build
           run-id: ${{ steps.request.outputs.build_run }}
           github-token: ${{ github.token }}
@@ -138,7 +138,7 @@ jobs:
           m=json.load(open(manifest,encoding='utf-8'))
           p=json.load(open(proof,encoding='utf-8'))
           expected=contract.verify_transport(build,int(os.environ['BUILD_RUN']),
-              int(os.environ['BUILD_ATTEMPT']),sha,os.environ['SOURCE_COMMIT'],code,'A1-615')
+              int(os.environ['BUILD_ATTEMPT']),sha,os.environ['SOURCE_COMMIT'],code,'A1-616')
           assert expected==m,'TRANSPORT_METADATA_MISMATCH'
           apk_name=p['apk']
           assert root.validate(m,p)==(code,sha,apk_name)

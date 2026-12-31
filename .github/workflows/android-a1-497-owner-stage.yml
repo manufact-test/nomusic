@@ -47,7 +47,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
               for field in ('run_id','attempt','apk_sha256','source_commit','version_code'):
                   f.write(f"{field}={data[field]}\n")
-              f.write('owner_artifact=celikom-a1-615-10074-24025702-update-existing-private-encrypted\n')
+              f.write('owner_artifact=celikom-a1-616-10075-24025703-update-existing-private-encrypted\n')
           print('A1_497_EXACT_SUCCESSFUL_SOURCE_RUN_PINNED',data['run_id'])
           PY
       - uses: actions/download-artifact@v4
@@ -56,6 +56,11 @@ jobs:
           path: ${{ runner.temp }}/exact-a1-497-owner
           run-id: ${{ steps.source.outputs.run_id }}
           github-token: ${{ github.token }}
+      - name: Run exact encrypted transport regression tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 .github/scripts/tests/android-a1-497-release-contract.test.py
       - name: Verify exact encrypted transport, provenance, signer declaration and source run
         shell: bash
         run: |
@@ -69,7 +74,7 @@ jobs:
             --sha256 '${{ steps.source.outputs.apk_sha256 }}' \
             --source-commit '${{ steps.source.outputs.source_commit }}' \
             --version-code '${{ steps.source.outputs.version_code }}' \
-            --release-id A1-615 \
+            --release-id A1-616 \
             --output "$RUNNER_TEMP/a1-stable-UNPUBLISHED.json"
           echo "A1_497_ENCRYPTED_TRANSPORT_AND_BUILD_PROVENANCE_VERIFIED; ROOT RECHECKS PLAINTEXT AFTER OWNER APPROVAL" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/a1-stable-UNPUBLISHED.json" >> "$GITHUB_STEP_SUMMARY"
