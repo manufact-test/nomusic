@@ -10,15 +10,17 @@
 - **Stable APK:** https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
 - Physical HONOR 50 STOP/Start acceptance remains pending; publication does not prove runtime behavior.
 
-## Последняя приватная сборка — A1-615 / CELIKOM 100.74
+## Последняя приватная сборка — A1-615 / CELIKOM 100.74 — APK ПЕРЕДАНА
 
-- **PR/source:** [PR #194](https://github.com/manufact-test/nomusic/pull/194) merged to `main` at `1e0f4d09ab8ef00756745135327248c6fe270b48`; release-prep commit/source commit `00177d95d126c133e85fb226417356de30cd4c50`.
-- **Проверки:** все три PR CI — SUCCESS; A1-562 [52983293418](https://github.com/manufact-test/nomusic/actions/runs/52983293418) и A1-563 [52983293536](https://github.com/manufact-test/nomusic/actions/runs/52983293536) — SUCCESS. Owner workflow [52983293416](https://github.com/manufact-test/nomusic/actions/runs/52983293416): `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS`.
-- **APK:** CELIKOM **100.74 / versionCode 24025702**, package `pro.celikom.yandex.nativeclonelab`; only `UPDATE_EXISTING` over **100.73 / 24025701**. `first_install_authorized=false`, `product_release=false`; previous owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- **Ожидаемый обычный файл:** `CELIKOM-A1-497-24025702-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72,687,654 bytes**, SHA-256 `21c3e01dd42c1d9cf09b4d2a94346e9122fa6ea9b6743f09274f2b6cd0cadc3a`.
-- **Encrypted transport:** artifact ID `18338017531`, `celikom-a1-615-10074-24025702-update-existing-private-encrypted.zip`, ZIP SHA-256 `0b1f4275b3fb2d4b3f58b1924e9335c19f9c3c2d65c9a2f1ccff84140fb0aa8a`; CMS SHA-256 `a2874b95725144af080e94815d47ec3465f67b4b1a87a015e7a4580225b80209`. Artifact contains CMS and metadata only, not a plaintext APK.
-- **Открытый blocker доставки:** recipient certificate fingerprint `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`. Matching private recipient key is not available in the current Library. The available `CELIKOM-Original-Android-Signing-RECOVERED-20261029.zip` P12 has a different public key; do not use it. Ask the owner for the matching recipient private-key file via secure file upload, then decrypt this existing artifact. **Do not rebuild and do not publish Stable.**
-- **Runtime:** package-only build; `native_runtime_tested=false`, `audio_tested=false`. Physical HONOR 50 STOP/Start and audio acceptance remain pending.
+- **PR/source:** [PR #194](https://github.com/manufact-test/nomusic/pull/194), head `2f52edb576b6bc48b7ebdda5a6a387427f5d7b56`, merged to `main` at `1e0f4d09ab8ef00756745135327248c6fe270b48`.
+- **Только delivery-процесс:** workflow recipient certificate обновлён delivery-only commit `7e1e0127b1e06fbe64ea27dc604e2b66dd77ed2c`; tagged trigger commit `b593bcfa617111c327f7fc605f0191c12e05d41d`. Функциональный код A1-615 не менялся.
+- **Проверки:** final owner workflow [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719) SUCCESS; `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS`. A1-562 [52988068707](https://github.com/manufact-test/nomusic/actions/runs/52988068707) и A1-563 [52988068791](https://github.com/manufact-test/nomusic/actions/runs/52988068791) — SUCCESS.
+- **APK:** CELIKOM **100.74 / versionCode 24025702**, package `pro.celikom.yandex.nativeclonelab`; только `UPDATE_EXISTING` поверх **100.73 / 24025701**. `first_install_authorized=false`, `product_release=false`.
+- **Обычный файл передан владельцу:** `CELIKOM-A1-497-24025702-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72,687,654 bytes**, SHA-256 `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`.
+- **Подпись APK:** прежний постоянный owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `apksigner verify` SUCCESS в workflow; локальная сверка сертификата подписи совпала с постоянным signer.
+- **CMS transport:** artifact ID `18339757442`, `celikom-a1-615-10074-24025702-update-existing-private-encrypted.zip`, size **72,718,332 bytes**, ZIP SHA-256 `f43722c11ffbd64697e3e240b7f27925f198e364badd5a6658fb00ffd8672a86`; CMS SHA-256 `b1483fd62161d723c6220eec639f53376f954d51e7d9406a7c77eb3a1bb14b80`. CMS recipient certificate fingerprint `67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F`, paired with the owner-provided P12. APK signer and CMS recipient are separate keys; do not confuse their fingerprints.
+- **Superseded attempt:** artifact `18338017531` was encrypted to the old recipient certificate `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`; it was not used for delivery.
+- **Публикация/runtime:** Stable/OTA/Store не публиковались. `native_runtime_tested=false`, `audio_tested=false`; физический HONOR 50 STOP/Start и audio acceptance остаются NOT TESTED.
 
 ### Важное для следующих Stable-публикаций
 
@@ -30,7 +32,7 @@ Root workflow reads `.github/release/android-a1-497-promotion-request.json` from
 
 Основная задача чата — **выпускать приватные Android APK по конкретному поручению владельца**. Владелец будет присылать готовый PR/commit и параметры сборки. Чат проверяет, правильно переносит согласованную работу в `main`, проводит один штатный owner build и передаёт обычный установочный `.apk`.
 
-Сейчас незавершён только один шаг A1-615: получить у владельца приватный recipient key, соответствующий fingerprint `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`, расшифровать уже собранный artifact ID `18338017531`, проверить обычный APK и передать его. Не пересобирать и не публиковать Stable.
+A1-615 100.74 / 24025702 собрана и передана обычным `.apk`; открытых задач по этой сборке нет. Stable/OTA не публиковались. После ознакомления с документами ничего не менять, не запускать и ждать следующего поручения владельца.
 
 По умолчанию нужен только приватный `UPDATE_EXISTING` APK. Слияние PR в `main` и приватная сборка НЕ означают публичную публикацию. Stable/OTA/Floki/Store и любое изменение публичного feed выполнять только по отдельному прямому поручению. Не разрабатывать инициативно новые функции, не разбирать диагностику без запроса, не делать рефакторинг/откаты/«улучшения заодно». Не трогать Windows, расширение, сайт, сервер, GOLD audio, UI, ID-A/ID-B, API и POST/Upload, если задача явно не касается этих частей.
 
@@ -54,20 +56,20 @@ Root workflow reads `.github/release/android-a1-497-promotion-request.json` from
 6. Запустить проверки для точного candidate commit: PR CI, отдельные A1-562 и A1-563; обязательный полный diff/source/JVM/JS gate также встроен в owner workflow. Дождаться SUCCESS. Не запускать дублирующий preflight, если тот же gate уже будет выполнен в единственном owner workflow.
 7. Обычная приватная APK запускается на `main` через `.github/workflows/android-a1-497-owner-private.yml`. Предпочтительный способ — **один** release-prep commit с маркером `[build-only-a1-497]` в сообщении коммита и с изменением файла, который входит в `paths` этого workflow. Альтернатива — один `workflow_dispatch`; он заменяет маркерный запуск. Никогда не использовать оба способа для одной версии. Маркер `[first-install-a1-497]` запрещён для обычного обновления.
 8. Проверить один workflow run: `validate-private-target-generators=SUCCESS`, затем `build-and-deliver=SUCCESS`; A1-562/A1-563 на том же candidate commit — SUCCESS. Должен быть ровно один ожидаемый artifact. Если build job SKIPPED — APK не собрана.
-9. Actions artifact содержит зашифрованный CMS, а не обычную APK. Расшифровывать только приватным recipient key, чей public key совпадает с точным fingerprint сертификата в `PRIVATE-DELIVERY-MANIFEST.txt`; Android APK signing keystore не является заменой. Если matching key недоступен, остановиться после проверки encrypted artifact, запросить у владельца корректный key file через secure upload и не пересобирать. После расшифровки независимо сверить размер/SHA-256, `apksigner verify`, package `pro.celikom.yandex.nativeclonelab`, versionCode и постоянный owner signer. Передать владельцу только обычный `.apk`, никогда ZIP/CMS.
+9. Actions artifact содержит зашифрованный CMS, а не обычную APK. CMS recipient key и постоянный APK signing key — РАЗНЫЕ ключи; их fingerprints не должны совпадать. До сборки проверить, что workflow recipient certificate соответствует доступному owner P12, и выполнить тестовое CMS encrypt/decrypt на dummy-файле. В workflow хранить только публичный recipient certificate; private half остаётся вне репозитория. После сборки расшифровать artifact соответствующим P12, сверить размер/SHA-256, `apksigner verify`, package `pro.celikom.yandex.nativeclonelab`, versionCode и постоянный owner signer. Передать владельцу только обычный `.apk`, никогда ZIP/CMS.
 10. После передачи записать фактические run IDs, artifact ID, version/base, размер, SHA, signer и честный runtime status в NEXT-CHAT и ledger. Документационный cleanup — без build marker. Если из-за затронутого path запустится validation с `build-and-deliver=SKIPPED`, это ожидаемая проверка, а не новая сборка. После передачи остановиться и ждать.
 
 ### Текущая контрольная точка
 
 - Последний функциональный source merge — PR [#194](https://github.com/manufact-test/nomusic/pull/194), A1-615; merge commit `1e0f4d09ab8ef00756745135327248c6fe270b48`.
 - Последний публичный Stable — **A1-614 / 100.73 / 24025701**; опубликован и подтверждён root run [52973655076](https://github.com/manufact-test/nomusic/actions/runs/52973655076).
-- Последняя приватная сборка — **A1-615 / 100.74 / 24025702**; owner workflow [52983293416](https://github.com/manufact-test/nomusic/actions/runs/52983293416) SUCCESS; artifact ID `18338017531`; APK SHA `21c3e01dd42c1d9cf09b4d2a94346e9122fa6ea9b6743f09274f2b6cd0cadc3a`.
-- A1-562 [52983293418](https://github.com/manufact-test/nomusic/actions/runs/52983293418) и A1-563 [52983293536](https://github.com/manufact-test/nomusic/actions/runs/52983293536) — SUCCESS.
-- **Единственный открытый шаг:** расшифровать существующий CMS artifact с помощью matching private recipient key (fingerprint `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`). Доступный original signing P12 не совпадает. Запросить у владельца корректный файл через secure upload; не пересобирать, не использовать неверный ключ и не публиковать Stable.
+- Последняя приватная APK — **A1-615 / 100.74 / 24025702**, обычный файл передан; owner workflow [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719) SUCCESS; artifact ID `18339757442`; APK SHA `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`.
+- A1-562 [52988068707](https://github.com/manufact-test/nomusic/actions/runs/52988068707) и A1-563 [52988068791](https://github.com/manufact-test/nomusic/actions/runs/52988068791) — SUCCESS.
+- CMS transport использовал recipient certificate из owner P12 (`67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F)); постоянная APK-подпись осталась `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Открытых задач по A1-615 нет.** Не пересобирать, не публиковать Stable/OTA и ждать следующего конкретного поручения.
 - Физическая проверка STOP/Start и аудио на HONOR 50 не выполнена. Не заявлять runtime PASS.
-- После передачи обычного APK обновить ledger и остановиться; новых сборок без отдельного поручения не запускать.
 
-После закрытия доставки A1-615 коротко подтвердить результат и ждать следующего конкретного поручения владельца. Не предлагать инициативных задач и не запускать ничего самостоятельно.
+После ознакомления с проектом ждать следующего конкретного поручения владельца. Не предлагать инициативных задач и не запускать ничего самостоятельно.
 ---
 
 # Архивная передача — A1-611: приватная 100.70 собрана, runtime-тест ожидается (31.12.2026)
