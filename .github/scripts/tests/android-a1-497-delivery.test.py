@@ -229,7 +229,12 @@ class A1ReleaseTests(unittest.TestCase):
         self.assertIn("receive-a1-apk",owner)
         self.assertIn("A1_497_RESTRICTED_FLOKI_PRIVATE_INTAKE_SHA256_VERIFIED_NO_PUBLICATION",owner)
         self.assertIn("PUBLIC_ARTIFACT_CONTAINS_PLAINTEXT_APK=NO",owner)
-        self.assertIn("10074-24025702-update-existing-private-encrypted",owner)
+        # A1-615 100.74 is an already-built, signed baseline; the current
+        # owner workflow now builds A1-616 100.75. The root promotion must pin
+        # the exact historical A1-615 transport artifact instead of expecting
+        # that older artifact name inside the newer build workflow.
+        promotion=(ROOT.parent/"workflows/android-a1-497-root-promotion.yml").read_text()
+        self.assertIn("celikom-a1-615-10074-24025702-update-existing-private-encrypted",promotion)
 
     def test_root_promotion_uses_the_pre_staged_intake_receipt(self):
         workflow=(ROOT.parent/"workflows/android-a1-497-root-promotion.yml").read_text()
