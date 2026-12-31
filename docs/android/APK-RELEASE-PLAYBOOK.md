@@ -8,12 +8,12 @@
 
 ## Отдельная задача: standalone first-install / public Stable A1-615
 
-Эта процедура не заменяет обычный приватный UPDATE_EXISTING flow. Для A1-615 владелец отдельно поручил подготовить один полный APK для новой установки и сайта, сохранив диагностику 100.74 / 24025702. Использовать только текущую A1-615 кодовую базу; историческую 100.13 не возвращать.
+Эта процедура не заменяет обычный приватный UPDATE_EXISTING flow. Для A1-615 владелец поручил разместить на сайте один полный APK на основе 100.74 / 24025702, сохранив диагностику. Использовать уже собранный точный APK из owner run `52988068719`; повторно не собирать и не менять SHA.
 
-- Явный marker `[first-install-a1-497]` разрешён только для текущего `24025702`, на `main`, в build-only owner workflow. Он устанавливает `FRESH_INSTALL_AUTHORIZED`; по умолчанию обычная сборка остаётся UPDATE_EXISTING.
-- Clean-install build создаёт тот же формат одного APK: 16 Yandex splits + CELIKOM module. Это не XAPK и не patch. Владелец должен проверить первый запуск, принятие условий Яндекса, вход и выход на главный экран на устройстве без установленной CELIKOM.
-- В публичный Stable нельзя переходить только по CI/signature PASS. Сначала clean-device acceptance, затем owner-stage, exact metadata synchronization на main и approval branch, ручной `Review deployments → Approve and deploy`, root promotion без пересборки и HTTPS SHA/size/version verification.
-- Owner-stage и root release contracts принимают `FRESH_INSTALL_AUTHORIZED` только вместе с `first_install_authorized=true`. Обычный UPDATE_EXISTING остаётся допустимым только с `first_install_authorized=false`.
+- `UPDATE_EXISTING` в provenance описывает сценарий проверки установленной подписи, а не формат/состав APK. Текущий A1-615 artifact уже содержит 16 Yandex splits + CELIKOM module в одном самостоятельном APK.
+- Старый A1-514 first-install на 100.13 падал после принятия условий Яндекса. Поэтому перед публикацией нужно проверить **этот же точный APK 100.74** на чистом Android-устройстве: установка, первый запуск, принятие условий, вход в Yandex ID, выход на главный экран без падения. Не удалять приложение с основного телефона владельца ради проверки.
+- В публичный Stable нельзя переходить только по CI/signature PASS. Сначала clean-device acceptance, затем owner-stage существующего encrypted artifact, exact metadata synchronization на main и approval branch, ручной `Review deployments → Approve and deploy`, root promotion без пересборки и HTTPS SHA/size/version verification.
+- Owner-stage и root release contracts сохраняют штатный `UPDATE_EXISTING` + `first_install_authorized=false` контракт. Не включать отдельный `FRESH_INSTALL_AUTHORIZED` rebuild: он не меняет APK payload и не нужен для проверки чистой установки.
 - Сайт использует существующую постоянную ссылку `/downloads/android/CELIKOM-Android-stable.apk`; сайт не должен ссылаться на CMS, ZIP или закрытый intake.
 - Полная пошаговая передача и текущие release IDs — в `CELIKOM-A1-615-FIRST-INSTALL-PUBLIC-RELEASE-HANDOFF-20261231.md`.
 
