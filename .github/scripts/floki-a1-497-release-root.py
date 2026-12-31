@@ -98,8 +98,8 @@ def validate(m,proof):
             proof.get("apk_sha256")==h and proof.get("apk_size")==m["sizeBytes"] and
             proof.get("owner_signer_verified") is True and
             proof.get("owner_signer_sha256")==CERT and
-            ((proof.get("install_mode")=="UPDATE_EXISTING" and proof.get("first_install_authorized") is False) or
-             (proof.get("install_mode")=="FRESH_INSTALL_AUTHORIZED" and proof.get("first_install_authorized") is True)) and
+            proof.get("install_mode")=="UPDATE_EXISTING" and
+            proof.get("first_install_authorized") is False and
             proof.get("product_release") is False and
             type(proof.get("workflow_run_id")) is int and proof["workflow_run_id"]>0,
             "BUILD_PROVENANCE")
