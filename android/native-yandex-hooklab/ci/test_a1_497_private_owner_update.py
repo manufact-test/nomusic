@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import textwrap
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -17,6 +18,13 @@ UPDATE_CHECK_WORKFLOW=(REPO_ROOT/".github/workflows/android-a1-497-owner-update-
 BUILDER=(ROOT/"ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
 
 class SingleStableUpdateSafety(unittest.TestCase):
+    def test_owner_provenance_python_block_compiles(self):
+        start=OWNER_WORKFLOW.index('python3 - "$RUNNER_TEMP/a1-405-build-report.json"')
+        start=OWNER_WORKFLOW.index("<<'PY'\\n",start)+len("<<'PY'\\n")
+        end=OWNER_WORKFLOW.index("\\n          PY",start)
+        source=textwrap.dedent(OWNER_WORKFLOW[start:end])
+        compile(source,"owner_release_provenance.py","exec")
+
     def test_only_accepted_stable_feed_in_app(self):
         for needle in ('/updates/android/a1-stable.json','"stable".equals(j.getString("channel"))',
                        '"/releases/android/a1/"','HttpsURLConnection',
