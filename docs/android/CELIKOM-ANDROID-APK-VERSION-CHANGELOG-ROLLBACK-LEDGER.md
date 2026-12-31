@@ -2448,3 +2448,22 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 - **Recovery note:** initial root attempts #37/#38 failed before deployment because main still held the previous 100.71 promotion request while the protected branch and approved marker pinned 100.72. No APK issue and no rebuild. Main request was aligned in commit `601c9f7e21c0f81b40f6017858c1d52d945db345`; exact no-rebuild preflight #63 passed; root promotion #39 then succeeded. For future releases, synchronize the request JSON on both main and the protected approval branch before triggering approval.
 - **Runtime boundary:** publication/build/signature/HTTPS checks are PASS; STOP/Start behavior on the physical HONOR 50 is **NOT YET CONFIRMED**. After in-app update, owner should test STOP (replacement stops) and Start (replacement resumes), plus ordinary playback. Do not call this runtime-tested until owner confirms.
 
+
+
+---
+
+## A1-614 — 31.12.2026: CELIKOM 100.73 / 24025701 — STABLE OTA PUBLISHED
+
+- **Код:** PR [#193](https://github.com/manufact-test/nomusic/pull/193) merged; merge commit `0322cddbca2a2d344b53ab10056ba5e26c46dada`. Release source commit `5dc2f868e7483523509bf52778f8abe4c8121ed2`.
+- **Версия:** CELIKOM **100.73 / versionCode 24025701**, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING` over **100.72 / 24025700**.
+- **Публикация:** owner build [52971115134](https://github.com/manufact-test/nomusic/actions/runs/52971115134) SUCCESS; approved marker pins APK SHA-256 `1e02258fd9c9fea9c6f013f786f13ac6acd8e8e3ae1b00b997cad4d8ae5f1e97`, approval run `52972910475`; root publication [52973655076](https://github.com/manufact-test/nomusic/actions/runs/52973655076) SUCCESS. Stable feed: https://celikom.com/updates/android/a1-stable.json.
+- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Physical HONOR 50 STOP/Start acceptance remains pending.
+
+## A1-615 — 31.12.2026: PRIVATE 100.74 / 24025702 — BUILD SUCCESS, PLAIN APK HANDOFF PENDING
+
+- **Код:** PR [#194](https://github.com/manufact-test/nomusic/pull/194), head `2f52edb576b6bc48b7ebdda5a6a387427f5d7b56`, merged to `main` at `1e0f4d09ab8ef00756745135327248c6fe270b48`. Release-prep commit/source commit `00177d95d126c133e85fb226417356de30cd4c50`.
+- **Изменение:** bounded source-origin route/key fingerprint diagnostic only; no playback, UI, ID-A/ID-B or audio-core changes. Three PR CI checks — SUCCESS. A1-562 [52983293418](https://github.com/manufact-test/nomusic/actions/runs/52983293418) and A1-563 [52983293536](https://github.com/manufact-test/nomusic/actions/runs/52983293536) — SUCCESS.
+- **Owner build:** [52983293416](https://github.com/manufact-test/nomusic/actions/runs/52983293416) SUCCESS; `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS`. Artifact ID `18338017531`, `celikom-a1-615-10074-24025702-update-existing-private-encrypted.zip`, size **72,718,413 bytes**, ZIP SHA-256 `0b1f4275b3fb2d4b3f58b1924e9335c19f9c3c2d65c9a2f1ccff84140fb0aa8a`; CMS SHA-256 `a2874b95725144af080e94815d47ec3465f67b4b1a87a015e7a4580225b80209`.
+- **APK metadata from PRIVATE-DELIVERY-MANIFEST / BUILD-PROVENANCE:** CELIKOM **100.74 / versionCode 24025702**, package `pro.celikom.yandex.nativeclonelab`; install mode `UPDATE_EXISTING` over **100.73 / 24025701**; `first_install_authorized=false`, `product_release=false`; expected APK size **72,687,654 bytes**, SHA-256 `21c3e01dd42c1d9cf09b4d2a94346e9122fa6ea9b6743f09274f2b6cd0cadc3a`; persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Transport/decryption blocker:** artifact recipient certificate fingerprint `95:84:32:7A:96:34:20:09:84:0F:17:2E:99:86:AF:5D:54:9A:4F:5B:FC:D0:95:37:9B:D8:68:0C:E3:0C:E6:E7`. The current Library does not contain its matching private recipient key. The available `CELIKOM-Original-Android-Signing-RECOVERED-20261029.zip` P12 has a different public key (certificate SHA-256 starts `67:FE:81`; public-key digest does not match) and must **not** be used. Ask the owner for the matching recipient private-key file through secure file upload, then decrypt this existing artifact and independently verify size/SHA, package, versionCode and signer. **Do not rebuild.**
+- **Publication/runtime boundary:** no Stable/OTA/Store publication was performed. Build provenance records `native_runtime_tested=false` and `audio_tested=false`; physical HONOR 50 STOP/Start and audio acceptance remain pending.
