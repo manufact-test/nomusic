@@ -50,11 +50,12 @@ class ReleaseContractTest(unittest.TestCase):
         self.assertEqual(m["notesRu"],"")
         self.assertEqual(m["apkUrl"],f"https://celikom.com/releases/android/a1/24025637-{self.sha}.apk")
         self.assertEqual(m["channel"],"stable")
-    def test_fresh_install_authorized_candidate(self):
+    def test_fresh_install_authorized_provenance_is_not_a_stable_update_candidate(self):
         self.proof["install_mode"]="FRESH_INSTALL_AUTHORIZED"
         self.proof["first_install_authorized"]=True
         self.dump()
-        self.assertEqual(self.verify()["versionCode"],24025637)
+        with self.assertRaisesRegex(ValueError,"PROVENANCE_INVALID"):
+            self.verify()
 
     def test_wrong_digest(self):
         with self.assertRaisesRegex(ValueError,"APK_HASH"):
@@ -118,8 +119,8 @@ class ReleaseContractTest(unittest.TestCase):
             "source_repository":"manufact-test/nomusic","source_branch":"main",
             "source_commit":source_commit,"workflow_run_id":987,"workflow_run_attempt":1,
             "owner_signer_verified":True,"owner_signer_sha256":module.CERT,
-            "install_mode":"FRESH_INSTALL_AUTHORIZED","native_runtime_tested":False,
-            "product_release":False,"single_apk":True,"first_install_authorized":True,
+            "install_mode":"UPDATE_EXISTING","native_runtime_tested":False,
+            "product_release":False,"single_apk":True,"first_install_authorized":False,
             "package_name":module.PKG,"version_code":str(code),"source_version_code":str(code),
             "apk":apk_name,"apk_size":1048576,"apk_sha256":apk_sha,"min_sdk":29
         }
@@ -127,8 +128,8 @@ class ReleaseContractTest(unittest.TestCase):
         manifest={
             "CELIKOM_PRIVATE_APK_TRANSPORT":"ENCRYPTED",
             "CELIKOM_RELEASE":"A1-615 / 100.74 / 24025702",
-            "PACKAGE":module.PKG,"INSTALL_MODE":"FRESH_INSTALL_AUTHORIZED",
-            "BASE_VERSION":"NONE (FRESH_INSTALL_AUTHORIZED)","PLAINTEXT_APK":apk_name,
+            "PACKAGE":module.PKG,"INSTALL_MODE":"UPDATE_EXISTING",
+            "BASE_VERSION":"100.73 / 24025701","PLAINTEXT_APK":apk_name,
             "PLAINTEXT_APK_SIZE_BYTES":"1048576","PLAINTEXT_APK_SHA256":apk_sha,
             "ENCRYPTED_FILE":cms_name,"ENCRYPTED_FILE_SHA256":hashlib.sha256((bundle/cms_name).read_bytes()).hexdigest(),
             "ENCRYPTION":"CMS_EnvelopedData_AES-256-CBC_RSA-3072",
