@@ -5,8 +5,8 @@
 - Владелец подтвердил: использовать последнюю A1-615 / 100.74 целиком, **сохранить все диагностические изменения**. Ничего из диагностики не вырезать.
 - Требуется один полный APK для сайта: 16 проверенных Yandex Music splits + CELIKOM module, один обычный `.apk`, без XAPK и дополнительных файлов.
 - Старый A1-514 first-install на 100.13 падал после принятия условий Яндекса. 100.13 не использовать. Новый clean-install acceptance обязателен на актуальной 100.74 до публичной публикации.
-- Release branch: `feature/android-a1-615-first-install-stable-20261231`. В нём обновляется first-install guard с 24025641 на 24025702 и релизные проверки для режима `FRESH_INSTALL_AUTHORIZED`. Обычный UPDATE_EXISTING остаётся режимом по умолчанию.
-- Публичный Stable пока остаётся **100.73 / 24025701**. Ничего ещё не опубликовано. Сначала PR/CI → один marker build → чистая установка и первый вход → owner-stage → protected owner approval → root publication без пересборки.
+- Release branch: `feature/android-a1-615-first-install-stable-20261231`. В нём обновляются только owner-stage/root release pins, чтобы использовать уже существующий точный A1-615 artifact. Builder и функциональный код не меняются; новый APK build не требуется.
+- Публичный Stable пока остаётся **100.73 / 24025701**. Ничего ещё не опубликовано. Сначала PR/CI → чистая установка уже существующего APK 100.74 и первый вход → owner-stage точного artifact → protected owner approval → root publication без пересборки.
 - Подробный точный порядок: `docs/android/CELIKOM-A1-615-FIRST-INSTALL-PUBLIC-RELEASE-HANDOFF-20261231.md`.
 
 ## Последний Stable — A1-614 / CELIKOM 100.73
@@ -41,7 +41,7 @@ Root workflow reads `.github/release/android-a1-497-promotion-request.json` from
 
 Основная задача чата — **выпускать приватные Android APK по конкретному поручению владельца**. Владелец будет присылать готовый PR/commit и параметры сборки. Чат проверяет, правильно переносит согласованную работу в `main`, проводит один штатный owner build и передаёт обычный установочный `.apk`.
 
-A1-615 100.74 / 24025702 уже собрана в UPDATE_EXISTING и передана владельцу. Сейчас отдельным release-prep циклом готовится clean-install authorized variant на той же последней кодовой базе; диагностические изменения A1-615 сохраняются. Не считать задачу закрытой до clean-device first-launch acceptance и последующей owner-approved Stable публикации.
+A1-615 100.74 / 24025702 уже собрана как один полный APK и передана владельцу. Сейчас отдельным release-prep циклом настраивается Stable pipeline для использования именно этих байтов; новой APK-сборки не требуется. UPDATE_EXISTING — provenance, а не patch. Не считать задачу закрытой до clean-device first-launch acceptance и последующей owner-approved Stable публикации.
 
 По умолчанию обычные APK-задачи остаются приватными `UPDATE_EXISTING`. Текущая задача A1-615 — отдельное прямое поручение на standalone first-install candidate и Stable публикацию после чистой установки и явного protected owner approval. Слияние PR и приватная сборка сами по себе НЕ публикуют Stable. Не разрабатывать инициативно новые функции, не разбирать диагностику без запроса, не делать рефакторинг/откаты/«улучшения заодно». Не трогать Windows, расширение, сайт, сервер, GOLD audio, UI, ID-A/ID-B, API и POST/Upload, если задача явно не касается этих частей.
 
@@ -75,7 +75,7 @@ A1-615 100.74 / 24025702 уже собрана в UPDATE_EXISTING и перед�
 - Последняя приватная APK — **A1-615 / 100.74 / 24025702**, обычный файл передан; owner workflow [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719) SUCCESS; artifact ID `18339757442`; APK SHA `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`.
 - A1-562 [52988068707](https://github.com/manufact-test/nomusic/actions/runs/52988068707) и A1-563 [52988068791](https://github.com/manufact-test/nomusic/actions/runs/52988068791) — SUCCESS.
 - CMS transport использовал recipient certificate из owner P12 (`67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F`); постоянная APK-подпись осталась `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- **A1-615 clean-install / public Stable задача открыта.** Не считать исходную UPDATE_EXISTING APK доказательством чистой установки; не публиковать до owner acceptance.
+- **A1-615 clean-install / public Stable задача открыта.** Использовать только точный существующий APK SHA `809df622…32d6c6`; clean-install acceptance ещё не получен. Не публиковать до owner acceptance.
 - Физическая проверка STOP/Start и аудио на HONOR 50 не выполнена. Не заявлять runtime PASS.
 
 После ознакомления с проектом ждать следующего конкретного поручения владельца. Не предлагать инициативных задач и не запускать ничего самостоятельно.
