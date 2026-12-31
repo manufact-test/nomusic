@@ -887,7 +887,7 @@ jobs:
               "source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"],
               "version_code": version_code,
               "version_name": version_name,
-              "min_sdk": min_sdk
+              "min_sdk": min_sdk,
               "apk": apk.name,
               "apk_size": apk.stat().st_size,
               "apk_sha256": artifact["sha256"],
