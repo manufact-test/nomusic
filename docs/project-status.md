@@ -1,3 +1,13 @@
+# CELIKOM Android — current checkpoint (31.12.2026)
+
+- Latest functional Android change: A1-613, PR [#190](https://github.com/manufact-test/nomusic/pull/190), merged to `main` at `300a6f3102067a2c0c58bae736c0cbb83b24f554`.
+- Latest released Stable: **CELIKOM 100.72 / Android versionCode 24025700**. Owner build, exact artifact verification, protected approval and Floki root publication all succeeded. Stable feed: https://celikom.com/updates/android/a1-stable.json.
+- A1-613 addresses UI playback observers while explicit STOP is active. Physical HONOR 50 STOP/Start runtime acceptance is still pending; do not mark it runtime-tested until the owner confirms.
+- For the next Android task, the chat's role is private APK release operator: inspect the exact owner PR, merge only that PR into `main` after successful checks, perform the one-pass version/guard audit, run one owner-private `UPDATE_EXISTING` build, verify the ordinary APK and stop. No Stable/OTA publication unless separately authorized.
+- Authoritative Android handoff: `docs/android/NEXT-CHAT.md`; mandatory APK release process: `docs/android/APK-RELEASE-PLAYBOOK.md`; detailed procedure: `docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md`; version/source/hash history: `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`.
+- The rest of this file contains platform checkpoints and historical context; when entries conflict, use the latest dated handoff for that platform.
+
+---
 > Extension26 Nov: **0.4.87 owner candidate**, not accepted/public. Fixes a confirmed400ms timeout that briefly exposed original while a positively validated replacement was finishing. Wait is capped by the ORIGINAL one-second reservation, not renewed; unknown/negative fallback and86 background fixes stay.409 local tests incl. red-on86/green-on87 packaged regression pass; listening pending. See `docs/handoff/CELIKOM-EXTENSION-087-CONFIRMED-INTRO-20261126.md`. No backend/Android/Windows changes.
 
 > Extension update26 Nov: **0.4.86 owner candidate** fixes confirmed85 paused/background bridge teardown loops and inappropriate intro mute on mid-song resume.400 local tests + manifest/security pass; actual listening pending.85 stays rollback/test reference, no public promotion. Read `docs/handoff/CELIKOM-EXTENSION-086-BACKGROUND-PAUSE-20261126.md`. No server/Android/Windows changes.
