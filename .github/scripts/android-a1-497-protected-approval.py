@@ -15,6 +15,7 @@ import urllib.request
 
 REPO="manufact-test/nomusic"
 SOURCE_BRANCH="main"
+APPROVAL_BRANCH="feature/android-main-update-center-20261220"
 ENVIRONMENT="android-stable-production"
 APPROVAL=".github/release/android-a1-customer-stable.json"
 HEX=re.compile(r"[a-f0-9]{64}\Z")
@@ -86,8 +87,25 @@ def verify_environment(token):
         safe_rules.append({"type":rule.get("type"),
                            "prevent_self_review":rule.get("prevent_self_review"),
                            "reviewers":reviewers})
+    policy=env.get("deployment_branch_policy") or {}
+    branch_policies=[]
+    branch_policy_error=None
+    if policy.get("custom_branch_policies"):
+        try:
+            result=api(
+                f"/repos/{REPO}/environments/{ENVIRONMENT}/deployment-branch-policies?per_page=100",
+                token)
+            branch_policies=[{"name":item.get("name"),"type":item.get("type")}
+                             for item in result.get("branch_policies",[])]
+        except Exception as error:
+            branch_policy_error=type(error).__name__
+        check(branch_policy_error is None and any(
+            item.get("name")==APPROVAL_BRANCH and item.get("type")=="branch"
+            for item in branch_policies),"APPROVAL_BRANCH_NOT_ALLOWED")
     print("A1_497_ENVIRONMENT_CONFIG",json.dumps({
-        "deployment_branch_policy":env.get("deployment_branch_policy"),
+        "deployment_branch_policy":policy,
+        "deployment_branch_policies":branch_policies,
+        "deployment_branch_policy_read_error":branch_policy_error,
         "protection_rules":safe_rules
     },sort_keys=True))
     check(approved,"REQUIRED_OWNER_REVIEWER_MISSING")
@@ -131,7 +149,7 @@ def check_monotonic(marker,new):
 
 def record(r,token):
     check(os.environ.get("GITHUB_REPOSITORY")==REPO and
-          os.environ.get("GITHUB_REF_NAME")==SOURCE_BRANCH and
+          os.environ.get("GITHUB_REF_NAME")==APPROVAL_BRANCH and
           os.environ.get("GITHUB_EVENT_NAME")=="push","UNTRUSTED_EVENT")
     verify_source(r,token)
     verify_environment(token)
