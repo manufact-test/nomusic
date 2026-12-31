@@ -164,7 +164,7 @@ class ReleaseContractTest(unittest.TestCase):
         with patch.object(module.subprocess,"run",return_value=types.SimpleNamespace(
                 stdout="sha256 Fingerprint="+fingerprint+"\n")):
             with self.assertRaisesRegex(ValueError,"CMS_SHA256"):
-                module.verify_transport(bundle,987,1,sha,source,24025701,"A1-614")
+                module.verify_transport(bundle,987,1,sha,source,24025702,"A1-615")
 
     def test_encrypted_transport_rejects_plaintext_apk(self):
         bundle,source,sha,cert_sha=self.make_transport_bundle()
@@ -173,6 +173,6 @@ class ReleaseContractTest(unittest.TestCase):
         with patch.object(module.subprocess,"run",return_value=types.SimpleNamespace(
                 stdout="sha256 Fingerprint="+fingerprint+"\n")):
             with self.assertRaisesRegex(ValueError,"PLAINTEXT_APK_PRESENT"):
-                module.verify_transport(bundle,987,1,sha,source,24025701,"A1-614")
+                module.verify_transport(bundle,987,1,sha,source,24025702,"A1-615")
 
 if __name__=="__main__":unittest.main()
