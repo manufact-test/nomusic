@@ -322,6 +322,13 @@ final class ModeTransitionSourceReadWitness {
     }
     synchronized String opened(Object dataSource,String actualUc2Uri,String cacheKey,
             boolean nativeAlternate,long ownerEpoch,boolean ownerEnabled) {
+        return opened(dataSource,actualUc2Uri,cacheKey,nativeAlternate,
+            ownerEpoch,ownerEnabled,ownerEnabled);
+    }
+    // A1-613: legacy mode trace still observes the original captured mode.
+    // The additional START presentation observer has its own narrower gate.
+    synchronized String opened(Object dataSource,String actualUc2Uri,String cacheKey,
+            boolean nativeAlternate,long ownerEpoch,boolean ownerEnabled,boolean uiEnabled) {
         Source source=ensure(dataSource);
         if(source==null)return null;
         source.openObserved=true;
@@ -332,13 +339,23 @@ final class ModeTransitionSourceReadWitness {
         source.kind=nativeAlternate || exact!=null?"CELIKOM":"UNKNOWN";
         source.patchOrdinal=exact==null?0L:exact.ordinal;
         source.patchEpoch=exact==null?-1L:exact.epoch;
-        source.uiPublisherId=exact==null?null:exact.publisherId;
-        source.uiReadEpoch=-1L;
-        source.uiReadEnabled=false;
-        source.uiWakeSent=false;
-        rememberUiOpen(source,exactUiOpenPublisher(actualUc2Uri,cacheKey,ownerEpoch),ownerEpoch,ownerEnabled);
-        Source ui=findUiSource(dataSource);
-        if(ui!=source)rememberUiOpen(ui,exactUiOpenPublisher(actualUc2Uri,cacheKey,ownerEpoch),ownerEpoch,ownerEnabled);
+        if(ownerEnabled&&uiEnabled) {
+            source.uiPublisherId=exact==null?null:exact.publisherId;
+            source.uiReadEpoch=-1L;
+            source.uiReadEnabled=false;
+            source.uiWakeSent=false;
+            rememberUiOpen(source,exactUiOpenPublisher(actualUc2Uri,cacheKey,ownerEpoch),ownerEpoch,true);
+            Source ui=findUiSource(dataSource);
+            if(ui!=source)rememberUiOpen(ui,exactUiOpenPublisher(actualUc2Uri,cacheKey,ownerEpoch),ownerEpoch,true);
+        } else {
+            // No new UI resource/key lookup or allocation in STOP.
+            // Revoke only a surviving earlier START observation on a reused object.
+            revokeUiOpen(source,ownerEpoch);
+            if(!uiOnlySources.isEmpty()) {
+                Source ui=findUiSource(dataSource);
+                if(ui!=source)revokeUiOpen(ui,ownerEpoch);
+            }
+        }
         // A1-477: Exo repeatedly opens the same source/range. Before this
         // change it consumed the bounded 48-event epoch budget on a single
         // item, hiding later songs. Keep up to 3 open/read pairs per exact
@@ -437,6 +454,15 @@ final class ModeTransitionSourceReadWitness {
         source.uiReturnedConflict=false;source.uiReturnedViaOpenChild=false;source.uiWakeSent=false;
     }
 
+    private void revokeUiOpen(Source source,long epoch) {
+        if(source!=null&&source.uiOpenEnabled) {
+            source.uiPublisherId=null;
+            source.uiReadEpoch=-1L;
+            source.uiReadEnabled=false;
+            rememberUiOpen(source,null,epoch,false);
+        }
+    }
+
     /** Other publisher CC2 implementations use the existing read-only hook.
      * Do not change their legacy Mode/Start/Stop evidence at all. */
     synchronized void observeUiOnlyOpen(Object dataSource,String actualUri,
@@ -445,8 +471,12 @@ final class ModeTransitionSourceReadWitness {
     }
     synchronized void observeUiOnlyOpen(Object dataSource,String actualUri,String cacheKey,
             long epoch,boolean enabled) {
+        if(!enabled) {
+            revokeUiOpen(findUiSource(dataSource),epoch);
+            return;
+        }
         Source source=ensureUiOnlySource(dataSource);
-        if(source!=null)rememberUiOpen(source,exactUiOpenPublisher(actualUri,cacheKey,epoch),epoch,enabled);
+        if(source!=null)rememberUiOpen(source,exactUiOpenPublisher(actualUri,cacheKey,epoch),epoch,true);
     }
 
     // A1-610: an exact successful nested open establishes the concrete
@@ -728,8 +758,13 @@ final class ModeTransitionSourceReadWitness {
         Source source=ensure(dataSource);
         if(source==null || source.readObserved)return null;
         source.readObserved=true;
-        source.uiReadEpoch=observedEpoch;
-        source.uiReadEnabled=ownerEnabled;
+        if(ownerEnabled&&source.uiOpenEnabled) {
+            source.uiReadEpoch=observedEpoch;
+            source.uiReadEnabled=true;
+        } else if(source.uiReadEnabled) {
+            source.uiReadEnabled=false;
+            source.uiReadEpoch=-1L;
+        }
         String kind=nativeAlternate?"CELIKOM":source.kind;
         if(!source.recordThisOpen || !permit(observedEpoch))return null;
         return record("READ","SRC_"+source.id+"_SEL_"+source.selectionGeneration

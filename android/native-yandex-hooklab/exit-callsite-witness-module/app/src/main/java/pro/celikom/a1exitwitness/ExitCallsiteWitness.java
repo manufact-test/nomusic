@@ -8970,9 +8970,10 @@ public final class ExitCallsiteWitness extends XposedModule {
      * the action identity, nor confer permission to upload/suggest. */
     static String confirmedUiPlaybackPublisherFor(NativeCurrentSong.State state,String scope) {
         NativeOwnerControlPlane control=nativeOwnerControl;
+        if(control==null||!control.enabled())return null;
         ExitCallsiteWitness witness=approvedUiWitnessOwner.get();
         NativeCurrentSong.State live=CURRENT_CUSTOMER_SONG.state();
-        if(state==null||state.song==null||live==null||live.song!=state.song
+        if(witness==null||witness.ownerManualStopped||state==null||state.song==null||live==null||live.song!=state.song
                 ||live.revision!=state.revision||live.ownerEpoch!=state.ownerEpoch
                 ||!state.signedIn||!live.signedIn||state.sessionSuspended||live.sessionSuspended
                 ||control==null||!control.enabled()||!control.hasSession()
@@ -8988,7 +8989,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             &&after.ownerEpoch==state.ownerEpoch&&after.signedIn&&!after.sessionSuspended
             &&(!after.hasPublisherIdentity()||id.equals(after.publisherTrackId))
             &&control==nativeOwnerControl&&control.ownerEpoch()==state.ownerEpoch
-            &&control.hasSession()&&control.enabled()
+            &&control.hasSession()&&control.enabled()&&!witness.ownerManualStopped
             &&session==witness.selectedPublisherMediaSession()?id:null;
     }
 
@@ -9024,6 +9025,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private void observeApprovedUiCatalogueStatus() {
+        if(ownerManualStopped)return; // A1-613: no approval playback UI observer in STOP.
         NativeCelikomBackgroundPresence background=approvedRefreshBackground;
         NativeOwnerControlPlane control=nativeOwnerControl;
         NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
@@ -9040,6 +9042,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private void queueApprovedUiPlaybackCheck() {
+        // A1-613: STOP must not enqueue new playback-presentation work.
+        if(ownerManualStopped)return;
         if(!approvedUiCheckQueued.compareAndSet(false,true))return;
         if(!new android.os.Handler(Looper.getMainLooper()).post(()->{
             approvedUiCheckQueued.set(false);
@@ -9050,13 +9054,14 @@ public final class ExitCallsiteWitness extends XposedModule {
     private ModeTransitionSourceReadWitness.UiOpenCall beginApprovedUiOpen(Object source,long epoch,
             boolean enabled) {
         try {
-            if(enabled)return MODE_TRANSITION_READ_WITNESS.beginUiOpen(source,epoch);
+            if(enabled&&!ownerManualStopped)return MODE_TRANSITION_READ_WITNESS.beginUiOpen(source,epoch);
         }catch(Throwable ignored){}
         return null;
     }
     private void finishApprovedUiOpen(ModeTransitionSourceReadWitness.UiOpenCall call,long epoch,
             boolean enabled) {
-        try {MODE_TRANSITION_READ_WITNESS.completeUiOpen(call,epoch,enabled);}
+        if(call==null)return;
+        try {MODE_TRANSITION_READ_WITNESS.completeUiOpen(call,epoch,enabled&&!ownerManualStopped);}
         catch(Throwable ignored){}
         finally {MODE_TRANSITION_READ_WITNESS.abandonUiOpen(call);}
     }
@@ -9067,7 +9072,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             Object dataSource,Object buffer,int offset,int requested) {
         try {
             NativeOwnerControlPlane control=nativeOwnerControl;
-            if(control!=null&&control.enabled()&&(APPROVED_UI_TRANSITION.hasWaiting()
+            if(!ownerManualStopped&&control!=null&&control.enabled()&&(APPROVED_UI_TRANSITION.hasWaiting()
                     ||MODE_TRANSITION_READ_WITNESS.hasUnobservedUiOpen(dataSource,control.ownerEpoch())))
                 return MODE_TRANSITION_READ_WITNESS.beginUiRead(
                     dataSource,buffer,offset,requested,control.ownerEpoch());
@@ -9082,9 +9087,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             NativeOwnerControlPlane control=nativeOwnerControl;
             long epoch=control==null?-1L:control.ownerEpoch();
             int bytes=result instanceof Integer?(Integer)result:0;
-            MODE_TRANSITION_READ_WITNESS.completeUiRead(call,bytes,epoch,
-                control!=null&&control.enabled());
-            if(bytes>0&&MODE_TRANSITION_READ_WITNESS.takeUiReadWake(dataSource,epoch))
+            boolean uiEnabled=!ownerManualStopped&&control!=null&&control.enabled();
+            MODE_TRANSITION_READ_WITNESS.completeUiRead(call,bytes,epoch,uiEnabled);
+            if(uiEnabled&&bytes>0&&MODE_TRANSITION_READ_WITNESS.takeUiReadWake(dataSource,epoch))
                 queueApprovedUiPlaybackCheck();
         }catch(Throwable ignored) {}
         finally {MODE_TRANSITION_READ_WITNESS.abandonUiRead(call);}
@@ -9133,6 +9138,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private void checkApprovedUiPlayback() {
+        if(ownerManualStopped)return; // Also fence an already queued START callback.
         NativeOwnerControlPlane control=nativeOwnerControl;
         NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
         android.media.session.MediaSession session=selectedPublisherMediaSession();
@@ -10269,7 +10275,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 uri.toString(),(String)original,enabled,scopeEpoch,
                                 android.os.SystemClock.elapsedRealtime());
                             if(!original.equals(scoped)) {
-                                if(enabled)try {MODE_TRANSITION_READ_WITNESS.rememberUiCacheKey(
+                                if(enabled&&!ownerManualStopped)try {MODE_TRANSITION_READ_WITNESS.rememberUiCacheKey(
                                     uri.toString(),scoped,scopeEpoch);}catch(Throwable ignored){}
                                 int hit=a1480ScopedCacheKeyHits.incrementAndGet();
                                 if(hit<=12)
@@ -11323,13 +11329,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         ?alternateLength
                                         :chain.proceed(); // exactly one publisher original open
                                 }catch(Throwable failure) {
-                                    MODE_TRANSITION_READ_WITNESS.failUiOpen(uiOpen);throw failure;
+                                    if(uiOpen!=null)MODE_TRANSITION_READ_WITNESS.failUiOpen(uiOpen);
+                                    throw failure;
                                 }
                                 try {
                                     String a1476Open=MODE_TRANSITION_READ_WITNESS.opened(
                                         chain.getThisObject(),a1476ExactUc2Uri(chain.getArg(0)),
-                                        a1610ExactUc2Key(chain.getArg(0)),alternateLength!=null,a1476EpochAtOpen,
-                                        a1476EnabledAtOpen);
+                                        a1476EnabledAtOpen&&!ownerManualStopped?a1610ExactUc2Key(chain.getArg(0)):null,
+                                        alternateLength!=null,a1476EpochAtOpen,a1476EnabledAtOpen,
+                                        a1476EnabledAtOpen&&!ownerManualStopped);
                                     if(a1476Open!=null)
                                         emit("A1_476_SOURCE_OPEN","EXO_DATASOURCE",a1476Open);
                                 } catch(Throwable ignored) { }
@@ -11379,8 +11387,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     read.setAccessible(true);
                     hook(read).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
-                            ModeTransitionSourceReadWitness.UiReadCall a1607Call=beginApprovedUiRead(
-                                chain.getThisObject(),chain.getArg(0),(Integer)chain.getArg(1),(Integer)chain.getArg(2));
+                            ModeTransitionSourceReadWitness.UiReadCall a1607Call=ownerManualStopped?null:
+                                beginApprovedUiRead(chain.getThisObject(),chain.getArg(0),
+                                    (Integer)chain.getArg(1),(Integer)chain.getArg(2));
                             try {
                                 try { STAGE_B_AUDIO.onExoSourceInstanceReadAttempt(
                                     chain.getThisObject()); } catch(Throwable ignored) { }
@@ -11424,9 +11433,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         alternate!=null && alternate.intValue()>0,
                                         a1476Control==null?-1L:a1476Control.ownerEpoch(),
                                         a1476Control!=null&&a1476Control.enabled());
-                                    if(MODE_TRANSITION_READ_WITNESS.takeUiReadWake(
-                                            chain.getThisObject(),
-                                            a1476Control==null?-1L:a1476Control.ownerEpoch()))
+                                    if(!ownerManualStopped&&a1476Control!=null&&a1476Control.enabled()
+                                            &&MODE_TRANSITION_READ_WITNESS.takeUiReadWake(
+                                            chain.getThisObject(),a1476Control.ownerEpoch()))
                                         queueApprovedUiPlaybackCheck();
                                     if(a1476Read!=null) {
                                         emit("A1_476_FIRST_POSITIVE_READ","EXO_DATASOURCE",a1476Read);
@@ -11445,7 +11454,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 catch (Throwable ignored) { }
                                 throw failure;
                             } finally {
-                                MODE_TRANSITION_READ_WITNESS.abandonUiRead(a1607Call);
+                                if(a1607Call!=null)MODE_TRANSITION_READ_WITNESS.abandonUiRead(a1607Call);
                             }
                         });
                     synchronized(exactNestedSourceReadOnlyObserverMethods) {
@@ -11617,7 +11626,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             try {
                                 result=chain.proceed();
                             } catch(Throwable failure) {
-                                MODE_TRANSITION_READ_WITNESS.failUiOpen(uiOpen);
+                                if(uiOpen!=null)MODE_TRANSITION_READ_WITNESS.failUiOpen(uiOpen);
                                 try {
                                     STAGE_B_AUDIO.onExoSourceInstanceOpenFailure(
                                         chain.getThisObject());
@@ -11626,9 +11635,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 throw failure;
                             }
                             try {
-                                MODE_TRANSITION_READ_WITNESS.observeUiOnlyOpen(chain.getThisObject(),
-                                    a1476ExactUc2Uri(chain.getArg(0)),a1610ExactUc2Key(chain.getArg(0)),
-                                    a1607OpenEpoch,a1607OpenEnabled);
+                                if(a1607OpenEnabled&&!ownerManualStopped)
+                                    MODE_TRANSITION_READ_WITNESS.observeUiOnlyOpen(chain.getThisObject(),
+                                        a1476ExactUc2Uri(chain.getArg(0)),a1610ExactUc2Key(chain.getArg(0)),
+                                        a1607OpenEpoch,a1607OpenEnabled);
                             }catch(Throwable ignored) {}
                             finishApprovedUiOpen(uiOpen,a1607OpenEpoch,a1607OpenEnabled);
                             try {
@@ -11662,8 +11672,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     hook(methods.read)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
-                            ModeTransitionSourceReadWitness.UiReadCall a1607Call=beginApprovedUiRead(
-                                chain.getThisObject(),chain.getArg(0),(Integer)chain.getArg(1),(Integer)chain.getArg(2));
+                            ModeTransitionSourceReadWitness.UiReadCall a1607Call=ownerManualStopped?null:
+                                beginApprovedUiRead(chain.getThisObject(),chain.getArg(0),
+                                    (Integer)chain.getArg(1),(Integer)chain.getArg(2));
                             try {
                                 STAGE_B_AUDIO.onExoSourceInstanceReadAttempt(
                                     chain.getThisObject());
@@ -11672,7 +11683,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             try {
                                 result=chain.proceed();
                             } catch(Throwable failure) {
-                                MODE_TRANSITION_READ_WITNESS.abandonUiRead(a1607Call);
+                                if(a1607Call!=null)MODE_TRANSITION_READ_WITNESS.abandonUiRead(a1607Call);
                                 try { STAGE_B_AUDIO.onExoFailure(); }
                                 catch(Throwable ignored) { }
                                 throw failure;
