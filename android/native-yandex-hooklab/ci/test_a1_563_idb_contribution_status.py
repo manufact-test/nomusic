@@ -652,7 +652,14 @@ def main():
         "docs/android/CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md",
         # Existing main-only owner release runbook (2a8c61a35); documentation, no functional scope change.
         "docs/android/APK-RELEASE-PLAYBOOK.md",
-        "docs/android/NEXT-CHAT.md"
+        "docs/android/NEXT-CHAT.md",
+        # A1-612 version-only OTA transport alignment; release infrastructure only.
+        ".github/scripts/android-a1-497-release-contract.py",
+        ".github/scripts/floki-a1-497-root-promote.sh",
+        ".github/scripts/tests/android-a1-497-delivery.test.py",
+        ".github/scripts/tests/android-a1-497-release-contract.test.py",
+        ".github/workflows/android-a1-497-owner-stage.yml",
+        ".github/workflows/android-a1-497-root-promotion.yml"
     }
     unexpected = sorted(set(changed) - allowed)
     assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"
