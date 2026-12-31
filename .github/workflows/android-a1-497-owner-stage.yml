@@ -47,7 +47,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
               for field in ('run_id','attempt','apk_sha256','source_commit','version_code'):
                   f.write(f"{field}={data[field]}\n")
-              f.write('owner_artifact=celikom-a1-615-10074-24025702-first-install-private-encrypted\n')
+              f.write('owner_artifact=celikom-a1-615-10074-24025702-update-existing-private-encrypted\n')
           print('A1_497_EXACT_SUCCESSFUL_SOURCE_RUN_PINNED',data['run_id'])
           PY
       - uses: actions/download-artifact@v4
