@@ -47,11 +47,12 @@ class A1ReleaseTests(unittest.TestCase):
     def test_owner_signed_manifest_accepts_exact_package(self):
         m,proof=fixture()
         self.assertEqual(root.validate(m,proof),(24025626,"a"*64,proof["apk"]))
-    def test_owner_signed_fresh_install_candidate_is_accepted_by_root(self):
+    def test_root_rejects_fresh_install_provenance_for_stable_release(self):
         m,proof=fixture(24025702)
         proof["install_mode"]="FRESH_INSTALL_AUTHORIZED"
         proof["first_install_authorized"]=True
-        self.assertEqual(root.validate(m,proof),(24025702,"a"*64,proof["apk"]))
+        with self.assertRaisesRegex(RuntimeError,"BUILD_PROVENANCE"):
+            root.validate(m,proof)
     def test_feature_branch_build_provenance_is_no_longer_accepted(self):
         m,proof=fixture(24025633)
         proof["source_branch"]="feature/android-main-update-center-20261220"
@@ -228,7 +229,7 @@ class A1ReleaseTests(unittest.TestCase):
         self.assertIn("receive-a1-apk",owner)
         self.assertIn("A1_497_RESTRICTED_FLOKI_PRIVATE_INTAKE_SHA256_VERIFIED_NO_PUBLICATION",owner)
         self.assertIn("PUBLIC_ARTIFACT_CONTAINS_PLAINTEXT_APK=NO",owner)
-        self.assertIn("10074-24025702-first-install-private-encrypted",owner)
+        self.assertIn("10074-24025702-update-existing-private-encrypted",owner)
 
     def test_root_promotion_uses_the_pre_staged_intake_receipt(self):
         workflow=(ROOT.parent/"workflows/android-a1-497-root-promotion.yml").read_text()
