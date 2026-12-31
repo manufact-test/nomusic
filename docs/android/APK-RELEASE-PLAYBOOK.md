@@ -149,6 +149,8 @@ GitHub Actions artifact намеренно содержит зашифрован
 2. После успешного owner-stage владелец отдельно подтверждает GitHub Environment `android-stable-production`.
 3. Root publisher читает закрытый intake receipt по source run/attempt и сверяет имя, размер и SHA-256. Он повторно проверяет фактическую APK, постоянную подпись, package, versionCode, `UPDATE_EXISTING` и базу установки.
 4. Только после всех проверок root publisher обновляет Stable feed и публичный APK URL. До owner approval публичный feed не меняется.
+
+**Перед protected approval/root promotion обязательно синхронизировать promotion request на двух refs:** `.github/release/android-a1-497-promotion-request.json` в `main` и в `feature/android-main-update-center-20261220`. Root workflow делает checkout `main` и читает request именно оттуда, а не из trigger branch. Сверить одним проходом versionCode, APK SHA-256, build_run, verify_run и source_commit с owner-stage metadata и approved marker. Если branch request обновлён, а main остался на предыдущей версии, protected approval может пройти, но root preflight завершится ошибкой по несовпадению approved marker. Исправить только release metadata, затем повторно запустить preflight через существующий protected-promotion trigger; APK не пересобирать и не запрашивать повторный approval, если exact marker уже записан.
 5. Если root publication не завершилась успешно, intake и receipt сохраняются для диагностики/повтора; повторную APK-сборку не запускать. После подтверждённой публикации intake удаляется автоматически.
 
 ## 6. Обязательная уборка после доставки
