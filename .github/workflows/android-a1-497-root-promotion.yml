@@ -100,7 +100,7 @@ jobs:
           bash -n "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-615-10074-24025702-first-install-private-encrypted
+          name: celikom-a1-615-10074-24025702-update-existing-private-encrypted
           path: ${{ runner.temp }}/a1-497-build
           run-id: ${{ steps.request.outputs.build_run }}
           github-token: ${{ github.token }}
