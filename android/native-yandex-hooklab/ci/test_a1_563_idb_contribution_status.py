@@ -664,6 +664,15 @@ def main():
         ".github/workflows/android-a1-497-owner-stage.yml",
         ".github/workflows/android-a1-497-root-promotion.yml"
     }
+    # A1-616 explicit support report only; ID-A/B and playback assertions above remain.
+    allowed.update({
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSupportEvidence.java",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSupportEvidenceTest.java",
+        "server/src/Support/AndroidSupportDiagnostics.php","server/src/Support/SongReport.php",
+        "server/src/Support/SupportService.php","server/tests/android-support-evidence.php",
+        "server/tests/support.php",".github/workflows/android-a1-616-support-evidence.yml",
+        "docs/api/ANDROID-SUPPORT-EVIDENCE.md"
+    })
     unexpected = sorted(set(changed) - allowed)
     assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"
     print("A1_563_EXACT_IDB_BINDING_AND_UNCHANGED_IDA_GATES_PASS")

@@ -1,0 +1,61 @@
+name: Android A1-616 private support evidence (no APK)
+on:
+  pull_request:
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSupportEvidence.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSupportEvidenceTest.java'
+      - 'server/src/Support/**'
+      - 'server/tests/android-support-evidence.php'
+      - 'server/tests/support.php'
+      - '.github/workflows/android-a1-616-support-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  support-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-disposable-mysql
+          MYSQL_DATABASE: celikom_test_support
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-disposable-mysql"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: celikom_test_support
+      DB_USER: root
+      DB_PASSWORD: ci-disposable-mysql
+      STORAGE_PATH: /tmp/celikom-a616-private-test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+      - name: Compile explicit support payload and test actual JVM-to-PHP contract
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          out="$RUNNER_TEMP/a616"
+          mkdir -p "$out/classes"
+          curl -fsSL --retry 2 --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$out/json.jar"
+          printf '%s  %s\n' '3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed' "$out/json.jar" | sha256sum -c
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          testsrc=android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness
+          javac --release 17 -encoding UTF-8 -cp "$out/json.jar" -d "$out/classes" "$src/NativeSupportEvidence.java" "$src/NativeCurrentSong.java" "$src/NativeYandexTrackLink.java" "$testsrc/NativeSupportEvidenceTest.java"
+          java -cp "$out/classes:$out/json.jar" pro.celikom.a1exitwitness.NativeSupportEvidenceTest "$out/payload.json"
+          php server/tests/android-support-evidence.php "$out/payload.json"
+          php server/tests/support.php
+          git diff --check

@@ -39,6 +39,7 @@ final class NativeOwnerControlPlane {
     private static final String ORIGIN =
         "https://api.celikom.com";
     private final NativeOwnerSession session;
+    private final Context supportContext;
     private final NativeEarlySourceLifecycleBridge bridge;
     private final FileInfoRequestRevision fileInfoRequestRevision;
     private final ExecutorService network=Executors.newSingleThreadExecutor();
@@ -507,6 +508,7 @@ final class NativeOwnerControlPlane {
         if(context==null || bridge==null || fileInfoRequestRevision==null)
             throw new IllegalArgumentException("OWNER_REQUIRED");
         this.session=new NativeOwnerSession(context);
+        this.supportContext=context.getApplicationContext();
         this.bridge=bridge;
         this.fileInfoRequestRevision=fileInfoRequestRevision;
         bridge.setWarmGrantProbe(this::readOnlyWarmGrantAtPrepare);
@@ -1150,6 +1152,32 @@ final class NativeOwnerControlPlane {
         });
     }
 
+    /** Use the installed CELIKOM version just like the existing panel footer.
+     * If unavailable, keep the old ticket path rather than invent a version. */
+    private String supportVersion() {
+        try {
+            long code=supportContext.getPackageManager().getPackageInfo(
+                supportContext.getPackageName(),0).getLongVersionCode();
+            return code>=24025628L?NativeOwnerUpdateCenter.displayVersion(code):null;
+        }catch(Exception unavailable){return null;}
+    }
+
+    private void attachSupportEvidence(JSONObject request,boolean song,
+            NativeCurrentSong.Snapshot pinned,long generation) throws Exception {
+        String version=supportVersion();
+        JSONObject evidence=null;
+        if(version!=null&&(!song||pinned!=null)) {
+            try {
+                evidence=ExitCallsiteWitness.collectSupportEvidence(
+                    supportContext,this,pinned,generation);
+            }catch(Exception unavailable) {
+                // Optional evidence must not prevent ordinary support delivery.
+            }
+        }
+        NativeSupportEvidence.attach(request,evidence,song,version);
+        if(generation!=epoch.get())throw new IOException("owner_changed");
+    }
+
     /** Extension-parity song report to the same support inbox; no raw diagnostics. */
     void customerSupportSong(String message,String suppliedTrack,String category,
             CustomerData callback) {
@@ -1176,6 +1204,7 @@ final class NativeOwnerControlPlane {
                     .put("message",body)
                     .put("request_key",java.util.UUID.randomUUID().toString())
                     .put("report",report);
+                attachSupportEvidence(requestBody,true,null,generation);
                 response=request("support",requestBody,access(generation));
             }catch(Exception failure) {
                 error=sessionRejected(failure)?"login_required":"support_unavailable";
@@ -1230,6 +1259,7 @@ final class NativeOwnerControlPlane {
                     .put("message",body)
                     .put("request_key",java.util.UUID.randomUUID().toString())
                     .put("report",report);
+                attachSupportEvidence(requestBody,true,song,generation);
                 if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
                     throw new IOException("track_changed");
                 response=request("support",requestBody,token);
@@ -1257,6 +1287,7 @@ final class NativeOwnerControlPlane {
                     .put("kind","general")
                     .put("message",body)
                     .put("request_key",java.util.UUID.randomUUID().toString());
+                attachSupportEvidence(requestBody,false,null,generation);
                 result=request("support",requestBody,access(generation));
             } catch(Exception failure) {
                 error=sessionRejected(failure)?"login_required"
