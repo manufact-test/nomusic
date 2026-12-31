@@ -1,4 +1,13 @@
-# CELIKOM Android — current checkpoint (31.12.2026)
+# CELIKOM Android — current checkpoint (31.12.2026, public download handoff)
+
+- Owner's next goal: publish one complete Android APK through the CELIKOM website download button and the same Stable feed used by in-app Updates. Detailed execution handoff: `docs/android/CELIKOM-PUBLIC-ANDROID-DOWNLOAD-AND-STABLE-RELEASE-HANDOFF-20261231.md`.
+- Latest private candidate: A1-616 / 100.75 / 24025703, owner run [53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281), artifact ID `18354793189`, APK SHA-256 `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`. This remains private while the owner checks diagnostics.
+- Latest public Stable remains A1-614 / 100.73 / 24025701, SHA-256 `1e02258fd9c9fea9c6f013f786f13ac6acd8e8e3ae1b00b997cad4d8ae5f1e97`.
+- Do not publish A1-616 until the owner completes the diagnostic check and gives GO. Then verify clean installation on a separate device, update the stale A1-615/100.74 release pins, complete exact owner-stage and protected approval, publish through the root-only Floki process, and verify live site CTA + HTTPS files.
+- Website Android CTA is dynamic in `AndroidReleaseInfo.php` / `CmsV10OwnerMotion.php`; it should show the generic Stable APK after accepted publication. The website itself is still documented as closed; do not remove site-wide access protection as an incidental part of Android release.
+
+---
+
 
 - Latest functional Android change: A1-616, PR [#196](https://github.com/manufact-test/nomusic/pull/196), PR head `7c10f8fe6b160fe5e2830a8844d4d47c1042dab0`, merged to `main` at `06c57225dc50fad0133e34f0974d49152cd9b660`. Adds bounded Android support evidence and server-side allowlisting; no audio or ID-A/ID-B playback changes.
 - Latest released Stable: **CELIKOM 100.73 / Android versionCode 24025701** (A1-614). Stable marker SHA-256 `1e02258fd9c9fea9c6f013f786f13ac6acd8e8e3ae1b00b997cad4d8ae5f1e97`; owner build [52971115134](https://github.com/manufact-test/nomusic/actions/runs/52971115134), approval run 52972910475 and root publication [52973655076](https://github.com/manufact-test/nomusic/actions/runs/52973655076) succeeded. Stable feed: https://celikom.com/updates/android/a1-stable.json.

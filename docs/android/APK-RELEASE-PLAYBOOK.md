@@ -16,6 +16,23 @@
 - **Следующий шаг — владелец устанавливает 100.75 поверх 100.74 и проверяет два support обращения.** End-to-end и физический runtime пока NOT TESTED.
 - Public Stable остаётся **100.73 / 24025701**. Не запускать Stable/OTA/Store/website publication без отдельного прямого поручения владельца.
 
+## Отдельная задача — публичная полная APK и кнопка сайта (31.12.2026)
+
+Это отдельный этап после приватной проверки A1-616. Цель — опубликовать одну полную APK через A1-497 protected/root pipeline, чтобы её можно было скачать с сайта для первой установки и получить через встроенный Update Center.
+
+- Текущий кандидат A1-616 / 100.75 / 24025703: owner run [53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281), artifact ID `18354793189`, artifact name `celikom-a1-616-10075-24025703-update-existing-private-encrypted`, APK SHA-256 `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`, size 72,691,750 bytes. Владелец ещё проверяет диагностику; публикация запрещена до результата и прямого GO.
+- Последний публичный Stable — 100.73 / 24025701. Не менять `.github/release/android-a1-customer-stable.json` до защищённого owner approval.
+- `UPDATE_EXISTING` — не delta APK. Сборщик создаёт единый APK из Yandex splits + CELIKOM module. Предыдущий A1-615 runbook фиксирует возможность clean install того же полного APK; это обязательно подтвердить на отдельном чистом устройстве. Не включать legacy first-install mode A1-514: текущий stable contract принимает `UPDATE_EXISTING` + `first_install_authorized=false` и отклоняет `FRESH_INSTALL_AUTHORIZED`.
+- Кнопка уже предусмотрена: `AndroidReleaseInfo.php` валидирует stable manifest/receipt/APK; `CmsV10OwnerMotion.php` автоматически переключает текст на «Скачать для Android» и ведёт на `/downloads/android/CELIKOM-Android-stable.apk`. Stable feed — `/updates/android/a1-stable.json`. Не переписывать кнопку вручную, если live smoke проходит.
+- Текущие stage/contract/root pins относятся к A1-615 / 100.74. До публикации согласованно обновить exact IDs/имена/версию в owner-stage JSON/workflow, release-contract и тестах, root-promotion workflow, promotion request и всех найденных активных guards. Проверить полный diff и тесты одним проходом. Root consumer должен продолжить требовать exact package/signer/SHA/size/source, root HTTPS receipt, GitHub approval, `UPDATE_EXISTING`, `first_install_authorized=false`, `product_release=false`.
+- После проверки owner diagnostics и clean install: owner-stage exact artifact → подготовка точного promotion request → GitHub protected environment `android-stable-production` → владелец нажимает **Review deployments → Approve and deploy** → root-only Floki promotion без rebuild/re-sign → внешняя проверка immutable APK, generic APK и stable feed → live проверка кнопки и OTA.
+- Не использовать legacy `.github/workflows/android-stable-owner-floki-spool.yml` (старый package `pro.celikom.nativeprobe`), hard-disabled `.github/workflows/deploy-celikom-website.yml`, ручной SCP/SSH или прямую запись в public directory.
+- Сайт описан в `docs/website/NEXT-CHAT.md` как закрытый. Android download release сам по себе не разрешает снять HTTP Basic или открыть весь сайт/CMS; если обычный посетитель не видит страницу, получить отдельное решение владельца.
+
+Полный порядок, exact source/artifact IDs, файлы с устаревшими pins и checklist: [CELIKOM-PUBLIC-ANDROID-DOWNLOAD-AND-STABLE-RELEASE-HANDOFF-20261231.md](CELIKOM-PUBLIC-ANDROID-DOWNLOAD-AND-STABLE-RELEASE-HANDOFF-20261231.md).
+
+---
+
 ## A1-615 / 100.74 standalone first-install и Stable preparation — PAUSED / SUPERSEDED
 
 A1-615 / 100.74 остаётся предыдущей приватной базой и историческим кандидатом. Его clean-install/Stable план больше не является текущей задачей: A1-616 / 100.75 выпущена позднее для проверки support diagnostics. Owner-stage/root-promotion metadata по A1-615 не обновлять и не публиковать. Сначала владелец должен проверить два обращения A1-616; дальнейшая публикация возможна только по отдельному прямому разрешению. Не запускать first-install workflow и не пересобирать APK для этой проверки.

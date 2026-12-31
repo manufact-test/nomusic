@@ -1,3 +1,17 @@
+## 31.12.2026 — публичная Android-загрузка передана следующему чату; публикация ещё не выполнена
+
+- Владелец поручил подготовить публичную кнопку скачивания полной CELIKOM APK на сайте и обновление через встроенный Update Center.
+- Последний кандидат: A1-616 / **100.75 / 24025703**, PR #196, merge `06c57225dc50fad0133e34f0974d49152cd9b660`, source/release-prep `6faec8e0aa1e1a889f7db08f06a984bb1e473a9e`, owner run [53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281), artifact ID `18354793189`, artifact name `celikom-a1-616-10075-24025703-update-existing-private-encrypted`.
+- APK: `CELIKOM-A1-497-24025703-UPDATE-CENTER-OWNER-CANDIDATE.apk`, 72,691,750 bytes, SHA-256 `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`, package `pro.celikom.yandex.nativeclonelab`, permanent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- A1-616 — один полный APK, а не patch/split archive. `UPDATE_EXISTING` не означает delta package. Clean install на отдельном устройстве ещё нужно проверить; не путать build provenance с фактической возможностью установки.
+- Владелец ещё проверяет диагностику 100.75. До его результата и прямого GO не запускать protected approval/root publication.
+- Последний публичный Stable: A1-614 / **100.73 / 24025701**, SHA `1e02258fd9c9fea9c6f013f786f13ac6acd8e8e3ae1b00b997cad4d8ae5f1e97`. Feed `https://celikom.com/updates/android/a1-stable.json`; generic APK `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+- Сайт уже имеет динамическую Android CTA через `AndroidReleaseInfo.php` и `CmsV10OwnerMotion.php`. После Stable публикации она должна автоматически показывать версию и ссылку generic APK. Live anonymous site access отдельно проверить: website handoff всё ещё описывает сайт как закрытый.
+- Существующие A1-497 owner-stage/release-contract/root-promotion pins относятся к A1-615 / 100.74. Подробный перечень файлов, exact IDs и безопасный порядок обновления — в `docs/android/CELIKOM-PUBLIC-ANDROID-DOWNLOAD-AND-STABLE-RELEASE-HANDOFF-20261231.md`.
+- Не использовать legacy Android workflow/package, не обходить root consumer, не делать ручной upload, не менять first-install mode или signer. После owner GO — clean-install acceptance, exact owner-stage, protected GitHub approval, root-only Floki publication, HTTPS/button/OTA checks.
+
+---
+
 ## A1-616 — 31.12.2026: CELIKOM 100.75 / 24025703 private support-evidence APK
 
 - **PR/source:** [PR #196](https://github.com/manufact-test/nomusic/pull/196), head `7c10f8fe6b160fe5e2830a8844d4d47c1042dab0`, merged commit `06c57225dc50fad0133e34f0974d49152cd9b660`. Release-prep commit `6faec8e0aa1e1a889f7db08f06a984bb1e473a9e`.
