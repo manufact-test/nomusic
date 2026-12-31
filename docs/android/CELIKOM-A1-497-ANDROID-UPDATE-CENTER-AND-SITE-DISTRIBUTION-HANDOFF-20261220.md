@@ -1,3 +1,16 @@
+## LATEST HANDOFF — 31.12.2026: public full Android APK download via website CTA
+
+**Read first:** `docs/android/CELIKOM-PUBLIC-ANDROID-DOWNLOAD-AND-STABLE-RELEASE-HANDOFF-20261231.md`.
+
+- Owner's next goal is one complete Android APK available from the CELIKOM website's **«Скачать для Android»** button, with the same Stable feed used by the in-app Update Center.
+- Latest candidate is private A1-616 / 100.75 / 24025703 (owner run 53024375281, artifact 18354793189, APK SHA `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`). Owner diagnostic check and explicit GO are still required before public approval.
+- Public Stable remains 100.73 / 24025701. Existing site CTA is dynamic; it reads the accepted Stable release and points to `/downloads/android/CELIKOM-Android-stable.apk`. Do not hand-edit button markup if the live check passes.
+- The previous A1-615 / 100.74 owner-stage/root-promotion pins are stale. Update exact A1-616 pins only after owner GO, then use protected GitHub approval and root-only Floki promotion. Never bypass root verification or rebuild after approval.
+- A1-616 is a complete one-file APK, not a delta/split patch. Verify clean installation on a separate device before claiming first-install acceptance. Do not activate the old A1-514 first-install mode.
+- The website is still documented as closed; Android file publication does not automatically authorize removing site-wide HTTP Basic or launching the entire website.
+
+---
+
 ## LATEST HANDOFF — 22.12.2026: 100.8 UI regression; corrected OTA target is 100.9
 
 **Read first:** `docs/android/CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md`.
