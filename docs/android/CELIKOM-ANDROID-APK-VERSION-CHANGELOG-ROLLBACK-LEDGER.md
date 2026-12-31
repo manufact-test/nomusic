@@ -8,7 +8,7 @@
 - **Release branch:** `feature/android-a1-615-first-install-stable-20261231`. В нём обновлены только owner-stage/root release pins на A1-615 artifact и versionCode 24025702; функциональный builder, A1-615 code, постоянный signer и install mode не меняются.
 - **Ожидаемый encrypted artifact:** `celikom-a1-615-10074-24025702-update-existing-private-encrypted`. В релизном provenance сохраняется `UPDATE_EXISTING` over 100.73 и `first_install_authorized=false`; clean-install acceptance подтверждается реальной установкой, а не новым build flag.
 - **Публичная публикация ещё не выполнена.** Сначала clean-device acceptance → owner-stage exact artifact → синхронизация promotion request на main и approval branch → GitHub `Review deployments → Approve and deploy` → root promotion без пересборки → проверка HTTPS stable feed, immutable APK и `/downloads/android/CELIKOM-Android-stable.apk` по версии/SHA/размеру.
-- Подробная процедура: `docs/android/CELIKOM-A1-615-FIRST-INSTALL-PUBLIC-RELEASE-HANDOFF-20261231.md`. Runtime/audio/STOP-Start не считать PASS без реального теста.
+- Подробная процедура: `docs/android/APK-RELEASE-PLAYBOOK.md`. Runtime/audio/STOP-Start не считать PASS без реального теста.
 
 ---
 ## A1-611 — 31.12.2026: PRIVATE 100.70 / 24025698 APK BUILT AND DECRYPTED; HONOR 50 TEST PENDING
