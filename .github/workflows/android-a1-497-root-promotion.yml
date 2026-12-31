@@ -138,7 +138,7 @@ jobs:
           m=json.load(open(manifest,encoding='utf-8'))
           p=json.load(open(proof,encoding='utf-8'))
           expected=contract.verify_transport(build,int(os.environ['BUILD_RUN']),
-              int(os.environ['BUILD_ATTEMPT']),sha,os.environ['SOURCE_COMMIT'],code,'A1-614')
+              int(os.environ['BUILD_ATTEMPT']),sha,os.environ['SOURCE_COMMIT'],code,'A1-615')
           assert expected==m,'TRANSPORT_METADATA_MISMATCH'
           apk_name=p['apk']
           assert root.validate(m,p)==(code,sha,apk_name)
