@@ -23,7 +23,7 @@ A1-611 объединена с A1-609/610 в текущей приватной �
 - PR [#188](https://github.com/manufact-test/nomusic/pull/188) объединён в `main`; merge commit `bf79ecbf87f2ffd770e4fd672393ced089a798ca`, PR head `ee57485ab0ce45d543c2b5c0820a2258da50577f`.
 - Исходный commit приватной сборки: `a7455cf31137797c74f90d47d618ecb46731fc1b`.
 - Cleanup/docs commit `2fa4a8625f712732ab71c6667f4704fa7b04406a` восстановил стандартный transport certificate и прошёл owner validation SUCCESS (20/20), build SKIPPED; A1-562 #52854406747 и A1-563 #52854406849 — SUCCESS. Повторной сборки не было.
-- Текущий main HEAD после добавления APK-first handoff-инструкций: `c94b8f880cc0e1d96cadd81d09f3693485055168` (docs-only commit, без build marker).
+- После release cleanup идут только docs-only handoff commits без build marker. При старте следующего чата обязательно получить live HEAD ветки main заново; не использовать cleanup/source commit как текущий HEAD. Последний source commit, из которого собрана 100.70, остаётся `a7455cf31137797c74f90d47d618ecb46731fc1b`.
 - CELIKOM **100.70 / versionCode 24025698**, package `pro.celikom.yandex.nativeclonelab`, install mode только `UPDATE_EXISTING` поверх **100.69 / 24025697**.
 - Обычный APK: `CELIKOM-10070-24025698.apk`, **72 683 558 байт**, SHA-256 `8088f08f0aee4242e462628917d09cf1fd8f567a430a405a1f3ca840eb332931`.
 - Android manifest `versionName`: `2025.10.4 #120.1gpr`; CELIKOM release/versionCode — 100.70 / 24025698.
