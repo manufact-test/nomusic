@@ -1,13 +1,16 @@
-# CELIKOM Android — Stable 100.73; A1-615 100.74 standalone first-install package in preparation (31.12.2026)
+# CELIKOM Android — A1-616 private support evidence 100.75 delivered; owner test pending (31.12.2026)
 
-## Текущая задача — публичный standalone APK 100.74 / 24025702
+## Текущая задача — проверить два диагностических обращения A1-616
 
-- Владелец подтвердил: использовать последнюю A1-615 / 100.74 целиком, **сохранить все диагностические изменения**. Ничего из диагностики не вырезать.
-- Требуется один полный APK для сайта: 16 проверенных Yandex Music splits + CELIKOM module, один обычный `.apk`, без XAPK и дополнительных файлов.
-- Старый A1-514 first-install на 100.13 падал после принятия условий Яндекса. 100.13 не использовать. Новый clean-install acceptance обязателен на актуальной 100.74 до публичной публикации.
-- Release branch: `feature/android-a1-615-first-install-stable-20261231`. В нём обновляются только owner-stage/root release pins, чтобы использовать уже существующий точный A1-615 artifact. Builder и функциональный код не меняются; новый APK build не требуется.
-- Публичный Stable пока остаётся **100.73 / 24025701**. Ничего ещё не опубликовано. Сначала PR/CI → чистая установка уже существующего APK 100.74 и первый вход → owner-stage точного artifact → protected owner approval → root publication без пересборки.
-- Подробный точный порядок: `docs/android/APK-RELEASE-PLAYBOOK.md`.
+- PR [#196](https://github.com/manufact-test/nomusic/pull/196), head `7c10f8fe6b160fe5e2830a8844d4d47c1042dab0`, merged commit `06c57225dc50fad0133e34f0974d49152cd9b660`.
+- Передан один полный APK: **CELIKOM 100.75 / versionCode 24025703**, package `pro.celikom.yandex.nativeclonelab`, файл `CELIKOM-A1-497-24025703-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72,691,750 bytes**, SHA-256 `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`.
+- Установка: только `UPDATE_EXISTING` поверх **100.74 / 24025702**. First-install path пропущен; `first_install_authorized=false`, `product_release=false`.
+- Owner workflow [53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281) SUCCESS; artifact ID `18354793189`. `apksigner verify` v3 SUCCESS; постоянный owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Расшифрованный APK совпал с manifest по SHA и размеру.
+- CMS recipient certificate `67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F` соответствует owner P12; контрольный encrypt/decrypt round-trip пройден.
+- Серверные изменения PR #196 уже развернуты на Floki: три файла `AndroidSupportDiagnostics.php`, `SongReport.php`, `SupportService.php`; deployment run `53022764862`. PHP lint, PHP-FPM reload и API smoke checks прошли. Миграций БД и изменений старых обращений не было.
+- A1-562 [53024375218](https://github.com/manufact-test/nomusic/actions/runs/53024375218) и A1-563 [53024375223](https://github.com/manufact-test/nomusic/actions/runs/53024375223) — SUCCESS.
+- **Телефонный runtime и реальные обращения ещё не проверены.** Владелец устанавливает APK поверх 100.74 и отправляет два обращения; после этого проверить их в админке. Redroid guest APEX runtime gate не прошёл из-за инфраструктуры, поэтому не объявлять runtime PASS.
+- Public Stable остаётся **100.73 / 24025701**. A1-616 не публиковалась в Stable/OTA/Store и не размещалась на сайте. Ничего публично не выпускать без отдельного поручения владельца.
 
 ## Последний Stable — A1-614 / CELIKOM 100.73
 
@@ -33,53 +36,48 @@
 
 ### Важное для следующих Stable-публикаций
 
-Root workflow reads `.github/release/android-a1-497-promotion-request.json` from **main**, not from the protected approval branch. Before triggering approval/root publication, synchronize the exact request on both `main` and `feature/android-main-update-center-20261220`: versionCode, SHA-256, build run, verify run and source commit must all match the candidate and approved marker. A branch-only update with stale main metadata causes root preflight failure even when approval succeeded. For A1-613 this was corrected in main commit `601c9f7e21c0f81b40f6017858c1d52d945db345`; retriggered preflight #63 passed and root promotion #39 completed successfully. Do not rebuild the APK to recover this class of metadata mismatch.
+Public Stable остаётся 100.73 / 24025701. Старые A1-615 owner-stage/root-promotion pins относятся к 100.74 / 24025702 и теперь приостановлены: A1-616 / 100.75 — более новая приватная версия для проверки диагностики. Не обновлять owner-stage/root-promotion, не запускать Approve/root publication и не менять сайт до завершения двух реальных обращений владельца и отдельного прямого разрешения на Stable. Если Stable будет отдельно разрешён, использовать только точные утверждённые байты кандидата; не пересобирать без необходимости.
 
-## Режим следующего чата — завершить A1-615 standalone release, затем ждать поручения (31.12.2026)
+## Режим следующего чата — проверить два обращения A1-616 и ждать (31.12.2026)
+
+### Роль и текущая задача
+
+Сейчас не разрабатывать новые функции и не собирать ещё одну APK. Владелец устанавливает A1-616 / 100.75 / 24025703 поверх 100.74 и отправляет два диагностических обращения. Следующая работа — проверить именно эти реальные обращения в админке и подтвердить, что сервер сохранил корректную Android provenance и ограниченный диагностический блок.
+
+### Проверка двух обращений
+
+1. Убедиться, что оба обращения дошли и доступны администраторам.
+2. Проверить `client.platform=android`; `client.version` должен соответствовать фактическому `AppVersion.NAME` из установленной сборки (upstream Android `versionName` в provenance — `2025.10.4 #120.1gpr`, не путать его с CELIKOM release label 100.75); главное — `report.version == client.version`.
+3. Проверить, что optional `diagnostics.android` корректно allowlisted и не ломает старый формат обращения; scopes `general` и `song` обрабатываются отдельно.
+4. Убедиться, что в customer thread/email не раскрывается закрытая диагностика; administrator JSON download содержит разрешённые поля, но не содержит сырые пути, signed URLs, credentials, source hashes, user/device IDs или audio bytes.
+5. Проверить, что старые обращения и обращения других платформ продолжают читаться без изменений. Не отправлять синтетические обращения в production и не объявлять end-to-end PASS до фактической проверки двух owner reports.
 
 ### Роль и границы
 
-Основная задача чата — **выпускать приватные Android APK по конкретному поручению владельца**. Владелец будет присылать готовый PR/commit и параметры сборки. Чат проверяет, правильно переносит согласованную работу в `main`, проводит один штатный owner build и передаёт обычный установочный `.apk`.
+Основная роль чата — оператор приватных Android APK по прямому поручению владельца. В текущей задаче APK уже выпущена и передана; серверные файлы уже развёрнуты. Не запускать новую сборку, не объединять новые PR, не менять UI/audio/ID-A/ID-B, не трогать Windows, extension, сайт или другие серверные механизмы без отдельной задачи.
 
-A1-615 100.74 / 24025702 уже собрана как один полный APK и передана владельцу. Сейчас отдельным release-prep циклом настраивается Stable pipeline для использования именно этих байтов; новой APK-сборки не требуется. UPDATE_EXISTING — provenance, а не patch. Не считать задачу закрытой до clean-device first-launch acceptance и последующей owner-approved Stable публикации.
+Stable/OTA/Store/website publication запрещены до отдельного прямого разрешения владельца. Public Stable сейчас 100.73 / 24025701; 100.75 пока только private diagnostic build. Физический runtime не подтверждён: владелец должен проверить установку и два обращения на телефоне.
 
-По умолчанию обычные APK-задачи остаются приватными `UPDATE_EXISTING`. Текущая задача A1-615 — отдельное прямое поручение на публикацию уже собранного полного standalone APK 100.74 после чистой установки и явного protected owner approval. Слияние PR и приватная сборка сами по себе НЕ публикуют Stable. Не разрабатывать инициативно новые функции, не разбирать диагностику без запроса, не делать рефакторинг/откаты/«улучшения заодно». Не трогать Windows, расширение, сайт, сервер, GOLD audio, UI, ID-A/ID-B, API и POST/Upload, если задача явно не касается этих частей.
+### Что прочитать перед дальнейшей работой
 
-### Что прочитать до начала работы
+1. `README.md` и `docs/project-status.md` — общий контекст и текущая контрольная точка.
+2. Этот файл `docs/android/NEXT-CHAT.md` — текущая передача и статус двух обращений.
+3. `docs/api/ANDROID-SUPPORT-EVIDENCE.md` — состав и правила новой Android support evidence.
+4. `docs/android/APK-RELEASE-PLAYBOOK.md` — обязательный процесс будущих приватных APK.
+5. `docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md` — техническая процедура.
+6. `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md` — версии, SHA, подписи, артефакты и откаты.
+7. `.github/workflows/android-a1-497-owner-private.yml` — фактические условия owner build. Не запускать workflow только потому, что его прочитали.
 
-1. `README.md` и `docs/project-status.md` — общий контекст CELIKOM; исторические записи не считать текущим состоянием.
-2. Этот файл `docs/android/NEXT-CHAT.md` — текущая передача и последний релиз.
-3. `docs/android/APK-RELEASE-PLAYBOOK.md` — обязательный пошаговый регламент приватной сборки.
-4. `docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md` — техническая процедура; использовать её новую верхнюю запись, старые версии ниже — история.
-5. Верхнюю актуальную запись `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md` — версии, подпись, hashes и откаты.
-6. `.github/workflows/android-a1-497-owner-private.yml` — фактические условия запуска, validation и build. Не запускать workflow только потому, что его прочитали.
-7. По текущему Android Update Center — `CELIKOM-A1-496-UPDATE-CENTER-DESIGN-AND-OWNER-QA-20261220.md`; по публичному OTA/root — документы A1-497. Последние нужны только если владелец отдельно поручит OTA/Stable, а не для обычной приватной APK.
+### Как выпускать будущую согласованную APK
 
-### Как правильно переносить задачу в main
-
-1. Получить от владельца точный PR или commit и прямое поручение на выпуск APK. Если прислана только диагностика/вопрос — не собирать.
-2. Перед любым действием заново получить live HEAD `main`, открыть конкретный PR, проверить, что его base — `main`, зафиксировать точный head SHA и посмотреть полный diff. Проверять только порученный PR; не объединять соседние PR.
-3. Убедиться, что diff соответствует задаче, не содержит лишних функциональных изменений, а все обязательные PR CI checks успешны. Если проверки красные, PR не сливать и APK не собирать.
-4. Слить **только этот PR** штатно через GitHub Pull Request. Не переносить функциональный код прямыми коммитами в `main`, не использовать force-push и не подменять source commit. После merge проверить merge commit, обновить live HEAD `main` и убедиться, что в рабочей линии находится именно согласованная правка.
-5. Только после этого готовить релиз: сверить актуальную версию, фактическую установленную у владельца базу, свободный versionCode, package, install mode и все активные version guards/ожидаемые имена APK одним проходом. Не угадывать номер и не считать, что владелец уже установил последний Stable.
-6. Запустить проверки для точного candidate commit: PR CI, отдельные A1-562 и A1-563; обязательный полный diff/source/JVM/JS gate также встроен в owner workflow. Дождаться SUCCESS. Не запускать дублирующий preflight, если тот же gate уже будет выполнен в единственном owner workflow.
-7. Обычная приватная APK запускается на `main` через `.github/workflows/android-a1-497-owner-private.yml`. Предпочтительный способ — **один** release-prep commit с маркером `[build-only-a1-497]` в сообщении коммита и с изменением файла, который входит в `paths` этого workflow. Альтернатива — один `workflow_dispatch`; он заменяет маркерный запуск. Никогда не использовать оба способа для одной версии. Маркер `[first-install-a1-497]` запрещён для обычного обновления.
-8. Проверить один workflow run: `validate-private-target-generators=SUCCESS`, затем `build-and-deliver=SUCCESS`; A1-562/A1-563 на том же candidate commit — SUCCESS. Должен быть ровно один ожидаемый artifact. Если build job SKIPPED — APK не собрана.
-9. Actions artifact содержит зашифрованный CMS, а не обычную APK. CMS recipient key и постоянный APK signing key — РАЗНЫЕ ключи; их fingerprints не должны совпадать. До сборки проверить, что workflow recipient certificate соответствует доступному owner P12, и выполнить тестовое CMS encrypt/decrypt на dummy-файле. В workflow хранить только публичный recipient certificate; private half остаётся вне репозитория. После сборки расшифровать artifact соответствующим P12, сверить размер/SHA-256, `apksigner verify`, package `pro.celikom.yandex.nativeclonelab`, versionCode и постоянный owner signer. Передать владельцу только обычный `.apk`, никогда ZIP/CMS.
-10. После передачи записать фактические run IDs, artifact ID, version/base, размер, SHA, signer и честный runtime status в NEXT-CHAT и ledger. Документационный cleanup — без build marker. Если из-за затронутого path запустится validation с `build-and-deliver=SKIPPED`, это ожидаемая проверка, а не новая сборка. После передачи остановиться и ждать.
-
-### Текущая контрольная точка
-
-- Последний функциональный source merge — PR [#194](https://github.com/manufact-test/nomusic/pull/194), A1-615; merge commit `1e0f4d09ab8ef00756745135327248c6fe270b48`.
-- Последний публичный Stable — **A1-614 / 100.73 / 24025701**; опубликован и подтверждён root run [52973655076](https://github.com/manufact-test/nomusic/actions/runs/52973655076).
-- Последняя приватная APK — **A1-615 / 100.74 / 24025702**, обычный файл передан; owner workflow [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719) SUCCESS; artifact ID `18339757442`; APK SHA `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`.
-- A1-562 [52988068707](https://github.com/manufact-test/nomusic/actions/runs/52988068707) и A1-563 [52988068791](https://github.com/manufact-test/nomusic/actions/runs/52988068791) — SUCCESS.
-- CMS transport использовал recipient certificate из owner P12 (`67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F`); постоянная APK-подпись осталась `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- **A1-615 clean-install / public Stable задача открыта.** Использовать только точный существующий APK SHA `809df622…32d6c6`; clean-install acceptance ещё не получен. Не публиковать до owner acceptance.
-- Физическая проверка STOP/Start и аудио на HONOR 50 не выполнена. Не заявлять runtime PASS.
-
-После ознакомления с проектом ждать следующего конкретного поручения владельца. Не предлагать инициативных задач и не запускать ничего самостоятельно.
----
+1. Получить прямое поручение и точный PR/commit. Обновить live HEAD `main`, проверить base/head SHA, полный diff и обязательные CI.
+2. Слить только согласованный PR штатно через GitHub. Не переносить функциональный код прямыми коммитами, не объединять соседние PR и не использовать force-push.
+3. После merge заново проверить main HEAD и merge commit. Одним проходом проверить свободный versionCode, фактическую базу установки, все guards, package, ожидаемые APK/artifact names.
+4. Перед сборкой проверить CMS recipient certificate против доступного owner P12 и сделать dummy encrypt/decrypt round-trip. CMS recipient key и постоянный APK signer — разные ключи.
+5. Для обычной приватной APK использовать только `.github/workflows/android-a1-497-owner-private.yml` на `main`, режим `UPDATE_EXISTING`, без first-install и без удаления данных. Запускать ровно один раз: commit marker `[build-only-a1-497]` **или** `workflow_dispatch`, никогда оба.
+6. Дождаться `validate-private-target-generators=SUCCESS`, `build-and-deliver=SUCCESS`, A1-562/A1-563 SUCCESS. Скачать только ожидаемый encrypted artifact, расшифровать подходящим P12, сверить manifest SHA/size, package/versionCode, `apksigner verify` и постоянный signer.
+7. Передать владельцу обычный устанавливаемый `.apk`, не ZIP/CMS. Build/signature PASS не равен физическому runtime PASS.
+8. После завершения обновить NEXT-CHAT, version ledger и project status реальными IDs/SHA/размерами. Затем остановиться и ждать следующего поручения.
 
 # Архивная передача — A1-611: приватная 100.70 собрана, runtime-тест ожидается (31.12.2026)
 

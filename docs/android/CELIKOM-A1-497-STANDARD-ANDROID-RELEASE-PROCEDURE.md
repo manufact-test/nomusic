@@ -1,13 +1,15 @@
 # CELIKOM Android — сборка и передача приватной APK
 
-## Текущая точка — 31.12.2026 (A1-615 / CELIKOM 100.74)
+## Текущая точка — 31.12.2026 (A1-616 / CELIKOM 100.75)
 
 - **Последний публичный Stable:** A1-614 / CELIKOM **100.73 / versionCode 24025701**, PR [#193](https://github.com/manufact-test/nomusic/pull/193), merge commit `0322cddbca2a2d344b53ab10056ba5e26c46dada`; root publication [52973655076](https://github.com/manufact-test/nomusic/actions/runs/52973655076) SUCCESS. Stable feed: https://celikom.com/updates/android/a1-stable.json.
-- **Последняя приватная APK:** A1-615 / CELIKOM **100.74 / versionCode 24025702**, PR [#194](https://github.com/manufact-test/nomusic/pull/194), merge commit `1e0f4d09ab8ef00756745135327248c6fe270b48`; owner workflow [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719) SUCCESS; `validate-private-target-generators` и `build-and-deliver` оба SUCCESS.
-- **APK передана владельцу:** `CELIKOM-A1-497-24025702-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, **72,687,654 bytes**, SHA-256 `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`. Только `UPDATE_EXISTING` поверх 100.73 / 24025701; `first_install_authorized=false`, `product_release=false`.
-- **Постоянная подпись APK:** owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. CMS transport использует отдельный recipient certificate из owner P12: `67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F`. CMS artifact `18339757442` успешно расшифрован; plaintext APK SHA и размер совпали с manifest. Эти два ключа — разные роли.
-- A1-562 [52988068707](https://github.com/manufact-test/nomusic/actions/runs/52988068707) и A1-563 [52988068791](https://github.com/manufact-test/nomusic/actions/runs/52988068791) — SUCCESS. Физическая проверка STOP/Start и аудио на HONOR 50 остаётся **NOT TESTED**; не заявлять runtime PASS.
-- Приватная APK не публикует Stable/OTA/Floki/Store. Следующий Stable остаётся 100.73. Никаких открытых задач по A1-615 нет.
+- **Последняя приватная APK:** A1-616 / CELIKOM **100.75 / versionCode 24025703**, PR [#196](https://github.com/manufact-test/nomusic/pull/196), merge commit `06c57225dc50fad0133e34f0974d49152cd9b660`; release-prep/source commit `6faec8e0aa1e1a889f7db08f06a984bb1e473a9e`; owner workflow [53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281) SUCCESS.
+- **APK передана владельцу:** `CELIKOM-A1-497-24025703-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, **72,691,750 bytes**, SHA-256 `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`. Только `UPDATE_EXISTING` поверх 100.74 / 24025702; `first_install_authorized=false`, `product_release=false`.
+- **Encrypted transport:** artifact ID `18354793189`; CMS recipient certificate fingerprint `67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F` matches owner P12; dummy CMS round-trip and final decrypt passed. Permanent APK signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `apksigner verify` v3 SUCCESS.
+- **A1-562/A1-563:** runs [53024375218](https://github.com/manufact-test/nomusic/actions/runs/53024375218) and [53024375223](https://github.com/manufact-test/nomusic/actions/runs/53024375223) SUCCESS.
+- **Server:** Floki deployment run `53022764862`; exact three Support PHP files from PR #196 deployed together, PHP lint/reload/API smoke PASS, no DB migrations. Rollback backup retained at `/root/celikom-a1-616-backup-06c57225dc50fad0133e34f0974d49152cd9b660`.
+- **Runtime:** Redroid guest APEX infrastructure prevented automated native runtime test; physical HONOR 50 and two real support reports remain **NOT TESTED**. Owner will install 100.75 over 100.74 and send two reports for admin verification.
+- **Публикация:** Stable/OTA/Store/site не публиковались. Public Stable remains 100.73. Не публиковать без отдельного прямого поручения.
 
 ## Быстрый порядок следующей приватной сборки
 

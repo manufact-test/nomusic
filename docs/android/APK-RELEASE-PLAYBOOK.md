@@ -6,24 +6,19 @@
 
 Эта процедура предназначена для выпуска одной приватной APK владельцу на тестирование. Она не является публикацией продукта. Обычный режим — `UPDATE_EXISTING` поверх уже установленной CELIKOM с сохранением данных и прежней постоянной подписи.
 
-## Отдельная задача: standalone first-install / public Stable A1-615
+## Текущий checkpoint — A1-616 private support-evidence APK (31.12.2026)
 
-Эта процедура не заменяет обычный приватный UPDATE_EXISTING flow. Для A1-615 владелец поручил разместить на сайте один полный APK на основе 100.74 / 24025702, сохранив диагностику. Использовать уже собранный точный APK из owner run `52988068719`; повторно не собирать и не менять SHA.
+- Последняя приватная APK: **A1-616 / CELIKOM 100.75 / 24025703**, owner workflow [53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281) SUCCESS; artifact ID `18354793189`.
+- Обычный APK передан владельцу: `CELIKOM-A1-497-24025703-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72,691,750 bytes**, SHA-256 `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`. Только `UPDATE_EXISTING` поверх 100.74 / 24025702; first-install и product release выключены.
+- PR #196 merged at `06c57225dc50fad0133e34f0974d49152cd9b660`; release-prep/source commit `6faec8e0aa1e1a889f7db08f06a984bb1e473a9e`. A1-562/A1-563 обе SUCCESS.
+- Серверные Support PHP-файлы PR #196 уже развернуты на Floki: deployment run `53022764862`; три файла вместе, PHP lint/reload/API smoke PASS, без DB migrations.
+- CMS recipient certificate совпадает с owner P12; dummy round-trip PASS; расшифрованный APK совпал с delivery manifest. Permanent APK signer не менялся.
+- **Следующий шаг — владелец устанавливает 100.75 поверх 100.74 и проверяет два support обращения.** End-to-end и физический runtime пока NOT TESTED.
+- Public Stable остаётся **100.73 / 24025701**. Не запускать Stable/OTA/Store/website publication без отдельного прямого поручения владельца.
 
-- `UPDATE_EXISTING` в provenance описывает сценарий проверки установленной подписи, а не формат/состав APK. Текущий A1-615 artifact уже содержит 16 Yandex splits + CELIKOM module в одном самостоятельном APK.
-- Старый A1-514 first-install на 100.13 падал после принятия условий Яндекса. Поэтому перед публикацией нужно проверить **этот же точный APK 100.74** на чистом Android-устройстве: установка, первый запуск, принятие условий, вход в Yandex ID, выход на главный экран без падения. Не удалять приложение с основного телефона владельца ради проверки.
-- В публичный Stable нельзя переходить только по CI/signature PASS. Сначала clean-device acceptance, затем owner-stage существующего encrypted artifact, exact metadata synchronization на main и approval branch, ручной `Review deployments → Approve and deploy`, root promotion без пересборки и HTTPS SHA/size/version verification.
-- Owner-stage и root release contracts сохраняют штатный `UPDATE_EXISTING` + `first_install_authorized=false` контракт. Не включать отдельный `FRESH_INSTALL_AUTHORIZED` rebuild: он не меняет APK payload и не нужен для проверки чистой установки.
-- Сайт использует существующую постоянную ссылку `/downloads/android/CELIKOM-Android-stable.apk`; сайт не должен ссылаться на CMS, ZIP или закрытый intake.
-- Полная пошаговая передача и текущие release IDs — в `CELIKOM-A1-615-FIRST-INSTALL-PUBLIC-RELEASE-HANDOFF-20261231.md`.
+## A1-615 / 100.74 standalone first-install и Stable preparation — PAUSED / SUPERSEDED
 
-
-Нельзя без отдельного прямого поручения владельца:
-- делать отдельную first-install APK-сборку (для текущего A1-615 используется уже существующий полный APK 100.74);
-- удалять/переустанавливать приложение или очищать данные;
-- публиковать Stable/OTA/Floki/Store, публичные каталоги или публичные релизы без отдельного разрешения; закрытый Floki intake разрешён только как private staging для явно порученной OTA-проверки.
-- менять UI, audio, ID-A/ID-B, API, POST/Upload или соседние механизмы;
-- запускать несколько сборок «на всякий случай».
+A1-615 / 100.74 остаётся предыдущей приватной базой и историческим кандидатом. Его clean-install/Stable план больше не является текущей задачей: A1-616 / 100.75 выпущена позднее для проверки support diagnostics. Owner-stage/root-promotion metadata по A1-615 не обновлять и не публиковать. Сначала владелец должен проверить два обращения A1-616; дальнейшая публикация возможна только по отдельному прямому разрешению. Не запускать first-install workflow и не пересобирать APK для этой проверки.
 
 ## Режим следующего чата: APK-first, один проход
 
