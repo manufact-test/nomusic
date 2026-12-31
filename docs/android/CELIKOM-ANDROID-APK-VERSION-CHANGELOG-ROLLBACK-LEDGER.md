@@ -2427,3 +2427,24 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 - **Post-publication cleanup:** maintenance request restored to safe no-op; [51158450927](https://github.com/manufact-test/nomusic/actions/runs/51158450927) SUCCESS. Follow-up private validation [51158417834](https://github.com/manufact-test/nomusic/actions/runs/51158417834) SUCCESS; build-and-deliver SKIPPED.
 
 - 2026-12-23: Owner-only 100.9 signed build is triggered through the workflow's existing `[build-only-a1-497]` main-commit path; this commit is the explicit candidate trigger. This keeps the user out of the build operation; the only owner action remains the later protected deployment approval. Do not treat this trigger note as evidence of a build result; record the exact run/artifact/SHA only after GitHub confirms them.
+
+
+---
+
+## 31.12.2026 — A1-613 — CELIKOM 100.72 / 24025700 — STABLE OTA PUBLISHED
+
+- **Status:** PUBLIC STABLE FEED + APK PUBLISHED; physical HONOR 50 runtime QA is still pending.
+- **PR/source:** [PR #190](https://github.com/manufact-test/nomusic/pull/190), merged to `main`; source/merge commit `300a6f3102067a2c0c58bae736c0cbb83b24f554`. A1-613 isolates the UI playback observers while explicit STOP is active; no unrelated functional changes.
+- **Install target:** CELIKOM `100.72`, Android versionCode **24025700**, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING` over **100.71 / 24025699**. No first-install, uninstall or data clearing.
+- **Exact signed APK:** `CELIKOM-A1-497-24025700-UPDATE-CENTER-OWNER-CANDIDATE.apk`; **72,683,558 bytes**; SHA-256 `48df59894f42d8a087cc91b61bb3f0d81e89b3065d3dda0bdcd46646b22af93f`. Persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Build:** owner workflow [52949640641](https://github.com/manufact-test/nomusic/actions/runs/52949640641) SUCCESS; private encrypted artifact ID `18323404112`, artifact name `celikom-a1-613-10072-24025700-update-existing-private-encrypted`.
+- **Independent transport verification:** [52951009636](https://github.com/manufact-test/nomusic/actions/runs/52951009636) SUCCESS; exact metadata artifact ID `18324506342`.
+- **Protected owner approval:** [52951091398](https://github.com/manufact-test/nomusic/actions/runs/52951091398) SUCCESS; marker `.github/release/android-a1-customer-stable.json` pins versionCode 24025700, exact SHA, source run 52949640641 and approval run 52951091398. Follow-up preflight [52951193475](https://github.com/manufact-test/nomusic/actions/runs/52951193475) SUCCESS and correctly skipped duplicate publication approval because the exact marker was already pinned.
+- **Root publication:** [52954196262](https://github.com/manufact-test/nomusic/actions/runs/52954196262) SUCCESS. Verified exact encrypted transport/provenance, authenticated Floki intake receipt, owner approval marker, root APK signature and public HTTPS feed/APK bytes. Final log markers: `A1_497_ROOT_CANDIDATE_SIGNATURE_VERIFIED`, `A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED`, `A1_497_PUBLIC_FEED_AND_ROOT_ACCEPTANCE_RECEIPT_PASS`, `A1_497_PUBLIC_HTTPS_FEED_BYTES_PASS`, `FLOKI_MAINTENANCE_OPERATION_OK`.
+- **Live URLs:**
+  - Stable update feed: https://celikom.com/updates/android/a1-stable.json
+  - Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
+  - Immutable APK: https://celikom.com/releases/android/a1/24025700-48df59894f42d8a087cc91b61bb3f0d81e89b3065d3dda0bdcd46646b22af93f.apk
+- **Recovery note:** initial root attempts #37/#38 failed before deployment because main still held the previous 100.71 promotion request while the protected branch and approved marker pinned 100.72. No APK issue and no rebuild. Main request was aligned in commit `601c9f7e21c0f81b40f6017858c1d52d945db345`; exact no-rebuild preflight #63 passed; root promotion #39 then succeeded. For future releases, synchronize the request JSON on both main and the protected approval branch before triggering approval.
+- **Runtime boundary:** publication/build/signature/HTTPS checks are PASS; STOP/Start behavior on the physical HONOR 50 is **NOT YET CONFIRMED**. After in-app update, owner should test STOP (replacement stops) and Start (replacement resumes), plus ordinary playback. Do not call this runtime-tested until owner confirms.
+
