@@ -29,8 +29,10 @@ final class SupportService
    if($report!==null&&$report['version']!==$client['version'])throw new \InvalidArgumentException('invalid_request');
    $storedReport??=[];$storedReport['client']=$client;
   }
+  // Reports from another or unidentified client never store Android evidence.
+  if(isset($storedReport['diagnostics']['android'])&&(($client['platform']??null)!=='android'||($storedReport['version']??null)!==$client['version']))unset($storedReport['diagnostics']['android']);
   $json=$storedReport===null?null:json_encode($storedReport,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-  $hashParts=$report===null?null:[$report['track']['id'],$report['category'],$body,!empty($report['diagnostics']['trace'])?$key:null];
+  $hashParts=$report===null?null:[$report['track']['id'],$report['category'],$body,(!empty($report['diagnostics']['trace'])||isset($storedReport['diagnostics']['android']))?$key:null];
   if($hashParts!==null&&isset($storedReport['client']))$hashParts[]=$storedReport['client'];
   $hash=$hashParts===null?null:hash('sha256',json_encode($hashParts,JSON_THROW_ON_ERROR));$this->pdo->beginTransaction();
   try {
@@ -54,7 +56,7 @@ final class SupportService
   $q=$this->pdo->prepare('SELECT id,kind,status,created_at,report_json FROM support_tickets WHERE id=?'.($user!==null?' AND user_id=?':''));$q->execute($user!==null?[$id,$user]:[$id]);$ticket=$q->fetch(\PDO::FETCH_ASSOC);if(!$ticket)throw new \DomainException('not_found');
   $q=$this->pdo->prepare("SELECT id,body,created_at,IF(admin_id IS NULL,'user','support') AS author FROM support_messages WHERE ticket_id=? ORDER BY id DESC LIMIT 6 OFFSET $offset");$q->execute([$id]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);$ticket['report']=$ticket['report_json']===null?null:($user!==null&&$ticket['kind']==='general'?null:json_decode($ticket['report_json'],true,16,JSON_THROW_ON_ERROR));
   // Extended evidence is private to the support inbox, including for song tickets.
-  if($user!==null&&is_array($ticket['report']))unset($ticket['report']['diagnostics']['extension']);
+  if($user!==null&&is_array($ticket['report']))unset($ticket['report']['diagnostics']['extension'],$ticket['report']['diagnostics']['android']);
   unset($ticket['report_json']);$ticket['has_more']=count($rows)>5;$ticket['message_page']=$page;$ticket['messages']=array_reverse(array_slice($rows,0,5));return $ticket;
  }
  public function reply(int $admin,int $id,string $body,string $key):void {

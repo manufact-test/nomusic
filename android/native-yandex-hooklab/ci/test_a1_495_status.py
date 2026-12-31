@@ -13,6 +13,19 @@ def source(path): return (ROOT/path).read_text(encoding="utf-8")
 def old(path,rev=SIGNED_A1494):
     return subprocess.check_output(["git","show",f"{rev}:{path}"],cwd=ROOT).decode()
 
+def without_a1_616_support_only_delta(name,text):
+    # Independently pin the support-only additions before historical playback audits.
+    import difflib,hashlib
+    before=old(J+name,"c95c837f77e85bc8c6e986b6babe1acc89894023")
+    expected={
+        "ExitCallsiteWitness.java":"ee5906bfb6bde13e441ee5dc0422d75c2ffa1b4cb4fa17b97fc6272b50dcca86",
+        "ModeTransitionSourceReadWitness.java":"58a58226b46f5f6b70f59ab53d661cc59c79744114ee5cef388e6e3fe4632170",
+        "NativeOwnerControlPlane.java":"280f6614c9b24d2857f3286793bdae591eceb6f325de3a528880ffbc5bc1e9b2",
+    }
+    diff="".join(difflib.unified_diff(before.splitlines(keepends=True),text.splitlines(keepends=True),n=0))
+    assert hashlib.sha256(diff.encode()).hexdigest()==expected[name], "A1-616 support-only delta changed"
+    return before
+
 def without_a1_603_ui_only_delta(name, text):
     """Pin the exact passive UI observer addition before the older audio audit.
     This does NOT waive the existing comparison: any byte change in either
@@ -20,6 +33,7 @@ def without_a1_603_ui_only_delta(name, text):
     the exact restored checkpoint.
     """
     import difflib, hashlib
+    text=without_a1_616_support_only_delta(name,text)
     # A1-615 adds bounded diagnostic route/key evidence ONLY to the legacy
     # durable export. Returned OPEN/READ strings and UI/audio proof stay intact.
     a1614=old(J+name,"4077aa1765f373f24d456d14b55533ad5f9ba2b7")
@@ -678,8 +692,10 @@ class A1495(unittest.TestCase):
             "NativeTrackContributionPresence","NativeOwnerSession",
             "NativeSuggestionReceiptScope","NativeIdBStatusReadLatch",
             "NativeApprovedSongSourceRefreshGate","ModeTransitionSourceReadWitness",
-            "DiagnosticSessionBuffer")}
+            "DiagnosticSessionBuffer","NativeSupportEvidence")}
         self.assertEqual(java,expected)
+        self.assertEqual(git("rev-parse","HEAD:"+J+"NativeSupportEvidence.java"),
+                         "45e6b43c23cf6c846ff35881b5a99fdf78c5cf96")
         # A1-614: exact reviewed export-only change. All prior playback,
         # ID-A/ID-B, UI and owner-control comparisons below remain unchanged.
         self.assertEqual(git("rev-parse","0c539f121aa769682496dc6bee1d5e891af97eb0:"+J+"DiagnosticSessionBuffer.java"),
@@ -712,7 +728,8 @@ class A1495(unittest.TestCase):
         owner_source=source(J+"NativeOwnerControlPlane.java")
         owner_baseline=old(J+"NativeOwnerControlPlane.java","8b5f42e511df79c76ae6a33ea94d54d17fd93b5b")
         self.assertEqual(without_a1_574_suggest_post_response_changes(
-            owner_source,owner_baseline),owner_baseline)
+            without_a1_616_support_only_delta("NativeOwnerControlPlane.java",owner_source),
+            owner_baseline),owner_baseline)
         self.assertIn("TrackRequestResponse.resolve(status,",owner_source)
         self.assertIn("connection.getErrorStream()",owner_source)
         self.assertIn('response.optBoolean("duplicate",false)',owner_source)

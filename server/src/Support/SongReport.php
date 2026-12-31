@@ -12,10 +12,10 @@ final class SongReport
  }
  public static function general(array $input):array {
   $normalized=self::normalize(['category'=>'other','version'=>$input['version']??'',
-   'track'=>['id'=>'1'],'diagnostics'=>$input['diagnostics']??[]]);
+   'track'=>['id'=>'1'],'diagnostics'=>$input['diagnostics']??[]],'general');
   return ['schema_version'=>1,'version'=>$normalized['version'],'diagnostics'=>$normalized['diagnostics']];
  }
- public static function normalize(mixed $input):array {
+ public static function normalize(mixed $input,string $scope='song'):array {
   if(!is_array($input)||!is_string($input['category']??null)||!isset(self::CATEGORIES[$input['category']]))throw new \InvalidArgumentException('invalid_request');
   $track=$input['track']??null;
   if(!is_array($track)||!is_string($track['id']??null)||!preg_match('/^[1-9]\d{0,23}$/D',$track['id']))throw new \InvalidArgumentException('invalid_request');
@@ -66,6 +66,7 @@ final class SongReport
   }
   if(isset($d['windows']))$safe['windows']=WindowsSupportDiagnostics::normalize($d['windows']);
   if(isset($d['extension']))$safe['extension']=ExtensionSupportDiagnostics::normalize($d['extension']);
+  if(isset($d['android'])&&($android=AndroidSupportDiagnostics::normalize($d['android'],$scope))!==null)$safe['android']=$android;
   $out['diagnostics']=$safe;return $out;
  }
 }

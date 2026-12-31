@@ -319,6 +319,45 @@ try{
   $html=(new SupportAdminView($pdo))->render(str_repeat('a',64),$id);
   expect(str_contains($html,'Снимок диагностики:')&&str_contains($html,'Контроллер недоступен')&&str_contains($html,'История сокращена'),'admin sees capture time and missing/truncated evidence');
  });
+ run('Android A1-616 support is bounded, private and independently retryable',function()use($service,$user,$admin,$uuid,$pdo,&$sent,$config):void{
+  $u=$user();$other=$user();$before=count($sent);
+  $client=['platform'=>'android','version'=>'100.75'];
+  $android=['schemaVersion'=>1,'scope'=>'song','sdk'=>34,'enabled'=>false,'requestedMode'=>'stop',
+   'status'=>[['stage'=>'HTTP','result'=>'FAILED','reason'=>'HTTP_404','ageMs'=>50,'url'=>'SECRET']],
+   'source'=>['scope'=>'joined_positive_read','route'=>'FILE','keyKind'=>'P','kind'=>'UNKNOWN',
+    'openMode'=>'STOP','readMode'=>'STOP','keyDecision'=>'STOP_UNCHANGED','fingerprint'=>'SECRET']];
+  $report=['category'=>'wrong_version','version'=>'100.75','track'=>['id'=>'12345'],'diagnostics'=>['android'=>$android]];
+  $key=$uuid();
+  $song=$service->create($u,'Android symptom',$key,$report,null,$client);
+  expect($service->create($u,'Android symptom',$key,$report,null,$client)===$song,'same immutable request replay');
+  $second=$service->create($u,'Android symptom',$uuid(),$report,null,$client);
+  expect($second!==$song,'new evidence is not discarded as duplicate symptom');
+  $general=$android;$general['scope']='general';
+  $gid=$service->create($u,'General Android',$uuid(),null,null,$client,
+   ['schema_version'=>1,'version'=>'100.75','diagnostics'=>['android'=>$general]]);
+  $saved=$service->thread($song)['report'];
+  expect($saved['client']===$client&&$saved['diagnostics']['android']['source']['route']==='FILE'
+   &&!str_contains(json_encode($saved),'SECRET'),'admin receives typed Android evidence');
+  expect(!isset($service->thread($song,$u)['report']['diagnostics']['android']),'song evidence is private');
+  expect($service->thread($gid,$u)['report']===null,'general evidence is private');
+  expect(!isset($service->thread($gid)['report']['diagnostics']['android']['source']),'general has no song source');
+  $wrong=$service->create($u,'Extension forged Android',$uuid(),$report,null,['platform'=>'extension','version'=>'100.75']);
+  expect(!isset($service->thread($wrong)['report']['diagnostics']['android']),'non-Android evidence discarded');
+  expect(count($sent)===$before+1&&!str_contains($sent[$before][1],'STOP_UNCHANGED'),'no diagnostic sent by email');
+  try{$service->thread($song,$other);throw new RuntimeException('cross-account report accepted');}catch(DomainException $ex){expect($ex->getMessage()==='not_found','cross-account denied');}
+  $panel=new AdminPanel($pdo,new LocalStorageAdapter('/tmp/celikom-support-tests'),false,false,[]);
+  foreach(['owner','moderator','viewer'] as $role){
+   $adminId=$admin($role);$token=bin2hex(random_bytes(32));
+   $pdo->prepare('INSERT INTO admin_sessions(token_hash,admin_id,csrf_hash,expires_at) VALUES (?,?,?,UTC_TIMESTAMP()+INTERVAL 1 HOUR)')
+    ->execute([hash('sha256',$token),$adminId,hash('sha256',AdminAuth::csrfForToken($token))]);
+   foreach([$song,$gid] as $ticket){
+    $response=$panel->handle('GET','/admin/support/diagnostics',['ticket'=>(string)$ticket],['cookie'=>AdminAuth::COOKIE.'='.$token],'');
+    expect($response->status===($role==='viewer'?403:200),'only support administrators can download');
+    if($role!=='viewer')expect(str_contains($response->body,'100.75')&&str_contains($response->body,'"android"'),'Android evidence in private download');
+   }
+  }
+  expect(str_contains((new SupportAdminView($pdo))->render(str_repeat('a',64),$song),'Android · 100.75'),'correct Android admin label');
+ });
 }finally{
  foreach($users as $u){$pdo->exec('DELETE m FROM support_messages m JOIN support_tickets t ON t.id=m.ticket_id WHERE t.user_id='.$u);$pdo->exec('DELETE FROM audit_log WHERE entity_type=\'support_ticket\' AND entity_id IN (SELECT id FROM support_tickets WHERE user_id='.$u.')');$pdo->exec('DELETE FROM support_tickets WHERE user_id='.$u);$pdo->exec('DELETE FROM user_sessions WHERE user_id='.$u);$pdo->exec('DELETE FROM user_devices WHERE user_id='.$u);$pdo->exec('DELETE FROM user_email_security WHERE user_id='.$u);$pdo->exec('DELETE FROM users WHERE id='.$u);}
  foreach($admins as $a){$pdo->exec('DELETE FROM admin_sessions WHERE admin_id='.$a);$pdo->exec('DELETE FROM audit_log WHERE admin_id='.$a);$pdo->exec('DELETE FROM admins WHERE id='.$a);}

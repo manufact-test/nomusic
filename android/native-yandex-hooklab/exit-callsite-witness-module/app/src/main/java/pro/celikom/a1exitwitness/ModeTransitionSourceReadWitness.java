@@ -299,6 +299,12 @@ final class ModeTransitionSourceReadWitness {
 
     private static String mode(boolean enabled) { return enabled?"START":"STOP"; }
 
+    /** Copy already-retained diagnostic evidence only on explicit support.
+     * No draining, audio inspection or state change. */
+    synchronized String[] snapshotForSupportReport() {
+        return pendingControlBoundaryEvidence.toArray(new String[0]);
+    }
+
     /** UI-only flush before explicit mode switch; bounded by MAX_EVENTS. */
     synchronized String[] drainForModeBoundary() {
         String[] result=pendingControlBoundaryEvidence.toArray(new String[0]);

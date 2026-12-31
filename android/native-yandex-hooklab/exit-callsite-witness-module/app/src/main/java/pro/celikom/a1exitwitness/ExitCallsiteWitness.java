@@ -1512,6 +1512,42 @@ public final class ExitCallsiteWitness extends XposedModule {
         appendLocalDiagnosticEvent(line);
     }
 
+    /** Explicit support worker only: take a bounded copy of existing evidence.
+     * No live hooks, file writes, export of TXT or consumption of a witness. */
+    static org.json.JSONObject collectSupportEvidence(Context context,
+            NativeOwnerControlPlane control,NativeCurrentSong.Snapshot pinned,long generation)
+            throws Exception {
+        NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
+        if(generation!=control.ownerEpoch())return null;
+        java.io.ByteArrayOutputStream mode=new java.io.ByteArrayOutputStream();
+        DiagnosticFileSnapshot.read(new java.io.File(context.getFilesDir(),
+            CelikomModeSwitchTrace.FILE_NAME),32*1024)
+            .write(mode,DiagnosticFileSnapshot.Section.MODE);
+        String requestedMode="unknown";
+        try {
+            requestedMode=context.getSharedPreferences("celikom_next_track_buttons_v1",
+                Context.MODE_PRIVATE).getBoolean("manual_stop",false)?"stop":"start";
+        }catch(RuntimeException ignored) { }
+        String main=null,digest=null;
+        String[] reads=null;
+        if(pinned!=null&&CURRENT_CUSTOMER_SONG.same(pinned,false)
+                &&state.ownerEpoch==generation) {
+            java.io.ByteArrayOutputStream snapshot=new java.io.ByteArrayOutputStream();
+            MAINLINE_DIAGNOSTIC_SESSION.writeTo(snapshot,"SUPPORT");
+            main=new String(snapshot.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);
+            digest=CUSTOMER_SONG_STATUS_TRACE.digest("MEDIA_TRACK",pinned.id);
+            reads=MODE_TRANSITION_READ_WITNESS.snapshotForSupportReport();
+        }
+        org.json.JSONObject evidence=NativeSupportEvidence.collect(Build.VERSION.SDK_INT,
+            control.enabled(),control.hasSession(),control.needsBootstrapRecheck(),requestedMode,
+            state,pinned,generation,digest,main,reads,
+            new String(mode.toByteArray(),java.nio.charset.StandardCharsets.UTF_8),
+            android.os.SystemClock.elapsedRealtime(),System.currentTimeMillis());
+        if(generation!=control.ownerEpoch()
+                ||pinned!=null&&!CURRENT_CUSTOMER_SONG.same(pinned,false))return null;
+        return evidence;
+    }
+
     static void emitCurrentSongStatusTrace(NativeCurrentSong.State state,
             String stage, String outcome, long durationMs, String reason) {
         NativeCurrentSong.Snapshot snapshot = state == null ? null : state.song;
