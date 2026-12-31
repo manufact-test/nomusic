@@ -1,3 +1,16 @@
+## A1-615 — 31.12.2026: 100.74 standalone first-install / public Stable preparation
+
+- **Владелец поручил:** использовать последнюю A1-615 / CELIKOM 100.74 / versionCode 24025702 целиком; все диагностические изменения оставить. Цель — один самостоятельный APK для сайта, содержащий 16 проверенных Yandex Music splits и CELIKOM module. Никаких XAPK/split installers.
+- **Исходная приватная сборка:** owner run [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719) SUCCESS; artifact ID `18339757442`; APK size 72 687 654 bytes; SHA-256 `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`; permanent owner signer unchanged. Это UPDATE_EXISTING artifact, не подтверждение чистой первой установки.
+- **Stable baseline:** A1-614 / 100.73 / 24025701, APK SHA `1e02258fd9c9fea9c6f013f786f13ac6acd8e8e3ae1b00b997cad4d8ae5f1e97`; Stable feed и generic APK опубликованы.
+- **Исторический риск:** старая first-install попытка A1-514 на 100.13 падала после принятия условий Яндекса. Не использовать 100.13; обязательно проверить чистую установку и первый вход на актуальной 100.74 до публикации.
+- **Release branch:** `feature/android-a1-615-first-install-stable-20261231`. В нём first-install guard ограничен текущим 24025702, явным marker `[first-install-a1-497]`, main и build-only. Публичный release contract принимает FRESH_INSTALL только с `first_install_authorized=true`; обычный UPDATE_EXISTING остаётся допустимым только с false. Владелец не разрешал удалять A1-615 diagnostics.
+- **Ожидаемый encrypted artifact:** `celikom-a1-615-10074-24025702-first-install-private-encrypted`. APK внутри сохраняет стандартное имя `CELIKOM-A1-497-24025702-UPDATE-CENTER-OWNER-CANDIDATE.apk`, постоянную owner подпись и один-file формат.
+- **Публичная публикация ещё не выполнена.** Не запускать root publication до clean-device first-launch/login acceptance и отдельного protected owner approval. После acceptance: owner-stage exact artifact → синхронизация promotion request на main и approval branch → GitHub `Review deployments → Approve and deploy` → root promotion без пересборки → проверка HTTPS stable feed, immutable APK и `/downloads/android/CELIKOM-Android-stable.apk` по версии/SHA/размеру.
+- Подробная процедура: `docs/android/CELIKOM-A1-615-FIRST-INSTALL-PUBLIC-RELEASE-HANDOFF-20261231.md`. Runtime/audio/STOP-Start не считать PASS без реального теста.
+
+---
+
 ## A1-611 — 31.12.2026: PRIVATE 100.70 / 24025698 APK BUILT AND DECRYPTED; HONOR 50 TEST PENDING
 
 - **Код:** PR [#188](https://github.com/manufact-test/nomusic/pull/188) объединён в `main` (merge commit `bf79ecbf87f2ffd770e4fd672393ced089a798ca`); PR head `ee57485ab0ce45d543c2b5c0820a2258da50577f`. Source commit сборки: `a7455cf31137797c74f90d47d618ecb46731fc1b`.
