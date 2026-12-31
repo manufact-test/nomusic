@@ -100,7 +100,7 @@ jobs:
           bash -n "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-497-${{ steps.request.outputs.version_code }}-update-center-owner-test-private
+          name: celikom-a1-612-10071-24025699-update-existing-private-encrypted
           path: ${{ runner.temp }}/a1-497-build
           run-id: ${{ steps.request.outputs.build_run }}
           github-token: ${{ github.token }}
@@ -118,6 +118,7 @@ jobs:
           APK_SHA256: ${{ steps.request.outputs.sha256 }}
           BUILD_RUN: ${{ steps.request.outputs.build_run }}
           SOURCE_COMMIT: ${{ steps.request.outputs.source_commit }}
+          BUILD_ATTEMPT: ${{ steps.request.outputs.build_attempt }}
         run: |
           set -Eeuo pipefail
           python3 - <<'PY'
@@ -125,21 +126,24 @@ jobs:
           code=int(os.environ['VERSION_CODE']);sha=os.environ['APK_SHA256']
           build=pathlib.Path(os.environ['RUNNER_TEMP'])/'a1-497-build'
           verify=pathlib.Path(os.environ['RUNNER_TEMP'])/'a1-497-verify'
-          apk=build/f'CELIKOM-A1-497-{code}-UPDATE-CENTER-OWNER-CANDIDATE.apk'
           proof=build/'BUILD-PROVENANCE.json'
           manifest=verify/'a1-stable-UNPUBLISHED.json'
           root_path=pathlib.Path('source/.github/scripts/floki-a1-497-release-root.py')
-          assert apk.is_file() and proof.is_file() and manifest.is_file()
-          digest=hashlib.sha256(apk.read_bytes()).hexdigest()
-          assert digest==sha,'APK_SHA256_MISMATCH'
+          contract_path=pathlib.Path('source/.github/scripts/android-a1-497-release-contract.py')
+          assert proof.is_file() and manifest.is_file()
           spec=importlib.util.spec_from_file_location('celikom_root',root_path)
           root=importlib.util.module_from_spec(spec);spec.loader.exec_module(root)
+          cspec=importlib.util.spec_from_file_location('celikom_contract',contract_path)
+          contract=importlib.util.module_from_spec(cspec);cspec.loader.exec_module(contract)
           m=json.load(open(manifest,encoding='utf-8'))
           p=json.load(open(proof,encoding='utf-8'))
-          assert root.validate(m,p)==(code,sha,apk.name)
+          expected=contract.verify_transport(build,int(os.environ['BUILD_RUN']),
+              int(os.environ['BUILD_ATTEMPT']),sha,os.environ['SOURCE_COMMIT'],code,'A1-612')
+          assert expected==m,'TRANSPORT_METADATA_MISMATCH'
+          apk_name=p['apk']
+          assert root.validate(m,p)==(code,sha,apk_name)
           assert p['workflow_run_id']==int(os.environ['BUILD_RUN'])
           assert p['source_commit']==os.environ['SOURCE_COMMIT']
-          assert apk.stat().st_size==m['sizeBytes']
           payload=pathlib.Path(os.environ['RUNNER_TEMP'])/'a1-497-root-payload'
           payload.mkdir()
           shutil.copy2(proof,payload/'BUILD-PROVENANCE.json')
@@ -151,9 +155,9 @@ jobs:
           root_sha=hashlib.sha256(root_path.read_bytes()).hexdigest()
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
             out.write(f'root_script_sha256={root_sha}\n')
-          print('A1_497_EXACT_APK_AND_ROOT_PAYLOAD_READY',code,sha,apk.stat().st_size)
+          print('A1_497_EXACT_APK_AND_ROOT_PAYLOAD_READY',code,sha,m['sizeBytes'])
           PY
-      - name: Transfer exact APK through restricted intake and invoke approved root publisher
+      - name: Invoke approved root publisher using the pre-staged private intake candidate
         shell: bash
         env:
           FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
@@ -179,25 +183,6 @@ jobs:
           grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$temp/hosts"
           ssh-keygen -y -P '' -f "$temp/key" > /dev/null
 
-          apk_name="CELIKOM-A1-497-$VERSION_CODE-UPDATE-CENTER-OWNER-CANDIDATE.apk"
-          apk="$RUNNER_TEMP/a1-497-build/$apk_name"
-          test -f "$apk"
-          apk_size=$(stat -c '%s' "$apk")
-          header=$(printf '{"run":%s,"attempt":%s,"name":"%s","size":%s,"sha256":"%s"}' \
-            "$BUILD_RUN" "$BUILD_ATTEMPT" "$apk_name" "$apk_size" "$APK_SHA256")
-          intake_output=$(
-            { printf '%s\n' "$header"; cat "$apk"; } |
-            ssh -T -i "$temp/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-              -o "UserKnownHostsFile=$temp/hosts" -o GlobalKnownHostsFile=/dev/null \
-              -o ConnectTimeout=20 -o ClearAllForwardings=yes \
-              celikom-deploy@95.133.160.111 receive-a1-apk
-          )
-          upload_token=$(printf '%s\n' "$intake_output" | sed -nE 's#^A1_DOWNLOAD_URL=https://celikom\.com/downloads/a1/([0-9a-f]{48})/[^/]+$#\1#p')
-          received_sha=$(printf '%s\n' "$intake_output" | sed -n 's/^A1_RECEIVED_SHA256=//p')
-          [[ "$upload_token" =~ ^[0-9a-f]{48}$ && "$received_sha" == "$APK_SHA256" ]]
-          unset intake_output received_sha
-          echo A1_497_RESTRICTED_APK_INTAKE_SHA256_VERIFIED
-
           remote="$RUNNER_TEMP/floki-a1-497-root-promotion.sh"
           {
             head -n 2 "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
@@ -209,7 +194,6 @@ jobs:
             printf 'A1_497_SOURCE_COMMIT=%q\n' "$SOURCE_COMMIT"
             printf 'A1_497_APPROVAL_RUN=%q\n' "$APPROVAL_RUN"
             printf 'A1_497_BUILD_ATTEMPT=%q\n' "$BUILD_ATTEMPT"
-            printf 'A1_497_UPLOAD_TOKEN=%q\n' "$upload_token"
             tail -n +3 "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
           } > "$remote"
           python3 - "$remote" "$RUNNER_TEMP/a1-497-root-payload.tar.gz" <<'PY'
@@ -230,5 +214,4 @@ jobs:
             -o "UserKnownHostsFile=$temp/hosts" -o GlobalKnownHostsFile=/dev/null \
             -o ConnectTimeout=20 -o ClearAllForwardings=yes \
             celikom-deploy@95.133.160.111 maintenance < "$remote"
-          unset upload_token
           rm -rf -- "$temp" "$remote"

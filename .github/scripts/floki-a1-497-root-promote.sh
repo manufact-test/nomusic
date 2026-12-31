@@ -9,12 +9,10 @@ umask 077
 : "$A1_497_SOURCE_COMMIT"
 : "$A1_497_APPROVAL_RUN"
 : "$A1_497_BUILD_ATTEMPT"
-: "$A1_497_UPLOAD_TOKEN"
 [[ "$(id -u)" == "0" ]] || { echo A1_497_REMOTE_NOT_ROOT >&2; exit 2; }
 [[ "$A1_497_EXPECTED_MAIN_SHA" =~ ^[a-f0-9]{40}$ ]]
 [[ "$A1_497_ROOT_SCRIPT_SHA256" =~ ^[a-f0-9]{64}$ ]]
 [[ "$A1_497_APK_SHA256" =~ ^[a-f0-9]{64}$ ]]
-[[ "$A1_497_UPLOAD_TOKEN" =~ ^[a-f0-9]{48}$ ]]
 [[ "$A1_497_VERSION_CODE" =~ ^[0-9]{8,10}$ ]]
 (( A1_497_VERSION_CODE >= 24025626 && A1_497_VERSION_CODE <= 2147483647 ))
 [[ "$A1_497_SOURCE_RUN" =~ ^[1-9][0-9]*$ ]]
@@ -28,14 +26,16 @@ timer_stopped=0
 promotion_succeeded=0
 apk_name="CELIKOM-A1-497-$A1_497_VERSION_CODE-UPDATE-CENTER-OWNER-CANDIDATE.apk"
 INTAKE_BASE=/srv/celikom-a1-downloads
-INTAKE_DIR="$INTAKE_BASE/files/$A1_497_UPLOAD_TOKEN"
-INTAKE_APK="$INTAKE_DIR/$apk_name"
+INTAKE_DIR=""
+INTAKE_APK=""
 INTAKE_RECEIPT="$INTAKE_BASE/receipts/$A1_497_SOURCE_RUN-$A1_497_BUILD_ATTEMPT.json"
 cleanup() {
   result=$?
-  if [[ -n "$INTAKE_APK" ]]; then rm -f -- "$INTAKE_APK" || true; fi
-  if [[ -n "$INTAKE_RECEIPT" ]]; then rm -f -- "$INTAKE_RECEIPT" || true; fi
-  if [[ -n "$INTAKE_DIR" ]]; then rmdir "$INTAKE_DIR" >/dev/null 2>&1 || true; fi
+  if [[ "$promotion_succeeded" == "1" ]]; then
+    if [[ -n "$INTAKE_APK" ]]; then rm -f -- "$INTAKE_APK" || true; fi
+    if [[ -n "$INTAKE_RECEIPT" ]]; then rm -f -- "$INTAKE_RECEIPT" || true; fi
+    if [[ -n "$INTAKE_DIR" ]]; then rmdir "$INTAKE_DIR" >/dev/null 2>&1 || true; fi
+  fi
   if [[ "$timer_stopped" == "1" ]]; then
     systemctl start celikom-android-a1-497.timer >/dev/null 2>&1 || true
   fi
@@ -96,20 +96,26 @@ import json,sys
 print(json.load(open(sys.argv[1],encoding="utf-8"))["sizeBytes"])
 PY
 )
+A1_497_UPLOAD_TOKEN=$(python3 - "$INTAKE_RECEIPT" "$A1_497_SOURCE_RUN" "$A1_497_BUILD_ATTEMPT" "$apk_name" "$apk_size" "$A1_497_APK_SHA256" <<'PY'
+import json,re,sys
+path,run,attempt,name,size,digest=sys.argv[1:]
+receipt=json.load(open(path,encoding="utf-8"))
+token=receipt.get("token")
+assert isinstance(token,str) and re.fullmatch(r"[a-f0-9]{48}",token)
+assert receipt["metadata"]=={
+    "run":int(run),"attempt":int(attempt),"name":name,
+    "size":int(size),"sha256":digest}
+print(token)
+PY
+)
+[[ "$A1_497_UPLOAD_TOKEN" =~ ^[a-f0-9]{48}$ ]]
+INTAKE_DIR="$INTAKE_BASE/files/$A1_497_UPLOAD_TOKEN"
+INTAKE_APK="$INTAKE_DIR/$apk_name"
 [[ -f "$INTAKE_APK" && ! -L "$INTAKE_APK" ]]
 [[ "$(stat -c '%u' "$INTAKE_APK")" == "$(id -u celikom-deploy)" ]]
 [[ "$(stat -c '%s' "$INTAKE_APK")" == "$apk_size" ]]
 [[ "$(sha256sum "$INTAKE_APK" | cut -d' ' -f1)" == "$A1_497_APK_SHA256" ]]
-python3 - "$INTAKE_RECEIPT" "$A1_497_UPLOAD_TOKEN" "$A1_497_SOURCE_RUN" "$A1_497_BUILD_ATTEMPT" "$apk_name" "$apk_size" "$A1_497_APK_SHA256" <<'PY'
-import json,sys
-path,token,run,attempt,name,size,digest=sys.argv[1:]
-receipt=json.load(open(path,encoding="utf-8"))
-assert receipt["token"]==token
-assert receipt["metadata"]=={
-    "run":int(run),"attempt":int(attempt),"name":name,
-    "size":int(size),"sha256":digest}
-print("A1_497_AUTHENTICATED_APK_INTAKE_RECEIPT_PASS")
-PY
+echo A1_497_AUTHENTICATED_APK_INTAKE_RECEIPT_PASS
 
 MIRROR=/home/celikom-mirror/github-mirror.git
 git -c safe.directory="$MIRROR" --git-dir="$MIRROR" rev-parse --verify refs/heads/main >/dev/null

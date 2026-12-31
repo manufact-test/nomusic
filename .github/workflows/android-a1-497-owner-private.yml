@@ -1,4 +1,4 @@
-# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-611 private 100.70 / 24025698 UPDATE_EXISTING over 100.69 only; не публикуется в Stable, OTA, Floki или публичный каталог; no first-install or public release.
+# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-612 version-only private 100.71 / 24025699 UPDATE_EXISTING over 100.70; A1-611 functional source unchanged; no first-install or public release.
 # A1-611 PRIVATE UPDATE_EXISTING 100.70 — A1-611 reuses the already confirmed exact selected-playback proof only for existing-version status presentation when catalogue metadata is ambiguous/UNKNOWN/NONE. No new resolver, ID-A/ID-B lookup, GET/POST, action entitlement, or audio/decoder/queue changes. Existing selected-source/session/owner/revision/identity and PLAYING fences remain.
 # Previous A1-589 100.55 device candidate FAILED; this is NOT a public release or a runtime PASS.
 # A1-588 100.54 / 24025682 is the prior HONOR 50 runtime-failed candidate.
@@ -18,9 +18,9 @@
 # CELIKOM 100.50 / 24025678 is a higher-versionCode private UPDATE_EXISTING build over installed 100.49; public Stable remains 100.31 / 24025659.
 # Owner explicitly authorized this A1-576 private UPDATE_EXISTING build on 2026-12-27; no Stable/OTA/Floki/publication.
 # A1-584 owner authorization confirmed for 100.50: one private UPDATE_EXISTING APK only; no Stable, OTA, Floki, first-install or public release.
-name: CELIKOM A1-611 100.70 confirmed selected-playback status presentation (UPDATE_EXISTING)
+name: CELIKOM A1-612 100.71 version-only OTA validation candidate (UPDATE_EXISTING)
 env:
-  CELIKOM_A1_SOURCE_VERSION_CODE: '24025698'
+  CELIKOM_A1_SOURCE_VERSION_CODE: '24025699'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
 on:
   push:
@@ -283,6 +283,7 @@ jobs:
     needs: validate-private-target-generators
     if: ${{ github.ref_name == 'main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-497]') || contains(github.event.head_commit.message, '[first-install-a1-497]')) }}
     runs-on: ubuntu-24.04-arm
+    environment: floki-deploy
     timeout-minutes: 55
     permissions:
       contents: write
@@ -296,9 +297,9 @@ jobs:
       # AUDIO ONLY: resolve publisher TrackID from the exact current source setter; never MediaSession.id for audio grants/reselect/playback.
       # STATUS ONLY: reuse existing MediaSession current-song ID after metadata NOT_INDEXED; no new detector and no audio-path use.
       # A1-556 binds FileInfo issuer evidence only after exact equality with the signed Track String field on the selected source Track object.
-      # Candidate 24025698 / 100.70 is one private owner-signed UPDATE_EXISTING over installed 100.69; public Stable/OTA untouched. A1-611 uses only the existing exact selected-playback proof to correct existing-version presentation when catalogue metadata is ambiguous/UNKNOWN/NONE; no new resolver, network request, action permission, or audio/decoder/queue changes.
-      # Source/JVM and protected-scope checks must pass before this owner-signed build; no manual APK delivery or public release from this job.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025698'
+      # Candidate 24025699 / 100.71 is a version-only private UPDATE_EXISTING over installed 100.70. It contains the exact A1-611 functional source with no product-code changes; only the outer clone versionCode advances for OTA validation. No UI, audio, ID-A/ID-B, API, server or permission changes.
+      # Existing A1-611 source/JVM/protected-scope checks must pass before this owner-signed version-only build; private Floki intake is not public publication. Stable remains gated by the separate owner approval.
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025699'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'
       CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'
@@ -773,10 +774,10 @@ jobs:
             } > "$bundle/README-A1-405-RU.tmp"
           else
             {
-              echo "CELIKOM A1-611 / 100.70 / 24025698 — PRIVATE UPDATE_EXISTING APK over 100.69. A1-611 uses the existing confirmed exact selected-playback proof only for existing-version status presentation when catalogue metadata is ambiguous/UNKNOWN/NONE. It adds no resolver, ID-A/ID-B lookup, GET/POST, action permission, audio/decoder/queue change; existing selected-source/session/owner/revision/identity and PLAYING fences remain."
-              echo "Приватная CELIKOM 100.70 с versionCode 24025698: устанавливать ТОЛЬКО поверх установленной CELIKOM 100.69 / 24025697, без удаления и очистки данных; подпись должна совпадать."
+              echo "CELIKOM A1-612 / 100.71 / 24025699 — VERSION-ONLY PRIVATE UPDATE_EXISTING APK over 100.70. The functional source is exactly A1-611; no application behavior changes are included."
+              echo "Приватная CELIKOM 100.71 с versionCode 24025699: устанавливать ТОЛЬКО поверх установленной CELIKOM 100.70 / 24025698, без удаления и очистки данных; подпись должна совпадать."
               echo "Не удаляй CELIKOM и не очищай данные. Режим установки — UPDATE_EXISTING с прежней подписью."
-              echo "На HONOR 50 проверь A1-611 вместе с сохранёнными A1-609/610: (1) Suggest/Upload остаются привязаны к точному выбранному Source/Track/Album; (2) после серверного APPROVED статус не становится approved до подтверждённого signed-read и реального PLAYING выбранной подмены; (3) когда exact selected playback уже подтверждён, а каталог сообщает UNKNOWN/NONE/не ту редакцию, existing-version UI должен показать approved в основном окне и уведомлении; (4) без exact proof, при другой песне/сессии/аккаунте/owner epoch/revision или конфликтующем Publisher ID UI остаётся fail-closed; (5) Stop/Start и навигация не должны сбрасывать подтверждение для прежнего selected playback. Проверить отсутствие ложного approved, дублей POST и новых сетевых запросов. Публичная версия без изменений; Stable, OTA, Floki и публичный каталог не затрагиваются; Actions artifact содержит только зашифрованный транспорт."
+              echo "На HONOR 50 проверь штатное OTA-обновление 100.70 → 100.71. Функциональный код A1-611 не менялся; после обновления отдельно проверь, что обычный запуск и обновление не затронули сохранённое поведение: (1) Suggest/Upload остаются привязаны к точному выбранному Source/Track/Album; (2) после серверного APPROVED статус не становится approved до подтверждённого signed-read и реального PLAYING выбранной подмены; (3) когда exact selected playback уже подтверждён, а каталог сообщает UNKNOWN/NONE/не ту редакцию, existing-version UI должен показать approved в основном окне и уведомлении; (4) без exact proof, при другой песне/сессии/аккаунте/owner epoch/revision или конфликтующем Publisher ID UI остаётся fail-closed; (5) Stop/Start и навигация не должны сбрасывать подтверждение для прежнего selected playback. Проверить отсутствие ложного approved, дублей POST и новых сетевых запросов. Публичная версия без изменений; Stable, OTA, Floki и публичный каталог не затрагиваются; Actions artifact содержит только зашифрованный транспорт."
               echo "GitHub Actions artifact is an encrypted CMS transport bundle (.apk.cms), not an installable APK. The unencrypted APK is not uploaded to this public repository."
               echo "Для повторной проверки выбери песню, по которой до одобрения в диагностике зафиксирован audio PENDING. Одобри её, переключись на несколько других песен и вернись; UI должен продолжать ждать реальную подмену. Повтори через Stop/Start. После фактического CELIKOM-чтения и PLAYING ожидание должно исчезнуть в основном окне и шторке. Отдельно убедись, что давно одобренная песня без ранее наблюдавшегося PENDING не получает ложную блокировку."
               echo "A1-598 audio refresh remains exactly as shipped in 100.60 and is not modified or claimed tested by A1-601."
@@ -824,8 +825,12 @@ jobs:
           match = re.search(r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'", badging)
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
+          sdk_match = re.search(r"(?m)^sdkVersion:'(\d+)'\s*$", badging)
+          assert sdk_match, "MIN_SDK_MISSING"
+          min_sdk = int(sdk_match.group(1))
+          assert 21 <= min_sdk <= 35
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025698 and int(version_code) > 24025697
+          assert int(version_code) == 24025699 and int(version_code) > 24025698
 
           receipt = {
               "schema": 1,
@@ -847,7 +852,7 @@ jobs:
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
                "song_status_state": "A1_487_OWNER_GOLDEN_UNCHANGED_A1_491_FLOKI_CATALOGUE_IDENTITY_OWNER_UNVERIFIED",
-               "song_status_open_item": "100.70 PRIVATE UPDATE_EXISTING over installed 100.69: A1-611 reuses only the existing exact selected-playback proof for existing-version status presentation when catalogue metadata is ambiguous/UNKNOWN/NONE. It adds no resolver, ID-A/ID-B lookup, GET/POST, action entitlement, or audio/decoder/queue changes; selected-source/session/owner/revision/identity/PLAYING fences remain; HONOR 50 runtime acceptance pending.",
+               "song_status_open_item": "100.71 VERSION-ONLY PRIVATE UPDATE_EXISTING over installed 100.70: exact A1-611 functional source retained byte-for-byte; only the outer clone versionCode advances for the owner OTA delivery test. No UI, audio, ID-A/ID-B, API, server or permission behavior changes. HONOR 50 OTA acceptance pending.",
               "combined_changes": [
                    "GOLDEN FileInfo patcher, Cipher and signed vendor XAPK preserved byte-for-byte; original Yandex single player/queue preserved",
                    "A1-480 exact signed factory string-result mode namespace for known CELIKOM/original FileInfo URLs; no vendor cache deletion",
@@ -882,6 +887,7 @@ jobs:
               "source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"],
               "version_code": version_code,
               "version_name": version_name,
+              "min_sdk": min_sdk
               "apk": apk.name,
               "apk_size": apk.stat().st_size,
               "apk_sha256": artifact["sha256"],
@@ -918,7 +924,7 @@ jobs:
           mode = sys.argv[2]
           expected = ("CELIKOM-A1-497-24025641-FIRST-INSTALL.apk"
                       if mode == "FRESH_INSTALL_AUTHORIZED"
-                      else "CELIKOM-A1-497-24025698-UPDATE-CENTER-OWNER-CANDIDATE.apk")
+                      else "CELIKOM-A1-497-24025699-UPDATE-CENTER-OWNER-CANDIDATE.apk")
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
           assert apks == [expected], apks
           for name in ("README-A1-405-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
@@ -936,8 +942,46 @@ jobs:
           apksigner verify "$apk"
           sha256sum "$apk"
           echo "A1_599_SIGNED_OWNER_APK_VERIFIED_BEFORE_ENCRYPTED_TRANSPORT"
-          echo "GH_ACTIONS_NO_RELEASE_PERMISSION: do not attempt public/draft release or Floki stage."
+          echo "GH_ACTIONS_NO_RELEASE_PERMISSION: no public/draft release; private Floki intake is staging only."
           echo "The plaintext APK is never uploaded to this public repository; only encrypted CMS transport is uploaded."
+
+      - name: Stage exact signed APK in restricted Floki intake for later owner-approved publication
+        shell: bash
+        env:
+          FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+        run: |
+          set -Eeuo pipefail
+          test -n "$FLOKI_DEPLOY_CONNECTION"
+          temp="$RUNNER_TEMP/floki-a1-497-connection"
+          mkdir -m 700 "$temp"
+          printf '%s\n' "$FLOKI_DEPLOY_CONNECTION" | tr -d '\r' > "$temp/connection"
+          unset FLOKI_DEPLOY_CONNECTION
+          head -n 1 "$temp/connection" > "$temp/hosts"
+          tail -n +2 "$temp/connection" > "$temp/key"
+          rm -- "$temp/connection"
+          chmod 600 "$temp/key" "$temp/hosts"
+          test -s "$temp/hosts"
+          ssh-keygen -y -P '' -f "$temp/key" > /dev/null
+          apk="$CELIKOM_A1_FINAL_APK_PATH"
+          apk_name="CELIKOM-A1-497-$CELIKOM_A1_SOURCE_VERSION_CODE-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          test -s "$apk" && test "$(basename "$apk")" = "$apk_name"
+          apk_size=$(stat -c '%s' "$apk")
+          apk_sha="$(sha256sum "$apk" | awk '{print $1}')"
+          test "$apk_sha" = "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["apk_sha256"])' "$RUNNER_TEMP/celikom-a1-owner-phone-test/BUILD-PROVENANCE.json")"
+          header=$(printf '{"run":%s,"attempt":%s,"name":"%s","size":%s,"sha256":"%s"}' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$apk_name" "$apk_size" "$apk_sha")
+          intake_output=$(
+            { printf '%s\n' "$header"; cat "$apk"; } |
+            ssh -T -i "$temp/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o "UserKnownHostsFile=$temp/hosts" -o GlobalKnownHostsFile=/dev/null \
+              -o ConnectTimeout=20 -o ClearAllForwardings=yes \
+              celikom-deploy@95.133.160.111 receive-a1-apk
+          )
+          upload_token=$(printf '%s\n' "$intake_output" | sed -nE 's#^A1_DOWNLOAD_URL=https://celikom\.com/downloads/a1/([0-9a-f]{48})/[^/]+$#\1#p')
+          received_sha=$(printf '%s\n' "$intake_output" | sed -n 's/^A1_RECEIVED_SHA256=//p')
+          [[ "$upload_token" =~ ^[0-9a-f]{48}$ && "$received_sha" == "$apk_sha" ]]
+          unset intake_output received_sha upload_token header
+          rm -rf -- "$temp"
+          echo A1_497_RESTRICTED_FLOKI_PRIVATE_INTAKE_SHA256_VERIFIED_NO_PUBLICATION
 
       - name: Encrypt the APK for public repository artifact transport
         shell: bash
@@ -986,13 +1030,14 @@ jobs:
           cert_fingerprint="$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | sed 's/.*=//')"
           cp "$bundle/README-A1-405-RU.txt" "$delivery/"
           cp "$bundle/BUILD-PROVENANCE.json" "$delivery/"
+          cp "$cert" "$delivery/PRIVATE-DELIVERY-CERT.pem"
           cp "$bundle"/A1-497-* "$delivery/" 2>/dev/null || true
           cat > "$delivery/PRIVATE-DELIVERY-MANIFEST.txt" <<EOF
           CELIKOM_PRIVATE_APK_TRANSPORT=ENCRYPTED
-          CELIKOM_RELEASE=A1-611 / 100.70 / 24025698
+          CELIKOM_RELEASE=A1-612 / 100.71 / 24025699
           PACKAGE=pro.celikom.yandex.nativeclonelab
           INSTALL_MODE=UPDATE_EXISTING
-          BASE_VERSION=100.69 / 24025697
+          BASE_VERSION=100.70 / 24025698
           PLAINTEXT_APK=$(basename "$apk")
           PLAINTEXT_APK_SIZE_BYTES=$apk_size
           PLAINTEXT_APK_SHA256=$apk_sha
@@ -1020,7 +1065,7 @@ jobs:
       - name: Upload encrypted private APK transport
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-611-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10070-24025698-update-existing-private-encrypted' }}
+          name: celikom-a1-612-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10071-24025699-update-existing-private-encrypted' }}
           path: ${{ runner.temp }}/celikom-a1-private-delivery/*
           if-no-files-found: error
           retention-days: 90
