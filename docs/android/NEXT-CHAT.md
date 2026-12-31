@@ -1,4 +1,27 @@
-# CELIKOM Android — A1-611: приватная 100.70 собрана, runtime-тест ожидается (31.12.2026)
+# CELIKOM Android — актуальная версия 100.72 / 24025700 (31.12.2026)
+
+## Последний релиз — A1-613 / CELIKOM 100.72
+
+- **Статус: STABLE OTA PUBLISHED.** Ветка `main` содержит A1-613; PR [#190](https://github.com/manufact-test/nomusic/pull/190) объединён, source/merge commit `300a6f3102067a2c0c58bae736c0cbb83b24f554`.
+- **Изменение:** A1-613 — изоляция UI-наблюдателей во время явного STOP. Другие функциональные механизмы в рамках релиза не менялись.
+- **Версия:** CELIKOM **100.72 / versionCode 24025700**, package `pro.celikom.yandex.nativeclonelab`; установка только `UPDATE_EXISTING` поверх **100.71 / 24025699**.
+- **APK:** 72 683 558 bytes; SHA-256 `48df59894f42d8a087cc91b61bb3f0d81e89b3065d3dda0bdcd46646b22af93f`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Owner build [52949640641](https://github.com/manufact-test/nomusic/actions/runs/52949640641) SUCCESS; encrypted artifact ID `18323404112`. Independent owner-stage verification [52951009636](https://github.com/manufact-test/nomusic/actions/runs/52951009636) SUCCESS; metadata artifact ID `18324506342`.
+- Owner approval [52951091398](https://github.com/manufact-test/nomusic/actions/runs/52951091398) SUCCESS. Idempotent follow-up run [52951193475](https://github.com/manufact-test/nomusic/actions/runs/52951193475) SUCCESS; no second approval and no rebuild.
+- Root publication [52954196262](https://github.com/manufact-test/nomusic/actions/runs/52954196262) SUCCESS. Logs confirm exact APK signer/SHA, authenticated intake receipt, approved marker, public stable feed and public HTTPS bytes. No new APK build after approval.
+- **Live update feed:** https://celikom.com/updates/android/a1-stable.json
+- **Stable APK:** https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
+- **Immutable APK:** https://celikom.com/releases/android/a1/24025700-48df59894f42d8a087cc91b61bb3f0d81e89b3065d3dda0bdcd46646b22af93f.apk
+- On HONOR 50: CELIKOM → Обновления → Проверить обновления → Скачать и установить. Do not uninstall or clear data.
+- **Runtime QA is still pending.** Successful build, signer checks and public publication do not prove STOP behavior on the physical phone. Owner must confirm the in-app update and test STOP/Start.
+
+### Важное для следующих Stable-публикаций
+
+Root workflow reads `.github/release/android-a1-497-promotion-request.json` from **main**, not from the protected approval branch. Before triggering approval/root publication, synchronize the exact request on both `main` and `feature/android-main-update-center-20261220`: versionCode, SHA-256, build run, verify run and source commit must all match the candidate and approved marker. A branch-only update with stale main metadata causes root preflight failure even when approval succeeded. For A1-613 this was corrected in main commit `601c9f7e21c0f81b40f6017858c1d52d945db345`; retriggered preflight #63 passed and root promotion #39 completed successfully. Do not rebuild the APK to recover this class of metadata mismatch.
+
+---
+
+# Архивная передача — A1-611: приватная 100.70 собрана, runtime-тест ожидается (31.12.2026)
 
 A1-611 объединена с A1-609/610 в текущей приватной сборке CELIKOM **100.70 / 24025698** для обновления поверх **100.69 / 24025697**. A1-611 использует уже существующее строгое подтверждение фактического selected playback только для корректного показа статуса существующей версии, если каталог сообщает UNKNOWN/NONE или неверную редакцию. Новых resolver, ID-A/ID-B lookup, GET/POST, action permissions, audio/decoder/queue changes нет. Runtime на HONOR 50 ещё не проверен.
 
