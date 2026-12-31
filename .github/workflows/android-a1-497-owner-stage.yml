@@ -1,4 +1,4 @@
-name: CELIKOM A1-497 exact owner APK prepublication verification
+name: CELIKOM A1-497 encrypted owner transport prepublication verification
 # Only an exact signed/reverified candidate selector update starts this non-public job.
 on:
   push:
@@ -45,9 +45,9 @@ jobs:
           assert run['head_repository']['full_name']=='manufact-test/nomusic','SOURCE_REPO_INVALID'
           assert run['path'].split('@')[0]=='.github/workflows/android-a1-497-owner-private.yml','SOURCE_WORKFLOW_INVALID'
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
-              for field in ('run_id','apk_sha256','source_commit','version_code'):
+              for field in ('run_id','attempt','apk_sha256','source_commit','version_code'):
                   f.write(f"{field}={data[field]}\n")
-              f.write('owner_artifact=celikom-a1-497-'+str(data['version_code'])+'-update-center-owner-test-private\n')
+              f.write('owner_artifact=celikom-a1-612-10071-24025699-update-existing-private-encrypted\n')
           print('A1_497_EXACT_SUCCESSFUL_SOURCE_RUN_PINNED',data['run_id'])
           PY
       - uses: actions/download-artifact@v4
@@ -56,27 +56,22 @@ jobs:
           path: ${{ runner.temp }}/exact-a1-497-owner
           run-id: ${{ steps.source.outputs.run_id }}
           github-token: ${{ github.token }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v4
-      - name: Verify genuine APK cert, exact signed bytes, package and manifest
+      - name: Verify exact encrypted transport, provenance, signer declaration and source run
         shell: bash
         run: |
           set -Eeuo pipefail
-          sdk="${ANDROID_HOME:?}/build-tools/36.0.0"
-          sdkmanager 'build-tools;36.0.0' >/dev/null
           bundle="$RUNNER_TEMP/exact-a1-497-owner"
-          apk="$bundle/CELIKOM-A1-497-${{ steps.source.outputs.version_code }}-UPDATE-CENTER-OWNER-CANDIDATE.apk"
-          test -s "$apk" && test -s "$bundle/BUILD-PROVENANCE.json"
+          test -s "$bundle/BUILD-PROVENANCE.json"
           python3 .github/scripts/android-a1-497-release-contract.py \
-            --apk "$apk" --provenance "$bundle/BUILD-PROVENANCE.json" \
+            --transport-dir "$bundle" \
             --run-id '${{ steps.source.outputs.run_id }}' \
+            --attempt '${{ steps.source.outputs.attempt }}' \
             --sha256 '${{ steps.source.outputs.apk_sha256 }}' \
-            --apksigner "$sdk/apksigner" --aapt "$sdk/aapt" \
+            --source-commit '${{ steps.source.outputs.source_commit }}' \
+            --version-code '${{ steps.source.outputs.version_code }}' \
+            --release-id A1-612 \
             --output "$RUNNER_TEMP/a1-stable-UNPUBLISHED.json"
-          echo "A1_497_VERIFIED_UNPUBLISHED_OWNER_APK_ONLY" >> "$GITHUB_STEP_SUMMARY"
+          echo "A1_497_ENCRYPTED_TRANSPORT_AND_BUILD_PROVENANCE_VERIFIED; ROOT RECHECKS PLAINTEXT AFTER OWNER APPROVAL" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/a1-stable-UNPUBLISHED.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

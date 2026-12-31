@@ -9,13 +9,13 @@
 Нельзя без отдельного прямого поручения владельца:
 - выпускать first-install APK;
 - удалять/переустанавливать приложение или очищать данные;
-- менять Stable, OTA, Floki, Store, публичные каталоги или публичные релизы;
+- публиковать Stable/OTA/Floki/Store, публичные каталоги или публичные релизы без отдельного разрешения; закрытый Floki intake разрешён только как private staging для явно порученной OTA-проверки.
 - менять UI, audio, ID-A/ID-B, API, POST/Upload или соседние механизмы;
 - запускать несколько сборок «на всякий случай».
 
 ## Режим следующего чата: APK-first, один проход
 
-Основная роль следующего чата — выпускать одну приватную APK по прямому поручению владельца. Обычно владелец передаёт готовый PR/commit, версию и базу установки; задача чата — корректно провести штатный release flow и передать обычный APK. Не брать на себя разработку новых функций, диагностику песен, UI/audio/API или самостоятельные улучшения. Если владелец просит только посмотреть диагностику/обсудить проблему, APK не собирать. После передачи APK остановиться и ждать следующего поручения.
+Основная роль следующего чата — выпускать одну приватную APK по прямому поручению владельца. Обычно владелец передаёт готовый PR/commit, версию и базу установки; задача чата — провести штатный release flow. Если отдельно поручена проверка OTA, тот же проверенный APK дополнительно отправляется в закрытый Floki intake; это staging, а не публикация Stable. Не брать на себя разработку новых функций, диагностику песен, UI/audio/API или самостоятельные улучшения. Если владелец просит только посмотреть диагностику/обсудить проблему, APK не собирать. После передачи APK остановиться и ждать следующего поручения.
 
 **Цель по скорости:** ориентир всего цикла — около 15–20 минут; сам штатный owner build ранее занимал около 8–9 минут. Это ориентир, не повод пропускать проверки. Основные причины прошлых задержек — устаревший versionCode в одном из guard-файлов и несовпадающее ожидаемое имя APK. Поэтому все версии, guards и имена файлов проверяются одним проходом ДО запуска, а не исправляются по одной ошибке за раз.
 
@@ -26,7 +26,7 @@
 3. Одним поиском сверить все активные места текущей версии: CELIKOM_A1_SOURCE_VERSION_CODE в owner workflow; a1_497_prebuild_gate.py; монотонный guard/разрешённые пары в owner_2025_lspatch2_namespaced_clone_arm13.py; актуальные assertions в test_a1_497_private_owner_update.py, test_a1_498_ota_diagnostics.py, test_a1_563_idb_contribution_status.py; имя внутреннего APK, artifact name, ожидаемое имя в проверках, manifest/provenance и ledger. Сверить versionCode, release label, базовую версию и имя файла между собой. Исторические номера в старых тестах/ledger не переписывать и глобальный replace не делать.
 4. Проверить полный diff относительно текущего main: допустимы только PR владельца и необходимые release metadata/version guards. Никаких дополнительных функциональных правок, откатов, чисток «заодно» или смены процесса доставки.
 5. Проверить PR CI и доступные A1-562/A1-563 runs именно для нужного candidate commit. Owner workflow уже содержит обязательный validate-private-target-generators; не запускать отдельный дублирующий preflight, а затем второй раз ту же проверку без конкретной причины. A1-562/A1-563 — отдельные source-only проверки; они могут завершиться параллельно с owner workflow. Дождаться их SUCCESS до передачи APK, но не запускать из-за ожидания ещё одну APK-сборку.
-6. До запуска подтвердить только main, UPDATE_EXISTING, CELIKOM_A1_ALLOW_FRESH_INSTALL=0, CELIKOM_A1_FIRST_INSTALL_PRIVATE=0, прежний постоянный owner signer и отсутствие публичной публикации. Не менять Android/Yandex manifest versionName только ради CELIKOM release number: это разные значения.
+6. До запуска подтвердить только main, UPDATE_EXISTING, CELIKOM_A1_ALLOW_FRESH_INSTALL=0, CELIKOM_A1_FIRST_INSTALL_PRIVATE=0, прежний постоянный owner signer и отсутствие публикации Stable/OTA. Для отдельно порученной OTA-проверки допустим только закрытый Floki intake; он не является публичным релизом. Не менять Android/Yandex manifest versionName только ради CELIKOM release number: это разные значения.
 
 Если всё согласовано — запускать один owner workflow. Предпочтительный путь текущего процесса: один финальный release-prep commit с маркером [build-only-a1-497], который запускает один owner workflow; если используется workflow_dispatch, он заменяет маркерный запуск, а не дополняет его. Никогда не запускать оба способа для одной версии. На main обычный push без build marker выполняет validation, а build-and-deliver должен быть SKIPPED.
 
@@ -42,7 +42,7 @@
 
 Нужны одновременно: owner validate-private-target-generators=SUCCESS; owner build-and-deliver=SUCCESS; A1-562 и A1-563 для candidate commit — SUCCESS; ровно один ожидаемый artifact; успешная расшифровка; обычный APK с совпадающими manifest/provenance size и SHA-256; успешный apksigner verify; package pro.celikom.yandex.nativeclonelab; ожидаемый versionCode; постоянная owner-подпись; UPDATE_EXISTING поверх согласованной базы. Если build-and-deliver SKIPPED — APK не создана. Build/signature PASS не означает физический runtime PASS.
 
-После доставки — одна обязательная cleanup-проверка и обновление документов. Если cleanup commit запускает owner workflow из-за paths, допустим validate=SUCCESS + build=SKIPPED; это не повод запускать build повторно. Владелец получает именно обычный APK, не CMS/ZIP. После передачи — остановиться.
+После доставки — одна обязательная cleanup-проверка и обновление документов. Если cleanup commit запускает owner workflow из-за paths, допустим validate=SUCCESS + build=SKIPPED; это не повод запускать build повторно. Для ручной установки владелец получает обычный APK, не CMS/ZIP. Для OTA-кандидата закрытый Floki intake очищается только после подтверждённой публикации; при ошибке публикации intake сохраняется для безопасного повтора без новой APK-сборки. После передачи — остановиться.
 
 ---
 
@@ -55,7 +55,7 @@
    - PR действительно merged;
    - source commit и точный diff относительно принятой базы;
    - нет ли более свежего релиза или занятого versionCode.
-3. Уточнить базовую установленную версию. Для последнего релиза A1-611 это 100.69 / 24025697. CELIKOM 100.70 / 24025698 уже выпущена; её versionCode нельзя использовать повторно.
+3. Уточнить базовую установленную версию. Последняя приватная версия A1-611 — CELIKOM 100.70 / 24025698 over 100.69 / 24025697. Для следующей OTA-проверки 100.71 / 24025699 база — 100.70 / 24025698; повторно использовать versionCode нельзя.
 4. Проверить, что задача действительно требует новой APK и владелец поручил её собрать. Если пользователь прислал только диагностику или просит изучить поведение — сначала анализ, без сборки.
 
 ## 2. Версия и область изменений
@@ -129,33 +129,35 @@ Workflow:
 
 Если build job SKIPPED — APK не создана. Не сообщать, что сборка готова.
 
-## 5. Проверка и передача APK
+## 5. Проверка APK и закрытая подготовка OTA
 
 GitHub Actions artifact намеренно содержит зашифрованный CMS bundle и metadata, а не plaintext APK. Не отдавать пользователю artifact ZIP и не путать CMS с установочным файлом.
 
-После получения artifact:
-1. Проверить `PRIVATE-DELIVERY-MANIFEST.txt` и `BUILD-PROVENANCE.json`: version, package, install mode, source commit, APK size/SHA, signer.
+В актуальном owner workflow предусмотрены два независимых канала:
+- зашифрованный CMS bundle в GitHub Actions — для приватной передачи APK владельцу;
+- точная обычная APK, отправленная по SSH в закрытый Floki intake `receive-a1-apk` — только для последующей owner-approved OTA-публикации. В receipt фиксируются run, attempt, имя, размер и SHA-256. Это не публичный каталог и не Stable.
+
+Для приватной ручной установки:
+1. Проверить `PRIVATE-DELIVERY-MANIFEST.txt`, `BUILD-PROVENANCE.json`, recipient certificate fingerprint и `SHA256SUMS.txt`.
 2. Расшифровать CMS соответствующим recipient private key в защищённом временном окружении.
 3. Удалить временный private key после успешной расшифровки; не затрагивать постоянный owner keystore.
-4. Проверить обычный файл:
-   - расширение и file type — Android APK;
-   - ровно одна APK, не ZIP;
-   - размер и SHA-256 совпадают с manifest/provenance;
-   - `apksigner verify` проходит;
-   - package name — `pro.celikom.yandex.nativeclonelab`;
-   - versionName/versionCode — ожидаемые;
-   - signer SHA-256 совпадает с постоянной owner-подписью;
-   - install mode — `UPDATE_EXISTING`, база — та версия, которая реально установлена у владельца.
-5. Передать владельцу сам обычный `.apk` и SHA-256. Не заявлять, что APK проверена на телефоне, если был только build/signature gate.
+4. Проверить обычный файл: ровно одна APK, размер/SHA, `apksigner verify`, package `pro.celikom.yandex.nativeclonelab`, versionCode, постоянная owner-подпись, `UPDATE_EXISTING` и правильная база установки.
+5. Передать владельцу сам обычный `.apk` и SHA-256. Build/signature PASS не означает runtime PASS.
+
+Для OTA-публикации:
+1. Owner-stage workflow проверяет точный зашифрованный artifact, provenance, source run, recipient certificate fingerprint и отсутствие plaintext APK в публичном artifact.
+2. После успешного owner-stage владелец отдельно подтверждает GitHub Environment `android-stable-production`.
+3. Root publisher читает закрытый intake receipt по source run/attempt и сверяет имя, размер и SHA-256. Он повторно проверяет фактическую APK, постоянную подпись, package, versionCode, `UPDATE_EXISTING` и базу установки.
+4. Только после всех проверок root publisher обновляет Stable feed и публичный APK URL. До owner approval публичный feed не меняется.
+5. Если root publication не завершилась успешно, intake и receipt сохраняются для диагностики/повтора; повторную APK-сборку не запускать. После подтверждённой публикации intake удаляется автоматически.
 
 ## 6. Обязательная уборка после доставки
 
-Если workflow временно менялся для CMS-транспорта:
-- восстановить исходный стандартный transport certificate из проверенного baseline;
-- сравнить fingerprint с baseline;
-- убедиться, что временный recipient private key удалён;
-- проверить итоговый diff workflow;
-- docs-only cleanup commit не должен содержать `[build-only-a1-497]` и не должен повторно запускать build. Если workflow сработал от paths, допустим validate SUCCESS + build SKIPPED.
+После OTA-публикации проверить, что root publisher подтвердил публичный HTTPS feed и точный APK SHA-256, а временный Floki intake/receipt удалены. При ошибке публикации intake должен остаться для повторной проверки; не удалять его вручную до выяснения причины.
+
+Для ручной CMS-расшифровки использовать только recipient private key, предназначенный владельцу; удалять его после использования. Не менять recipient certificate без отдельной необходимости, не трогать постоянный owner signer и не коммитить закрытые ключи.
+
+Docs-only cleanup commit не должен содержать `[build-only-a1-497]` и не должен повторно запускать build. Если workflow сработал от paths, допустим validate SUCCESS + build SKIPPED.
 
 Не менять постоянную подпись APK и не коммитить секреты/приватные ключи.
 

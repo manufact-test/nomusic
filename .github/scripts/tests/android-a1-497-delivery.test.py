@@ -216,4 +216,23 @@ class A1ReleaseTests(unittest.TestCase):
         self.assertIn("location = /downloads/windows/CELIKOM-Windows-latest.exe",installer)
         self.assertNotIn("location = /updates/android/a1-owner.json {",installer)
 
+
+    def test_owner_build_stages_plaintext_only_in_restricted_floki_intake(self):
+        owner=(ROOT.parent/"workflows/android-a1-497-owner-private.yml").read_text()
+        self.assertIn("environment: floki-deploy",owner)
+        self.assertIn("receive-a1-apk",owner)
+        self.assertIn("A1_497_RESTRICTED_FLOKI_PRIVATE_INTAKE_SHA256_VERIFIED_NO_PUBLICATION",owner)
+        self.assertIn("PUBLIC_ARTIFACT_CONTAINS_PLAINTEXT_APK=NO",owner)
+        self.assertIn("10071-24025699-update-existing-private-encrypted",owner)
+
+    def test_root_promotion_uses_the_pre_staged_intake_receipt(self):
+        workflow=(ROOT.parent/"workflows/android-a1-497-root-promotion.yml").read_text()
+        helper=(ROOT/"floki-a1-497-root-promote.sh").read_text()
+        self.assertIn("pre-staged private intake candidate",workflow)
+        self.assertNotIn("receive-a1-apk",workflow)
+        self.assertIn("A1_497_UPLOAD_TOKEN=$(python3",helper)
+        self.assertIn('token=receipt.get("token")',helper)
+        self.assertIn('if [[ "$promotion_succeeded" == "1" ]]',helper)
+        self.assertNotIn(': "$A1_497_UPLOAD_TOKEN"',helper)
+
 if __name__=="__main__":unittest.main()

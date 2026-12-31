@@ -508,7 +508,7 @@ def main():
     assert request_track.count("stillCurrent.getAsBoolean()")==1
     assert request_track.index("String token=access(generation)") < request_track.index("stillCurrent.getAsBoolean()") < request_track.index("submitTrackMultipart(")
 
-# Release guard stays strict for approved product sources and retains the current private 100.70 / 24025698 UPDATE_EXISTING version guard over 100.69; protected ID-A/ID-B identity and audio core remain unchanged.
+# Release guard stays strict for approved product sources and advances only the outer version to private 100.71 / 24025699 UPDATE_EXISTING over 100.70; A1-611 functional source, protected ID-A/ID-B identity and audio core remain unchanged.
     prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
     assert 'idb_approved="cc13cd0c11faef85feb043f03eacc9f226fda477"' in prebuild
     assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
@@ -516,9 +516,9 @@ def main():
     assert '"cc13cd0c11faef85feb043f03eacc9f226fda477"' in golden_status
     assert "without_a1_571_submission_proof_latch" in golden_status
     assert "A1_571_IDB_SUBMISSION_PROOF_LATCHED" in golden_status
-    assert '!="24025698"' in prebuild
+    assert '!="24025699"' in prebuild
     owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
-    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025698'" in owner_workflow
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025699'" in owner_workflow
     assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
     assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
     assert "A1-571 100.40" in owner_workflow
@@ -652,7 +652,14 @@ def main():
         "docs/android/CELIKOM-A1-603-OWNER-CORRECTED-UI-PLAYBACK-HANDOFF-20261230.md",
         # Existing main-only owner release runbook (2a8c61a35); documentation, no functional scope change.
         "docs/android/APK-RELEASE-PLAYBOOK.md",
-        "docs/android/NEXT-CHAT.md"
+        "docs/android/NEXT-CHAT.md",
+        # A1-612 version-only OTA transport alignment; release infrastructure only.
+        ".github/scripts/android-a1-497-release-contract.py",
+        ".github/scripts/floki-a1-497-root-promote.sh",
+        ".github/scripts/tests/android-a1-497-delivery.test.py",
+        ".github/scripts/tests/android-a1-497-release-contract.test.py",
+        ".github/workflows/android-a1-497-owner-stage.yml",
+        ".github/workflows/android-a1-497-root-promotion.yml"
     }
     unexpected = sorted(set(changed) - allowed)
     assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"

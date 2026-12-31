@@ -331,16 +331,17 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertLessEqual(len("INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
-    def test_a1_611_private_higher_code_build_is_monotonic_and_not_public(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025698'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025697',OWNER_WORKFLOW)
+    def test_a1_612_version_only_higher_code_build_is_monotonic_and_not_public(self):
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025699'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025698',OWNER_WORKFLOW)
         self.assertIn('A1-584',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-585',OWNER_WORKFLOW)  # historical fixes retained
         self.assertIn('A1-588',OWNER_WORKFLOW)
         self.assertIn('A1-589',OWNER_WORKFLOW)
         self.assertIn('higher-versionCode private UPDATE_EXISTING build',OWNER_WORKFLOW)
         self.assertNotIn('same-versionCode rebuild',OWNER_WORKFLOW)
-        self.assertIn('не публикуется в Stable, OTA, Floki',OWNER_WORKFLOW)
+        self.assertIn('no first-install or public release',OWNER_WORKFLOW)
+        self.assertIn('private Floki intake is staging only',OWNER_WORKFLOW)
         self.assertIn('100.50',OWNER_WORKFLOW)
         self.assertIn('100.49',OWNER_WORKFLOW)
         self.assertIn('24025659',BUILDER)
@@ -371,7 +372,8 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('(A1_502_MAIN_BRANCH, 24025694)',BUILDER)  # previous A1-604 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025696)',BUILDER)  # previous A1-607/608 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025697)',BUILDER)  # previous A1-609/610 candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025698)',BUILDER)  # current A1-611 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025698)',BUILDER)  # previous A1-611 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025699)',BUILDER)  # current A1-612 version-only candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025664',version_guard)
         self.assertIn('24025665',version_guard)
@@ -404,16 +406,17 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025696',version_guard)
         self.assertIn('24025697',version_guard)
         self.assertIn('24025698',version_guard)
+        self.assertIn('24025699',version_guard)
         self.assertIn('24025659',GATE)
         self.assertIn('24025671',GATE)
-        self.assertIn('candidate_versionCode":24025698',GATE)
-        self.assertIn('10070-24025698-update-existing-private-encrypted',OWNER_WORKFLOW)
+        self.assertIn('candidate_versionCode":24025699',GATE)
+        self.assertIn('10071-24025699-update-existing-private-encrypted',OWNER_WORKFLOW)
         self.assertIn('PLAINTEXT_APK_MUST_NOT_BE_UPLOADED',OWNER_WORKFLOW)
         self.assertIn('openssl cms -encrypt -binary -aes-256-cbc',OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'",OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'",OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'",OWNER_WORKFLOW)
-        self.assertIn("устанавливать ТОЛЬКО поверх установленной CELIKOM 100.69",OWNER_WORKFLOW)
+        self.assertIn("устанавливать ТОЛЬКО поверх установленной CELIKOM 100.70",OWNER_WORKFLOW)
         self.assertNotIn('Review deployments',OWNER_WORKFLOW)
         self.assertNotIn('24025640',UPDATER)
         self.assertIn('готово к\u00a0установке.',UPDATER)

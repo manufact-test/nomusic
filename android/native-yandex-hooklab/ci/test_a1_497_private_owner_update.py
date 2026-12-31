@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import textwrap
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -12,10 +13,23 @@ UPDATER=(SRC/"NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 REPO_ROOT=Path(__file__).resolve().parents[3]
 OWNER_WORKFLOW=(REPO_ROOT/".github/workflows/android-a1-497-owner-private.yml").read_text(encoding="utf-8")
+OWNER_STAGE_WORKFLOW=(REPO_ROOT/".github/workflows/android-a1-497-owner-stage.yml").read_text(encoding="utf-8")
 UPDATE_CHECK_WORKFLOW=(REPO_ROOT/".github/workflows/android-a1-497-owner-update-check.yml").read_text(encoding="utf-8")
 BUILDER=(ROOT/"ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
 
 class SingleStableUpdateSafety(unittest.TestCase):
+    def test_owner_provenance_python_block_compiles(self):
+        command=OWNER_WORKFLOW.index('python3 - "$RUNNER_TEMP/a1-405-build-report.json"')
+        marker=OWNER_WORKFLOW.index("<<'PY'",command)
+        start=OWNER_WORKFLOW.index(chr(10),marker)+1
+        body=[]
+        for line in OWNER_WORKFLOW[start:].splitlines():
+            if line.strip()=="PY":
+                break
+            body.append(line)
+        source=textwrap.dedent(chr(10).join(body))
+        compile(source,"owner_release_provenance.py","exec")
+
     def test_only_accepted_stable_feed_in_app(self):
         for needle in ('/updates/android/a1-stable.json','"stable".equals(j.getString("channel"))',
                        '"/releases/android/a1/"','HttpsURLConnection',
@@ -77,7 +91,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
                        "PrivateFileInfoTrackIdSourceTarget.java",
                        "AVAILABLE = true",
                        'b"PrivateFileInfoTrackIdSourceTarget"',
-                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025698'"):
+                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025699'"):
             self.assertIn(needle,OWNER_WORKFLOW,needle)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025659),',BUILDER)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025665),',BUILDER)
@@ -105,7 +119,8 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('(A1_502_MAIN_BRANCH, 24025694),',BUILDER)  # previous A1-604 owner candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025696),',BUILDER)  # previous A1-607/608 owner candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025697),',BUILDER)  # previous A1-609/610 owner candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025698),',BUILDER)  # current A1-611 owner candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025698),',BUILDER)  # previous A1-611 owner candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025699),',BUILDER)  # current A1-612 version-only candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025666',version_guard)
         self.assertIn('24025667',version_guard)
@@ -134,22 +149,28 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('24025696',version_guard)
         self.assertIn('24025697',version_guard)
         self.assertIn('24025698',version_guard)
+        self.assertIn('24025699',version_guard)
 
-    def test_a1_611_source_only_rehearsal_uses_the_same_private_candidate_version(self):
-        self.assertIn("Rehearse exact main A1-611 100.70 prebuild gate (no APK)", UPDATE_CHECK_WORKFLOW)
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025698'", UPDATE_CHECK_WORKFLOW)
+    def test_a1_612_version_only_rehearsal_uses_the_next_private_candidate_version(self):
+        self.assertIn("Rehearse exact main A1-612 100.71 version-only prebuild gate (no APK)", UPDATE_CHECK_WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025699'", UPDATE_CHECK_WORKFLOW)
 
     def test_a1_611_public_actions_artifact_is_encrypted_and_contains_no_plain_apk(self):
         self.assertIn("openssl cms -encrypt -binary -aes-256-cbc", OWNER_WORKFLOW)
         self.assertIn("celikom-a1-private-delivery", OWNER_WORKFLOW)
-        self.assertIn("10070-24025698-update-existing-private-encrypted", OWNER_WORKFLOW)
-        self.assertIn("CELIKOM-A1-497-24025698-UPDATE-CENTER-OWNER-CANDIDATE.apk", OWNER_WORKFLOW)
+        self.assertIn("10071-24025699-update-existing-private-encrypted", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM-A1-497-24025699-UPDATE-CENTER-OWNER-CANDIDATE.apk", OWNER_WORKFLOW)
         self.assertNotIn("CELIKOM-A1-497-24025694-UPDATE-CENTER-OWNER-CANDIDATE.apk", OWNER_WORKFLOW)
         self.assertNotIn("CELIKOM-A1-497-24025693-UPDATE-CENTER-OWNER-CANDIDATE.apk", OWNER_WORKFLOW)
-        self.assertIn("name: celikom-a1-611-", OWNER_WORKFLOW)
+        self.assertIn("name: celikom-a1-612-", OWNER_WORKFLOW)
         self.assertIn("path: ${{ runner.temp }}/celikom-a1-private-delivery/*", OWNER_WORKFLOW)
         self.assertNotIn("path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*", OWNER_WORKFLOW)
         self.assertIn("PRIVATE-DELIVERY-MANIFEST.txt", OWNER_WORKFLOW)
+        self.assertIn("celikom-a1-612-10071-24025699-update-existing-private-encrypted", OWNER_STAGE_WORKFLOW)
+        self.assertIn("--transport-dir", OWNER_STAGE_WORKFLOW)
+        self.assertIn("--release-id A1-612", OWNER_STAGE_WORKFLOW)
+        self.assertIn("receive-a1-apk", OWNER_WORKFLOW)
+        self.assertIn("environment: floki-deploy", OWNER_WORKFLOW)
         self.assertIn("PUBLIC_ARTIFACT_CONTAINS_PLAINTEXT_APK=NO", OWNER_WORKFLOW)
         self.assertIn("PLAINTEXT_APK_MUST_NOT_BE_UPLOADED", OWNER_WORKFLOW)
         self.assertNotIn("BEGIN PRIVATE KEY", OWNER_WORKFLOW)

@@ -95,4 +95,78 @@ class ReleaseContractTest(unittest.TestCase):
         self.assertEqual(module.friendly_version(24025636),"100.8")
         self.assertEqual(module.friendly_version(24025637),"100.9")
 
+
+    def make_transport_bundle(self):
+        bundle=Path(self.temp.name)/"transport"
+        bundle.mkdir()
+        code=24025699
+        apk_name=f"CELIKOM-A1-497-{code}-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+        source_commit="b"*40
+        apk_sha="d"*64
+        cert_sha="ab"*32
+        cms_name=apk_name+".cms"
+        (bundle/cms_name).write_bytes(b"c"*1048577)
+        (bundle/"PRIVATE-DELIVERY-CERT.pem").write_text("test-cert")
+        proof={
+            "schema":1,"distribution_only":True,
+            "source_repository":"manufact-test/nomusic","source_branch":"main",
+            "source_commit":source_commit,"workflow_run_id":987,"workflow_run_attempt":1,
+            "owner_signer_verified":True,"owner_signer_sha256":module.CERT,
+            "install_mode":"UPDATE_EXISTING","native_runtime_tested":False,
+            "product_release":False,"single_apk":True,"first_install_authorized":False,
+            "package_name":module.PKG,"version_code":str(code),"source_version_code":str(code),
+            "apk":apk_name,"apk_size":1048576,"apk_sha256":apk_sha,"min_sdk":29
+        }
+        (bundle/"BUILD-PROVENANCE.json").write_text(json.dumps(proof))
+        manifest={
+            "CELIKOM_PRIVATE_APK_TRANSPORT":"ENCRYPTED",
+            "CELIKOM_RELEASE":"A1-612 / 100.71 / 24025699",
+            "PACKAGE":module.PKG,"INSTALL_MODE":"UPDATE_EXISTING",
+            "BASE_VERSION":"100.70 / 24025698","PLAINTEXT_APK":apk_name,
+            "PLAINTEXT_APK_SIZE_BYTES":"1048576","PLAINTEXT_APK_SHA256":apk_sha,
+            "ENCRYPTED_FILE":cms_name,"ENCRYPTED_FILE_SHA256":hashlib.sha256((bundle/cms_name).read_bytes()).hexdigest(),
+            "ENCRYPTION":"CMS_EnvelopedData_AES-256-CBC_RSA-3072",
+            "RECIPIENT_CERT_SHA256":cert_sha,"SOURCE_COMMIT":source_commit,
+            "WORKFLOW_RUN_ID":"987","OWNER_SIGNER_SHA256":module.CERT,
+            "PUBLIC_ARTIFACT_CONTAINS_PLAINTEXT_APK":"NO"
+        }
+        (bundle/"PRIVATE-DELIVERY-MANIFEST.txt").write_text(
+            "".join(f"{k}={v}\n" for k,v in manifest.items()))
+        sums=[]
+        for path in sorted(bundle.iterdir()):
+            if path.name=="SHA256SUMS.txt": continue
+            sums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  ./{path.name}")
+        (bundle/"SHA256SUMS.txt").write_text("\n".join(sums)+"\n")
+        return bundle,source_commit,apk_sha,cert_sha
+
+    def test_exact_encrypted_transport_metadata(self):
+        bundle,source,sha,cert_sha=self.make_transport_bundle()
+        fingerprint=":".join(cert_sha[i:i+2] for i in range(0,64,2))
+        with patch.object(module.subprocess,"run",return_value=types.SimpleNamespace(
+                stdout="sha256 Fingerprint="+fingerprint+"\n")):
+            metadata=module.verify_transport(bundle,987,1,sha,source,24025699,"A1-612")
+        self.assertEqual(metadata["versionCode"],24025699)
+        self.assertEqual(metadata["versionName"],"100.71")
+        self.assertEqual(metadata["sizeBytes"],1048576)
+        self.assertEqual(metadata["minSdk"],29)
+
+    def test_encrypted_transport_rejects_tampered_cms(self):
+        bundle,source,sha,cert_sha=self.make_transport_bundle()
+        cms=next(bundle.glob("*.cms"))
+        cms.write_bytes(cms.read_bytes()+b"tamper")
+        fingerprint=":".join(cert_sha[i:i+2] for i in range(0,64,2))
+        with patch.object(module.subprocess,"run",return_value=types.SimpleNamespace(
+                stdout="sha256 Fingerprint="+fingerprint+"\n")):
+            with self.assertRaisesRegex(ValueError,"CMS_SHA256"):
+                module.verify_transport(bundle,987,1,sha,source,24025699,"A1-612")
+
+    def test_encrypted_transport_rejects_plaintext_apk(self):
+        bundle,source,sha,cert_sha=self.make_transport_bundle()
+        (bundle/"unexpected.apk").write_bytes(b"x")
+        fingerprint=":".join(cert_sha[i:i+2] for i in range(0,64,2))
+        with patch.object(module.subprocess,"run",return_value=types.SimpleNamespace(
+                stdout="sha256 Fingerprint="+fingerprint+"\n")):
+            with self.assertRaisesRegex(ValueError,"PLAINTEXT_APK_PRESENT"):
+                module.verify_transport(bundle,987,1,sha,source,24025699,"A1-612")
+
 if __name__=="__main__":unittest.main()
