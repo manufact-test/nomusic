@@ -2,45 +2,44 @@
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-[[ "$(id -u)" == 0 ]] || { echo FLOKI_PREFLIGHT_NOT_ROOT; exit 64; }
-echo FLOKI_A1_616_READ_ONLY_PREFLIGHT_START
-for unit in nginx php8.3-fpm; do
-  systemctl is-active --quiet "$unit"
-  echo "SERVICE_ACTIVE $unit"
-done
-nginx -t
-echo NGINX_CONFIG_OK
-nginx -T 2>/dev/null | awk '
-  /server_name api.celikom.com/ { print; remaining=24; next }
-  remaining>0 && /(root |fastcgi_param SCRIPT_FILENAME|fastcgi_pass|include )/ { print }
-  remaining>0 { remaining-- }
-'
-echo API_APP_ROOT_CANDIDATES
-if [[ -d /srv/celikom/app && ! -L /srv/celikom/app ]]; then
-  find /srv/celikom/app -maxdepth 6 -type f -path '*/src/Support/SupportService.php' -print
-else
-  echo CELIKOM_APP_DIRECTORY_NOT_FOUND
-fi
-echo API_SUPPORT_FILE_HASHES
-for root in /srv/celikom/app/staging-20261122; do
-  if [[ -d "$root" && ! -L "$root" ]]; then
-    for name in AndroidSupportDiagnostics.php SongReport.php SupportService.php; do
-      file="$root/src/Support/$name"
-      if [[ -f "$file" && ! -L "$file" ]]; then
-        stat -c 'FILE %n owner=%u:%g mode=%a size=%s' "$file"
-        sha256sum "$file"
+[[ "$(id -u)" == 0 ]] || exit 64
+APP=/srv/celikom/app/staging-20261122
+MIRROR=/home/celikom-mirror/github-mirror.git
+BASE=c95c837f77e85bc8c6e986b6babe1acc89894023
+echo FLOKI_A1_616_LIVE_SOURCE_COMPARE_START
+printf 'API_PUBLIC_ROOT_REALPATH='
+readlink -f /var/www/celikom-acme || true
+stat -c 'API_PUBLIC_ROOT %F owner=%u:%g mode=%a path=%n' /var/www/celikom-acme 2>/dev/null || true
+printf 'MIRROR_BASE_COMMIT='
+git --git-dir="$MIRROR" rev-parse --verify "$BASE^{commit}"
+for name in AndroidSupportDiagnostics.php SongReport.php SupportService.php; do
+  file="$APP/src/Support/$name"
+  if [[ -f "$file" && ! -L "$file" ]]; then
+    live="$(git hash-object "$file")"
+    printf 'LIVE_GIT_BLOB %s %s\n' "$name" "$live"
+    if git --git-dir="$MIRROR" cat-file -e "$BASE:server/src/Support/$name" 2>/dev/null; then
+      base="$(git --git-dir="$MIRROR" rev-parse "$BASE:server/src/Support/$name")"
+      printf 'BASE_GIT_BLOB %s %s\n' "$name" "$base"
+      if [[ "$live" == "$base" ]]; then
+        echo "BASE_MATCH $name"
       else
-        echo "FILE_MISSING_OR_LINK $file"
+        echo "BASE_DIFF $name"
+        if [[ "$name" != AndroidSupportDiagnostics.php ]]; then
+          git --git-dir="$MIRROR" show "$BASE:server/src/Support/$name" > "/tmp/a1-616-base-$name"
+          diff -u "/tmp/a1-616-base-$name" "$file" | head -n 180 || true
+          rm -f "/tmp/a1-616-base-$name"
+        fi
       fi
-    done
+    else
+      echo "BASE_FILE_ABSENT $name"
+    fi
+  else
+    echo "LIVE_FILE_ABSENT $name"
+    if git --git-dir="$MIRROR" cat-file -e "$BASE:server/src/Support/$name" 2>/dev/null; then
+      echo "BASE_FILE_PRESENT $name"
+    else
+      echo "BASE_FILE_ABSENT $name"
+    fi
   fi
 done
-health="$(curl -fsS --max-time 15 https://api.celikom.com/api/v1/health)"
-printf '%s' "$health" | php -r '$v=json_decode(stream_get_contents(STDIN),true); if(!is_array($v)||($v["status"]??null)!=="ok"||($v["service"]??null)!=="celikom-api") exit(1); echo "API_HEALTH_JSON_OK\n";'
-curl -fsS --max-time 15 https://api.celikom.com/api/v1/config >/dev/null
-echo API_CONFIG_HTTP_200
-auth="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' https://api.celikom.com/api/v1/auth/me)"
-[[ "$auth" == 401 ]] && echo API_AUTH_BOUNDARY_HTTP_401
-resolve="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' 'https://api.celikom.com/api/v1/resolve?service=yandex&track_id=144530503')"
-[[ "$resolve" == 401 ]] && echo API_RESOLVE_BOUNDARY_HTTP_401
-echo FLOKI_A1_616_READ_ONLY_PREFLIGHT_COMPLETE
+echo FLOKI_A1_616_LIVE_SOURCE_COMPARE_COMPLETE
