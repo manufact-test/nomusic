@@ -1,4 +1,4 @@
-# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-613 STOP UI observer isolation private 100.72 / 24025700 UPDATE_EXISTING over 100.71; no first-install; public promotion remains separately owner-approved.
+# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-613 STOP UI observer isolation private 100.72 / 24025700 UPDATE_EXISTING over 100.71; no first-install or public release at owner-build stage; public promotion remains separately owner-approved.
 # A1-611 PRIVATE UPDATE_EXISTING 100.70 — A1-611 reuses the already confirmed exact selected-playback proof only for existing-version status presentation when catalogue metadata is ambiguous/UNKNOWN/NONE. No new resolver, ID-A/ID-B lookup, GET/POST, action entitlement, or audio/decoder/queue changes. Existing selected-source/session/owner/revision/identity and PLAYING fences remain.
 # Previous A1-589 100.55 device candidate FAILED; this is NOT a public release or a runtime PASS.
 # A1-588 100.54 / 24025682 is the prior HONOR 50 runtime-failed candidate.
