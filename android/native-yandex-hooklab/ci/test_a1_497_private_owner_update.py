@@ -91,7 +91,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
                        "PrivateFileInfoTrackIdSourceTarget.java",
                        "AVAILABLE = true",
                        'b"PrivateFileInfoTrackIdSourceTarget"',
-                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025701'"):
+                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025702'"):
             self.assertIn(needle,OWNER_WORKFLOW,needle)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025659),',BUILDER)
         self.assertIn('(A1_502_MAIN_BRANCH, 24025665),',BUILDER)
@@ -122,7 +122,8 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('(A1_502_MAIN_BRANCH, 24025698),',BUILDER)  # previous A1-611 owner candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025699),',BUILDER)  # previous A1-612 candidate
         self.assertIn('(A1_502_MAIN_BRANCH, 24025700),',BUILDER)  # previous A1-613 candidate
-        self.assertIn('(A1_502_MAIN_BRANCH, 24025701),',BUILDER)  # current A1-614 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025701),',BUILDER)  # previous A1-614 candidate
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025702),',BUILDER)  # current A1-615 candidate
         version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
         self.assertIn('24025666',version_guard)
         self.assertIn('24025667',version_guard)
@@ -153,20 +154,20 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('24025698',version_guard)
         self.assertIn('24025699',version_guard)
         self.assertIn('24025700',version_guard)
-        self.assertIn('24025701',version_guard)
+        self.assertIn('24025702',version_guard)
 
-    def test_a1_614_diagnostic_export_rehearsal_uses_the_next_candidate_version(self):
-        self.assertIn("Rehearse exact main A1-614 100.73 diagnostic export prebuild gate (no APK)", UPDATE_CHECK_WORKFLOW)
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025701'", UPDATE_CHECK_WORKFLOW)
+    def test_a1_615_source_origin_rehearsal_uses_the_next_candidate_version(self):
+        self.assertIn("Rehearse exact main A1-615 100.74 source-origin diagnostic prebuild gate (no APK)", UPDATE_CHECK_WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025702'", UPDATE_CHECK_WORKFLOW)
 
-    def test_a1_614_public_actions_artifact_is_encrypted_and_contains_no_plain_apk(self):
+    def test_a1_615_private_actions_artifact_is_encrypted_and_contains_no_plain_apk(self):
         self.assertIn("openssl cms -encrypt -binary -aes-256-cbc", OWNER_WORKFLOW)
         self.assertIn("celikom-a1-private-delivery", OWNER_WORKFLOW)
-        self.assertIn("10073-24025701-update-existing-private-encrypted", OWNER_WORKFLOW)
-        self.assertIn("CELIKOM-A1-497-24025701-UPDATE-CENTER-OWNER-CANDIDATE.apk", OWNER_WORKFLOW)
+        self.assertIn("10074-24025702-update-existing-private-encrypted", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM-A1-497-24025702-UPDATE-CENTER-OWNER-CANDIDATE.apk", OWNER_WORKFLOW)
         self.assertNotIn("CELIKOM-A1-497-24025694-UPDATE-CENTER-OWNER-CANDIDATE.apk", OWNER_WORKFLOW)
         self.assertNotIn("CELIKOM-A1-497-24025693-UPDATE-CENTER-OWNER-CANDIDATE.apk", OWNER_WORKFLOW)
-        self.assertIn("name: celikom-a1-614-", OWNER_WORKFLOW)
+        self.assertIn("name: celikom-a1-615-", OWNER_WORKFLOW)
         self.assertIn("path: ${{ runner.temp }}/celikom-a1-private-delivery/*", OWNER_WORKFLOW)
         self.assertNotIn("path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*", OWNER_WORKFLOW)
         self.assertIn("PRIVATE-DELIVERY-MANIFEST.txt", OWNER_WORKFLOW)

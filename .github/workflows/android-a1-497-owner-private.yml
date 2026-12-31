@@ -1,4 +1,4 @@
-# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-614 diagnostic snapshot export private 100.73 / 24025701 UPDATE_EXISTING over 100.72; no first-install or public release at owner-build stage; public promotion remains separately owner-approved.
+# OWNER-APPROVED ONE-TIME BUILD [build-only-a1-497]: A1-615 passive source-origin diagnostic private 100.74 / 24025702 UPDATE_EXISTING over 100.73; no first-install or public release; Stable/OTA remains separately owner-approved.
 # A1-611 PRIVATE UPDATE_EXISTING 100.70 — A1-611 reuses the already confirmed exact selected-playback proof only for existing-version status presentation when catalogue metadata is ambiguous/UNKNOWN/NONE. No new resolver, ID-A/ID-B lookup, GET/POST, action entitlement, or audio/decoder/queue changes. Existing selected-source/session/owner/revision/identity and PLAYING fences remain.
 # Previous A1-589 100.55 device candidate FAILED; this is NOT a public release or a runtime PASS.
 # A1-588 100.54 / 24025682 is the prior HONOR 50 runtime-failed candidate.
@@ -18,9 +18,9 @@
 # CELIKOM 100.50 / 24025678 is a higher-versionCode private UPDATE_EXISTING build over installed 100.49; public Stable remains 100.31 / 24025659.
 # Owner explicitly authorized this A1-576 private UPDATE_EXISTING build on 2026-12-27; no Stable/OTA/Floki/publication.
 # A1-584 owner authorization confirmed for 100.50: one private UPDATE_EXISTING APK only; no Stable, OTA, Floki, first-install or public release.
-name: CELIKOM A1-614 100.73 diagnostic snapshot export candidate (UPDATE_EXISTING)
+name: CELIKOM A1-615 100.74 passive source-origin diagnostic candidate (UPDATE_EXISTING)
 env:
-  CELIKOM_A1_SOURCE_VERSION_CODE: '24025701'
+  CELIKOM_A1_SOURCE_VERSION_CODE: '24025702'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
 on:
   push:
@@ -297,9 +297,9 @@ jobs:
       # AUDIO ONLY: resolve publisher TrackID from the exact current source setter; never MediaSession.id for audio grants/reselect/playback.
       # STATUS ONLY: reuse existing MediaSession current-song ID after metadata NOT_INDEXED; no new detector and no audio-path use.
       # A1-556 binds FileInfo issuer evidence only after exact equality with the signed Track String field on the selected source Track object.
-      # Candidate 24025701 / 100.73 is a private UPDATE_EXISTING over installed 100.72. It adds A1-614 diagnostic snapshot export outside the session lock; A1-613 STOP UI isolation remains; no unrelated UI, audio, ID-A/ID-B, API, server or permission changes.
-      # A1-614 source/JVM/protected-scope checks must pass before this owner-signed build; restricted Floki intake is staging only. Stable/OTA publication remains gated by the separate owner approval.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025701'
+      # Candidate 24025702 / 100.74 is a private UPDATE_EXISTING over installed 100.73. A1-615 adds bounded source-origin route/key fingerprints only; A1-614 snapshot export and A1-613 STOP UI isolation remain; no unrelated UI, audio, ID-A/ID-B, API, server or permission changes.
+      # A1-615 source/JVM/protected-scope checks must pass before this owner-signed build; restricted Floki intake is private staging only. No Stable/OTA publication is authorized by this build.
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025702'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'
       CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'
@@ -774,8 +774,8 @@ jobs:
             } > "$bundle/README-A1-405-RU.tmp"
           else
             {
-              echo "CELIKOM A1-614 / 100.73 / 24025701 — diagnostic snapshot export candidate; UPDATE_EXISTING over 100.72."
-              echo "CELIKOM 100.73 с versionCode 24025701: устанавливать ТОЛЬКО поверх установленной CELIKOM 100.72 / 24025700, без удаления и очистки данных; подпись должна совпадать."
+              echo "CELIKOM A1-615 / 100.74 / 24025702 — passive source-origin diagnostic candidate; UPDATE_EXISTING over 100.73."
+              echo "CELIKOM 100.74 с versionCode 24025702: устанавливать ТОЛЬКО поверх установленной CELIKOM 100.73 / 24025701, без удаления и очистки данных; подпись должна совпадать."
               echo "Не удаляй CELIKOM и не очищай данные. Режим установки — UPDATE_EXISTING с прежней подписью."
               echo "На HONOR 50 проверь STOP/Start: после STOP и штатного перезапуска процесса подмена текущего трека должна выключиться; после Start — снова включиться. Дополнительно проверь обычное воспроизведение и отсутствие изменений в Suggest/Upload. Не удаляй приложение и не очищай данные."
               echo "GitHub Actions artifact is an encrypted CMS transport bundle (.apk.cms), not an installable APK. The unencrypted APK is not uploaded to this public repository."
@@ -830,7 +830,7 @@ jobs:
           min_sdk = int(sdk_match.group(1))
           assert 21 <= min_sdk <= 35
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025701 and int(version_code) > 24025700
+          assert int(version_code) == 24025702 and int(version_code) > 24025701
 
           receipt = {
               "schema": 1,
@@ -852,7 +852,7 @@ jobs:
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
                "song_status_state": "A1_487_OWNER_GOLDEN_UNCHANGED_A1_491_FLOKI_CATALOGUE_IDENTITY_OWNER_UNVERIFIED",
-               "song_status_open_item": "100.73 / 24025701 A1-614 diagnostic snapshot export UPDATE_EXISTING over installed 100.72 / 24025700. A1-614 exports a bounded diagnostic snapshot without holding the session lock during output; A1-613 STOP UI isolation remains. HONOR 50 STOP/Start runtime acceptance pending.",
+               "song_status_open_item": "100.74 / 24025702 A1-615 passive source-origin diagnostic UPDATE_EXISTING over installed 100.73 / 24025701. Bounded route and truncated URI/key fingerprints extend the existing OPEN/READ evidence; raw paths, signed URLs and keys are not exported. A1-614 snapshot export and A1-613 STOP UI isolation remain. HONOR 50 STOP/Start runtime acceptance pending.",
               "combined_changes": [
                    "GOLDEN FileInfo patcher, Cipher and signed vendor XAPK preserved byte-for-byte; original Yandex single player/queue preserved",
                    "A1-480 exact signed factory string-result mode namespace for known CELIKOM/original FileInfo URLs; no vendor cache deletion",
@@ -924,7 +924,7 @@ jobs:
           mode = sys.argv[2]
           expected = ("CELIKOM-A1-497-24025641-FIRST-INSTALL.apk"
                       if mode == "FRESH_INSTALL_AUTHORIZED"
-                      else "CELIKOM-A1-497-24025701-UPDATE-CENTER-OWNER-CANDIDATE.apk")
+                      else "CELIKOM-A1-497-24025702-UPDATE-CENTER-OWNER-CANDIDATE.apk")
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
           assert apks == [expected], apks
           for name in ("README-A1-405-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
@@ -1034,10 +1034,10 @@ jobs:
           cp "$bundle"/A1-497-* "$delivery/" 2>/dev/null || true
           cat > "$delivery/PRIVATE-DELIVERY-MANIFEST.txt" <<EOF
           CELIKOM_PRIVATE_APK_TRANSPORT=ENCRYPTED
-          CELIKOM_RELEASE=A1-614 / 100.73 / 24025701
+          CELIKOM_RELEASE=A1-615 / 100.74 / 24025702
           PACKAGE=pro.celikom.yandex.nativeclonelab
           INSTALL_MODE=UPDATE_EXISTING
-          BASE_VERSION=100.72 / 24025700
+          BASE_VERSION=100.73 / 24025701
           PLAINTEXT_APK=$(basename "$apk")
           PLAINTEXT_APK_SIZE_BYTES=$apk_size
           PLAINTEXT_APK_SHA256=$apk_sha
@@ -1065,7 +1065,7 @@ jobs:
       - name: Upload encrypted private APK transport
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-614-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10073-24025701-update-existing-private-encrypted' }}
+          name: celikom-a1-615-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '10074-24025702-update-existing-private-encrypted' }}
           path: ${{ runner.temp }}/celikom-a1-private-delivery/*
           if-no-files-found: error
           retention-days: 90
