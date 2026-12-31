@@ -45,6 +45,7 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
           and proof.get("owner_signer_verified") is True
           and proof.get("owner_signer_sha256")==CERT
           and proof.get("install_mode")=="UPDATE_EXISTING"
+          and proof.get("first_install_authorized") is False
           and proof.get("native_runtime_tested") is False
           and proof.get("product_release") is False,"PROVENANCE_INVALID")
     match=re.fullmatch(r"CELIKOM-A1-497-(24025[0-9]{3})-UPDATE-CENTER-OWNER-CANDIDATE\.apk",apk.name)
@@ -82,7 +83,7 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
 def verify_transport(bundle, run, attempt, sha256, source_commit, code, release_id):
     check(re.fullmatch(r"[a-f0-9]{64}",sha256) is not None,"INVALID_EXPECTED_SHA")
     check(re.fullmatch(r"[a-f0-9]{40}",source_commit) is not None,"INVALID_SOURCE_COMMIT")
-    check(code==24025701 and release_id=="A1-614","VERSION_ONLY_RELEASE_IDENTITY")
+    check(code==24025702 and release_id=="A1-615","VERSION_ONLY_RELEASE_IDENTITY")
     check(bundle.is_dir() and not bundle.is_symlink(),"TRANSPORT_DIR_UNSAFE")
     proof_path=bundle/"BUILD-PROVENANCE.json"
     manifest_path=bundle/"PRIVATE-DELIVERY-MANIFEST.txt"

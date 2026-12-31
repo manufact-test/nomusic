@@ -88,7 +88,7 @@ assert root.validate(m,p)==(code,sha,apk_name)
 assert m["versionName"]==version_name and m["apkSha256"]==sha and m["signerSha256"]==cert
 assert p["workflow_run_id"]==source_run and p["source_commit"]==source_commit
 assert p["source_branch"]=="main" and p["owner_signer_verified"] is True
-assert p["install_mode"]=="UPDATE_EXISTING" and p["distribution_only"] is True
+assert p["install_mode"]=="UPDATE_EXISTING" and p.get("first_install_authorized") is False and p["distribution_only"] is True
 print("A1_497_EXACT_SIGNED_METADATA_PASS",m["sizeBytes"])
 PY
 apk_size=$(python3 - "$manifest" <<'PY'

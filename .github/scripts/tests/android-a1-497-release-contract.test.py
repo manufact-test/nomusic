@@ -26,7 +26,7 @@ class ReleaseContractTest(unittest.TestCase):
             "schema":1,"distribution_only":True,"source_repository":"manufact-test/nomusic",
             "source_branch":module.BRANCH,"source_commit":"a"*40,"workflow_run_id":123,
             "workflow_run_attempt":1,"owner_signer_verified":True,
-            "owner_signer_sha256":module.CERT,"install_mode":"UPDATE_EXISTING",
+            "owner_signer_sha256":module.CERT,"install_mode":"UPDATE_EXISTING","first_install_authorized":False,
             "native_runtime_tested":False,"product_release":False,"apk":self.apk.name,
             "apk_size":self.apk.stat().st_size,"apk_sha256":self.sha,
             "version_code":"24025637","source_version_code":"24025637"
@@ -50,6 +50,13 @@ class ReleaseContractTest(unittest.TestCase):
         self.assertEqual(m["notesRu"],"")
         self.assertEqual(m["apkUrl"],f"https://celikom.com/releases/android/a1/24025637-{self.sha}.apk")
         self.assertEqual(m["channel"],"stable")
+    def test_fresh_install_authorized_provenance_is_not_a_stable_update_candidate(self):
+        self.proof["install_mode"]="FRESH_INSTALL_AUTHORIZED"
+        self.proof["first_install_authorized"]=True
+        self.dump()
+        with self.assertRaisesRegex(ValueError,"PROVENANCE_INVALID"):
+            self.verify()
+
     def test_wrong_digest(self):
         with self.assertRaisesRegex(ValueError,"APK_HASH"):
             with patch.object(module.subprocess,"run",side_effect=self.fake_run):
@@ -99,7 +106,7 @@ class ReleaseContractTest(unittest.TestCase):
     def make_transport_bundle(self):
         bundle=Path(self.temp.name)/"transport"
         bundle.mkdir()
-        code=24025701
+        code=24025702
         apk_name=f"CELIKOM-A1-497-{code}-UPDATE-CENTER-OWNER-CANDIDATE.apk"
         source_commit="b"*40
         apk_sha="d"*64
@@ -120,9 +127,9 @@ class ReleaseContractTest(unittest.TestCase):
         (bundle/"BUILD-PROVENANCE.json").write_text(json.dumps(proof))
         manifest={
             "CELIKOM_PRIVATE_APK_TRANSPORT":"ENCRYPTED",
-            "CELIKOM_RELEASE":"A1-614 / 100.73 / 24025701",
+            "CELIKOM_RELEASE":"A1-615 / 100.74 / 24025702",
             "PACKAGE":module.PKG,"INSTALL_MODE":"UPDATE_EXISTING",
-            "BASE_VERSION":"100.72 / 24025700","PLAINTEXT_APK":apk_name,
+            "BASE_VERSION":"100.73 / 24025701","PLAINTEXT_APK":apk_name,
             "PLAINTEXT_APK_SIZE_BYTES":"1048576","PLAINTEXT_APK_SHA256":apk_sha,
             "ENCRYPTED_FILE":cms_name,"ENCRYPTED_FILE_SHA256":hashlib.sha256((bundle/cms_name).read_bytes()).hexdigest(),
             "ENCRYPTION":"CMS_EnvelopedData_AES-256-CBC_RSA-3072",
@@ -144,9 +151,9 @@ class ReleaseContractTest(unittest.TestCase):
         fingerprint=":".join(cert_sha[i:i+2] for i in range(0,64,2))
         with patch.object(module.subprocess,"run",return_value=types.SimpleNamespace(
                 stdout="sha256 Fingerprint="+fingerprint+"\n")):
-            metadata=module.verify_transport(bundle,987,1,sha,source,24025701,"A1-614")
-        self.assertEqual(metadata["versionCode"],24025701)
-        self.assertEqual(metadata["versionName"],"100.73")
+            metadata=module.verify_transport(bundle,987,1,sha,source,24025702,"A1-615")
+        self.assertEqual(metadata["versionCode"],24025702)
+        self.assertEqual(metadata["versionName"],"100.74")
         self.assertEqual(metadata["sizeBytes"],1048576)
         self.assertEqual(metadata["minSdk"],29)
 
@@ -158,7 +165,7 @@ class ReleaseContractTest(unittest.TestCase):
         with patch.object(module.subprocess,"run",return_value=types.SimpleNamespace(
                 stdout="sha256 Fingerprint="+fingerprint+"\n")):
             with self.assertRaisesRegex(ValueError,"CMS_SHA256"):
-                module.verify_transport(bundle,987,1,sha,source,24025701,"A1-614")
+                module.verify_transport(bundle,987,1,sha,source,24025702,"A1-615")
 
     def test_encrypted_transport_rejects_plaintext_apk(self):
         bundle,source,sha,cert_sha=self.make_transport_bundle()
@@ -167,6 +174,6 @@ class ReleaseContractTest(unittest.TestCase):
         with patch.object(module.subprocess,"run",return_value=types.SimpleNamespace(
                 stdout="sha256 Fingerprint="+fingerprint+"\n")):
             with self.assertRaisesRegex(ValueError,"PLAINTEXT_APK_PRESENT"):
-                module.verify_transport(bundle,987,1,sha,source,24025701,"A1-614")
+                module.verify_transport(bundle,987,1,sha,source,24025702,"A1-615")
 
 if __name__=="__main__":unittest.main()

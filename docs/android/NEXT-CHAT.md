@@ -1,4 +1,13 @@
-# CELIKOM Android — latest Stable 100.73 / 24025701; latest private A1-615 100.74 / 24025702 (31.12.2026)
+# CELIKOM Android — Stable 100.73; A1-615 100.74 standalone first-install package in preparation (31.12.2026)
+
+## Текущая задача — публичный standalone APK 100.74 / 24025702
+
+- Владелец подтвердил: использовать последнюю A1-615 / 100.74 целиком, **сохранить все диагностические изменения**. Ничего из диагностики не вырезать.
+- Требуется один полный APK для сайта: 16 проверенных Yandex Music splits + CELIKOM module, один обычный `.apk`, без XAPK и дополнительных файлов.
+- Старый A1-514 first-install на 100.13 падал после принятия условий Яндекса. 100.13 не использовать. Новый clean-install acceptance обязателен на актуальной 100.74 до публичной публикации.
+- Release branch: `feature/android-a1-615-first-install-stable-20261231`. В нём обновляются только owner-stage/root release pins, чтобы использовать уже существующий точный A1-615 artifact. Builder и функциональный код не меняются; новый APK build не требуется.
+- Публичный Stable пока остаётся **100.73 / 24025701**. Ничего ещё не опубликовано. Сначала PR/CI → чистая установка уже существующего APK 100.74 и первый вход → owner-stage точного artifact → protected owner approval → root publication без пересборки.
+- Подробный точный порядок: `docs/android/APK-RELEASE-PLAYBOOK.md`.
 
 ## Последний Stable — A1-614 / CELIKOM 100.73
 
@@ -10,7 +19,7 @@
 - **Stable APK:** https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
 - Physical HONOR 50 STOP/Start acceptance remains pending; publication does not prove runtime behavior.
 
-## Последняя приватная сборка — A1-615 / CELIKOM 100.74 — APK ПЕРЕДАНА
+## Исходная приватная A1-615 сборка — 100.74 UPDATE_EXISTING (уже передана; не финальный clean-install acceptance)
 
 - **PR/source:** [PR #194](https://github.com/manufact-test/nomusic/pull/194), head `2f52edb576b6bc48b7ebdda5a6a387427f5d7b56`, merged to `main` at `1e0f4d09ab8ef00756745135327248c6fe270b48`.
 - **Только delivery-процесс:** workflow recipient certificate обновлён delivery-only commit `7e1e0127b1e06fbe64ea27dc604e2b66dd77ed2c`; tagged trigger commit `b593bcfa617111c327f7fc605f0191c12e05d41d`. Функциональный код A1-615 не менялся.
@@ -26,15 +35,15 @@
 
 Root workflow reads `.github/release/android-a1-497-promotion-request.json` from **main**, not from the protected approval branch. Before triggering approval/root publication, synchronize the exact request on both `main` and `feature/android-main-update-center-20261220`: versionCode, SHA-256, build run, verify run and source commit must all match the candidate and approved marker. A branch-only update with stale main metadata causes root preflight failure even when approval succeeded. For A1-613 this was corrected in main commit `601c9f7e21c0f81b40f6017858c1d52d945db345`; retriggered preflight #63 passed and root promotion #39 completed successfully. Do not rebuild the APK to recover this class of metadata mismatch.
 
-## Режим следующего чата — оператор APK; после ознакомления ждать поручения (31.12.2026)
+## Режим следующего чата — завершить A1-615 standalone release, затем ждать поручения (31.12.2026)
 
 ### Роль и границы
 
 Основная задача чата — **выпускать приватные Android APK по конкретному поручению владельца**. Владелец будет присылать готовый PR/commit и параметры сборки. Чат проверяет, правильно переносит согласованную работу в `main`, проводит один штатный owner build и передаёт обычный установочный `.apk`.
 
-A1-615 100.74 / 24025702 собрана и передана обычным `.apk`; открытых задач по этой сборке нет. Stable/OTA не публиковались. После ознакомления с документами ничего не менять, не запускать и ждать следующего поручения владельца.
+A1-615 100.74 / 24025702 уже собрана как один полный APK и передана владельцу. Сейчас отдельным release-prep циклом настраивается Stable pipeline для использования именно этих байтов; новой APK-сборки не требуется. UPDATE_EXISTING — provenance, а не patch. Не считать задачу закрытой до clean-device first-launch acceptance и последующей owner-approved Stable публикации.
 
-По умолчанию нужен только приватный `UPDATE_EXISTING` APK. Слияние PR в `main` и приватная сборка НЕ означают публичную публикацию. Stable/OTA/Floki/Store и любое изменение публичного feed выполнять только по отдельному прямому поручению. Не разрабатывать инициативно новые функции, не разбирать диагностику без запроса, не делать рефакторинг/откаты/«улучшения заодно». Не трогать Windows, расширение, сайт, сервер, GOLD audio, UI, ID-A/ID-B, API и POST/Upload, если задача явно не касается этих частей.
+По умолчанию обычные APK-задачи остаются приватными `UPDATE_EXISTING`. Текущая задача A1-615 — отдельное прямое поручение на публикацию уже собранного полного standalone APK 100.74 после чистой установки и явного protected owner approval. Слияние PR и приватная сборка сами по себе НЕ публикуют Stable. Не разрабатывать инициативно новые функции, не разбирать диагностику без запроса, не делать рефакторинг/откаты/«улучшения заодно». Не трогать Windows, расширение, сайт, сервер, GOLD audio, UI, ID-A/ID-B, API и POST/Upload, если задача явно не касается этих частей.
 
 ### Что прочитать до начала работы
 
@@ -66,7 +75,7 @@ A1-615 100.74 / 24025702 собрана и передана обычным `.apk
 - Последняя приватная APK — **A1-615 / 100.74 / 24025702**, обычный файл передан; owner workflow [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719) SUCCESS; artifact ID `18339757442`; APK SHA `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`.
 - A1-562 [52988068707](https://github.com/manufact-test/nomusic/actions/runs/52988068707) и A1-563 [52988068791](https://github.com/manufact-test/nomusic/actions/runs/52988068791) — SUCCESS.
 - CMS transport использовал recipient certificate из owner P12 (`67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F`); постоянная APK-подпись осталась `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- **Открытых задач по A1-615 нет.** Не пересобирать, не публиковать Stable/OTA и ждать следующего конкретного поручения.
+- **A1-615 clean-install / public Stable задача открыта.** Использовать только точный существующий APK SHA `809df622…32d6c6`; clean-install acceptance ещё не получен. Не публиковать до owner acceptance.
 - Физическая проверка STOP/Start и аудио на HONOR 50 не выполнена. Не заявлять runtime PASS.
 
 После ознакомления с проектом ждать следующего конкретного поручения владельца. Не предлагать инициативных задач и не запускать ничего самостоятельно.

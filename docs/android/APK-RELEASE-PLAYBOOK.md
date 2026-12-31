@@ -6,8 +6,20 @@
 
 Эта процедура предназначена для выпуска одной приватной APK владельцу на тестирование. Она не является публикацией продукта. Обычный режим — `UPDATE_EXISTING` поверх уже установленной CELIKOM с сохранением данных и прежней постоянной подписи.
 
+## Отдельная задача: standalone first-install / public Stable A1-615
+
+Эта процедура не заменяет обычный приватный UPDATE_EXISTING flow. Для A1-615 владелец поручил разместить на сайте один полный APK на основе 100.74 / 24025702, сохранив диагностику. Использовать уже собранный точный APK из owner run `52988068719`; повторно не собирать и не менять SHA.
+
+- `UPDATE_EXISTING` в provenance описывает сценарий проверки установленной подписи, а не формат/состав APK. Текущий A1-615 artifact уже содержит 16 Yandex splits + CELIKOM module в одном самостоятельном APK.
+- Старый A1-514 first-install на 100.13 падал после принятия условий Яндекса. Поэтому перед публикацией нужно проверить **этот же точный APK 100.74** на чистом Android-устройстве: установка, первый запуск, принятие условий, вход в Yandex ID, выход на главный экран без падения. Не удалять приложение с основного телефона владельца ради проверки.
+- В публичный Stable нельзя переходить только по CI/signature PASS. Сначала clean-device acceptance, затем owner-stage существующего encrypted artifact, exact metadata synchronization на main и approval branch, ручной `Review deployments → Approve and deploy`, root promotion без пересборки и HTTPS SHA/size/version verification.
+- Owner-stage и root release contracts сохраняют штатный `UPDATE_EXISTING` + `first_install_authorized=false` контракт. Не включать отдельный `FRESH_INSTALL_AUTHORIZED` rebuild: он не меняет APK payload и не нужен для проверки чистой установки.
+- Сайт использует существующую постоянную ссылку `/downloads/android/CELIKOM-Android-stable.apk`; сайт не должен ссылаться на CMS, ZIP или закрытый intake.
+- Полная пошаговая передача и текущие release IDs — в `CELIKOM-A1-615-FIRST-INSTALL-PUBLIC-RELEASE-HANDOFF-20261231.md`.
+
+
 Нельзя без отдельного прямого поручения владельца:
-- выпускать first-install APK;
+- делать отдельную first-install APK-сборку (для текущего A1-615 используется уже существующий полный APK 100.74);
 - удалять/переустанавливать приложение или очищать данные;
 - публиковать Stable/OTA/Floki/Store, публичные каталоги или публичные релизы без отдельного разрешения; закрытый Floki intake разрешён только как private staging для явно порученной OTA-проверки.
 - менять UI, audio, ID-A/ID-B, API, POST/Upload или соседние механизмы;
@@ -49,7 +61,7 @@ CMS transport recipient certificate и постоянный APK signing certific
 3. Одним поиском сверить все активные места текущей версии: CELIKOM_A1_SOURCE_VERSION_CODE в owner workflow; a1_497_prebuild_gate.py; монотонный guard/разрешённые пары в owner_2025_lspatch2_namespaced_clone_arm13.py; актуальные assertions в test_a1_497_private_owner_update.py, test_a1_498_ota_diagnostics.py, test_a1_563_idb_contribution_status.py; имя внутреннего APK, artifact name, ожидаемое имя в проверках, manifest/provenance и ledger. Сверить versionCode, release label, базовую версию и имя файла между собой. Исторические номера в старых тестах/ledger не переписывать и глобальный replace не делать.
 4. Проверить полный diff относительно текущего main: допустимы только PR владельца и необходимые release metadata/version guards. Никаких дополнительных функциональных правок, откатов, чисток «заодно» или смены процесса доставки.
 5. Проверить PR CI и доступные A1-562/A1-563 runs именно для нужного candidate commit. Owner workflow уже содержит обязательный validate-private-target-generators; не запускать отдельный дублирующий preflight, а затем второй раз ту же проверку без конкретной причины. A1-562/A1-563 — отдельные source-only проверки; они могут завершиться параллельно с owner workflow. Дождаться их SUCCESS до передачи APK, но не запускать из-за ожидания ещё одну APK-сборку.
-6. До запуска подтвердить только main, UPDATE_EXISTING, CELIKOM_A1_ALLOW_FRESH_INSTALL=0, CELIKOM_A1_FIRST_INSTALL_PRIVATE=0, прежний постоянный owner signer и отсутствие публикации Stable/OTA. Для отдельно порученной OTA-проверки допустим только закрытый Floki intake; он не является публичным релизом. Не менять Android/Yandex manifest versionName только ради CELIKOM release number: это разные значения.
+6. Для обычной приватной сборки подтвердить main, UPDATE_EXISTING, CELIKOM_A1_ALLOW_FRESH_INSTALL=0, CELIKOM_A1_FIRST_INSTALL_PRIVATE=0, прежний постоянный owner signer и отсутствие публикации Stable/OTA. Для текущей A1-615 standalone Stable задачи использовать уже существующий APK 100.74 и специальный раздел выше; не включать отдельный first-install build mode и не переносить это разрешение на обычные APK. Для отдельно порученной OTA-проверки допустим только закрытый Floki intake; он не является публичным релизом. Не менять Android/Yandex manifest versionName только ради CELIKOM release number: это разные значения.
 
 Если всё согласовано — запускать один owner workflow. Предпочтительный путь текущего процесса: один финальный release-prep commit с маркером [build-only-a1-497], который запускает один owner workflow; если используется workflow_dispatch, он заменяет маркерный запуск, а не дополняет его. Никогда не запускать оба способа для одной версии. На main обычный push без build marker выполняет validation, а build-and-deliver должен быть SKIPPED.
 
