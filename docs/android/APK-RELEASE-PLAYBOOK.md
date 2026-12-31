@@ -13,7 +13,7 @@
 - PR #196 merged at `06c57225dc50fad0133e34f0974d49152cd9b660`; release-prep/source commit `6faec8e0aa1e1a889f7db08f06a984bb1e473a9e`. A1-562/A1-563 обе SUCCESS.
 - Серверные Support PHP-файлы PR #196 уже развернуты на Floki: deployment run `53022764862`; три файла вместе, PHP lint/reload/API smoke PASS, без DB migrations.
 - CMS recipient certificate совпадает с owner P12; dummy round-trip PASS; расшифрованный APK совпал с delivery manifest. Permanent APK signer не менялся.
-- **Следующий шаг — владелец устанавливает 100.75 поверх 100.74 и проверяет два support обращения.** End-to-end и физический runtime пока NOT TESTED.
+- **Ближайший шаг — clean install 100.74 на отдельном телефоне**, первый запуск, вход в Яндекс ID и базовое воспроизведение. После успешной проверки — этап 100.75 поверх 100.74 и проверка двух support обращений. End-to-end и физический runtime 100.75 пока NOT TESTED.
 - Public Stable теперь **A1-615 / 100.74 / 24025702**; публикация через protected approval и root-only Floki promotion завершена 31.12.2026. Следующий шаг — clean-install проверка 100.74 на отдельном телефоне; после неё владелец решит о выпуске 100.75 поверх 100.74.
 
 ## Текущий публичный Stable — A1-615 / CELIKOM 100.74 (31.12.2026)
