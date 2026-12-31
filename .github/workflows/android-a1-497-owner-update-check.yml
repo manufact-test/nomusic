@@ -45,6 +45,8 @@ on:
       - '.github/workflows/android-a1-497-owner-update-check.yml'
       - '.github/workflows/android-a1-497-owner-private.yml'
       - 'android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
       - 'android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py'
       - 'android/native-yandex-hooklab/ci/test_a1_private_track_id_api_provenance.py'
@@ -89,6 +91,8 @@ on:
       - '.github/workflows/android-a1-497-owner-update-check.yml'
       - '.github/workflows/android-a1-497-owner-private.yml'
       - 'android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
 # Write permission is required only to read the pinned private draft XAPK asset; this workflow performs no repository or release writes.
 permissions:
@@ -178,6 +182,11 @@ jobs:
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeCurrentSongTest
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+          # A1-614: test an export blocked by a slow output; journal append stays live.
+          mkdir -p "$RUNNER_TEMP/a1-614-diagnostic-export-jvm"
+          javac --release 17 -encoding UTF-8 -d "$RUNNER_TEMP/a1-614-diagnostic-export-jvm" \
+            "$src/DiagnosticSessionBuffer.java" "$testsrc/DiagnosticSessionBufferTest.java"
+          java -cp "$RUNNER_TEMP/a1-614-diagnostic-export-jvm" pro.celikom.a1exitwitness.DiagnosticSessionBufferTest
           # A1-580: exercise Suggest form -> exact ID-B -> GET response -> pending view.
           python3 -B "$ci/test_a1_563_idb_contribution_status.py" "a3227f5c3929a4ba537f7d96c6485490d44c8fbf"
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
