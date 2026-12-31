@@ -1,31 +1,33 @@
-# CELIKOM Android — публичная загрузка полной APK и запуск Stable через сайт (31.12.2026)
+## CELIKOM Android — Stable 100.74 опубликован; следующий шаг clean install → 100.75 OTA (31.12.2026)
 
 ## Задача следующего чата
 
-Владелец поручил довести Android-релиз до публичной кнопки на CELIKOM: посетитель сайта нажимает **«Скачать для Android»** и получает одну полную APK с Яндекс Музыкой и CELIKOM внутри. Та же публикация должна обновлять встроенный раздел «Обновления» для уже установленных пользователей.
+Сначала провести ручную clean-install проверку опубликованной полной CELIKOM 100.74 / 24025702 на отдельном телефоне, где CELIKOM не установлена. После успешной проверки перейти ко второму этапу — обновлению до 100.75 / 24025703 поверх 100.74.
 
-**Подробная инструкция и точные release pins:** [CELIKOM public Android download handoff](CELIKOM-PUBLIC-ANDROID-DOWNLOAD-AND-STABLE-RELEASE-HANDOFF-20261231.md). Прочитать полностью до любых действий.
+**Подробный статус, exact IDs и release pins:** [CELIKOM public Android download handoff](CELIKOM-PUBLIC-ANDROID-DOWNLOAD-AND-STABLE-RELEASE-HANDOFF-20261231.md), [APK playbook](APK-RELEASE-PLAYBOOK.md), [version ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md).
 
-## Статус на момент передачи
+## Текущий Stable — A1-615 / 100.74 / 24025702
 
-- Последний приватный кандидат — A1-616 / **100.75 / 24025703**, owner run [53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281), artifact ID `18354793189`, SHA APK `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`, размер 72,691,750 bytes.
-- Точный encrypted artifact: `celikom-a1-616-10075-24025703-update-existing-private-encrypted`.
-- Владелец ещё проверяет диагностику 100.75. До его результата и прямого GO не запускать protected approval и root publication.
-- Последний публичный Stable — A1-614 / **100.73 / 24025701**; feed `https://celikom.com/updates/android/a1-stable.json`, generic APK `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
-- Кнопка сайта уже динамическая: `AndroidReleaseInfo.php` + `CmsV10OwnerMotion.php`; после Stable publication она сама показывает версию и ссылку. Не переписывать HTML без доказанной необходимости.
-- A1-616 — единый полный APK, а не patch/split download. `UPDATE_EXISTING` описывает проверку существующей подписи при сборке; clean install на отдельном устройстве всё равно нужно подтвердить до публичного запуска. Не включать старый first-install mode A1-514.
+- APK: **72,687,654 bytes**, SHA-256 `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`.
+- [Скачать immutable APK 100.74](https://celikom.com/releases/android/a1/24025702-809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6.apk) · [Постоянная ссылка Stable APK](https://celikom.com/downloads/android/CELIKOM-Android-stable.apk).
+- Stable feed: `https://celikom.com/updates/android/a1-stable.json`.
+- Owner build [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719), protected approval [53034300914](https://github.com/manufact-test/nomusic/actions/runs/53034300914), root publication [53034695086](https://github.com/manufact-test/nomusic/actions/runs/53034695086) — SUCCESS.
+- Это единый полный APK, не patch. `UPDATE_EXISTING` не означает delta. Чистая установка на отдельном телефоне пока не проверена.
+
+## Следующий кандидат — A1-616 / 100.75 / 24025703
+
+- Приватный owner build [53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281), artifact ID `18354793189`, SHA-256 `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`.
+- 100.75 не опубликована. Она предназначена для следующего этапа обновления поверх 100.74; не продвигать до успешной clean-install проверки 100.74 и отдельного GO владельца.
 
 ## Действия
 
-1. Прочитать README, project status, этот файл, новый handoff, APK playbook, standard release procedure и version ledger.
-2. Сразу проверить live `main`, точные source/build/artifact IDs и все текущие release pins. Не начинать новую разработку и не пересобирать APK без причины.
-3. Дождаться результата проверки A1-616 владельцем и его GO. После этого проверить clean install на отдельном устройстве; если есть ошибка — остановиться и доложить, не публиковать.
-4. Подготовить A1-616 в существующем A1-497 owner-stage → protected approval → Floki root promotion процессе. Текущие stage/contract/root workflow pins ещё относятся к A1-615 / 100.74, их нужно согласованно обновить и протестировать одним проходом.
-5. Только после exact verification и owner approval публиковать Stable. Никакого ручного SCP/SSH, обхода root consumer или пересборки между approval и publication.
-6. Проверить HTTPS feed, immutable и generic APK по SHA/размеру; проверить live кнопку на `celikom.com/#install` и реальный OTA через приложение.
-7. Сайт в старых документах остаётся закрытым. Не снимать HTTP Basic и не запускать полную публичную публикацию сайта в рамках Android-релиза без отдельного решения владельца. Если закрытый доступ мешает обычному посетителю увидеть кнопку — сообщить как отдельный блокер.
+1. Скачать и установить 100.74 с нуля на втором телефоне, где CELIKOM ещё нет. Не удалять официальную Яндекс Музыку и не трогать основное устройство.
+2. Проверить первый запуск, вход в Яндекс ID, открытие приложения и базовое воспроизведение. Если установка/первый запуск падают — остановиться, сохранить точную ошибку и не переходить к 100.75.
+3. После clean-install PASS зафиксировать результат. Затем проверить exact 100.75 artifact/provenance и подготовить второй этап `100.74 → 100.75` через штатный protected/root pipeline без пересборки, если существующий artifact подходит.
+4. После выпуска 100.75 проверить встроенный Update Center на устройстве с 100.74: обнаружение, скачивание, SHA/signature verification, подтверждение Android и обновление поверх без удаления данных.
+5. Отдельно проверить live `celikom.com/#install`. APK и Stable feed уже прошли root HTTPS verification, но анонимная доступность страницы сайта не подтверждена: сайт в прежних документах закрыт. Не снимать HTTP Basic и не открывать весь сайт без отдельного решения.
 
-**Не считать задачу завершённой** по одному зелёному GitHub run: нужны реальный owner GO, clean-install check, protected approval, root publication и внешняя проверка кнопки/файла.
+Не объявлять clean-install/OTA/runtime PASS до фактической проверки на телефоне.
 
 ---
 
