@@ -14,28 +14,26 @@
 - Серверные Support PHP-файлы PR #196 уже развернуты на Floki: deployment run `53022764862`; три файла вместе, PHP lint/reload/API smoke PASS, без DB migrations.
 - CMS recipient certificate совпадает с owner P12; dummy round-trip PASS; расшифрованный APK совпал с delivery manifest. Permanent APK signer не менялся.
 - **Следующий шаг — владелец устанавливает 100.75 поверх 100.74 и проверяет два support обращения.** End-to-end и физический runtime пока NOT TESTED.
-- Public Stable остаётся **100.73 / 24025701**. Не запускать Stable/OTA/Store/website publication без отдельного прямого поручения владельца.
+- Public Stable теперь **A1-615 / 100.74 / 24025702**; публикация через protected approval и root-only Floki promotion завершена 31.12.2026. Следующий шаг — clean-install проверка 100.74 на отдельном телефоне; после неё владелец решит о выпуске 100.75 поверх 100.74.
 
-## Отдельная задача — публичная полная APK и кнопка сайта (31.12.2026)
+## Текущий публичный Stable — A1-615 / CELIKOM 100.74 (31.12.2026)
 
-Это отдельный этап после приватной проверки A1-616. Цель — опубликовать одну полную APK через A1-497 protected/root pipeline, чтобы её можно было скачать с сайта для первой установки и получить через встроенный Update Center.
-
-- Текущий кандидат A1-616 / 100.75 / 24025703: owner run [53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281), artifact ID `18354793189`, artifact name `celikom-a1-616-10075-24025703-update-existing-private-encrypted`, APK SHA-256 `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`, size 72,691,750 bytes. Владелец ещё проверяет диагностику; публикация запрещена до результата и прямого GO.
-- Последний публичный Stable — 100.73 / 24025701. Не менять `.github/release/android-a1-customer-stable.json` до защищённого owner approval.
-- `UPDATE_EXISTING` — не delta APK. Сборщик создаёт единый APK из Yandex splits + CELIKOM module. Предыдущий A1-615 runbook фиксирует возможность clean install того же полного APK; это обязательно подтвердить на отдельном чистом устройстве. Не включать legacy first-install mode A1-514: текущий stable contract принимает `UPDATE_EXISTING` + `first_install_authorized=false` и отклоняет `FRESH_INSTALL_AUTHORIZED`.
-- Кнопка уже предусмотрена: `AndroidReleaseInfo.php` валидирует stable manifest/receipt/APK; `CmsV10OwnerMotion.php` автоматически переключает текст на «Скачать для Android» и ведёт на `/downloads/android/CELIKOM-Android-stable.apk`. Stable feed — `/updates/android/a1-stable.json`. Не переписывать кнопку вручную, если live smoke проходит.
-- Текущие stage/contract/root pins относятся к A1-615 / 100.74. До публикации согласованно обновить exact IDs/имена/версию в owner-stage JSON/workflow, release-contract и тестах, root-promotion workflow, promotion request и всех найденных активных guards. Проверить полный diff и тесты одним проходом. Root consumer должен продолжить требовать exact package/signer/SHA/size/source, root HTTPS receipt, GitHub approval, `UPDATE_EXISTING`, `first_install_authorized=false`, `product_release=false`.
-- После проверки owner diagnostics и clean install: owner-stage exact artifact → подготовка точного promotion request → GitHub protected environment `android-stable-production` → владелец нажимает **Review deployments → Approve and deploy** → root-only Floki promotion без rebuild/re-sign → внешняя проверка immutable APK, generic APK и stable feed → live проверка кнопки и OTA.
-- Не использовать legacy `.github/workflows/android-stable-owner-floki-spool.yml` (старый package `pro.celikom.nativeprobe`), hard-disabled `.github/workflows/deploy-celikom-website.yml`, ручной SCP/SSH или прямую запись в public directory.
-- Сайт описан в `docs/website/NEXT-CHAT.md` как закрытый. Android download release сам по себе не разрешает снять HTTP Basic или открыть весь сайт/CMS; если обычный посетитель не видит страницу, получить отдельное решение владельца.
-
-Полный порядок, exact source/artifact IDs, файлы с устаревшими pins и checklist: [CELIKOM-PUBLIC-ANDROID-DOWNLOAD-AND-STABLE-RELEASE-HANDOFF-20261231.md](CELIKOM-PUBLIC-ANDROID-DOWNLOAD-AND-STABLE-RELEASE-HANDOFF-20261231.md).
+- **Публичная версия:** A1-615 / CELIKOM **100.74 / versionCode 24025702**.
+- **Точный APK:** `CELIKOM-A1-497-24025702-UPDATE-CENTER-OWNER-CANDIDATE.apk`, **72,687,654 bytes**, SHA-256 `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`.
+- **Исходная сборка:** owner run [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719), artifact ID `18339757442`, artifact `celikom-a1-615-10074-24025702-update-existing-private-encrypted`; exact metadata verification [53034222788](https://github.com/manufact-test/nomusic/actions/runs/53034222788).
+- **Защищённое одобрение:** [53034300914](https://github.com/manufact-test/nomusic/actions/runs/53034300914) SUCCESS. **Root-only Floki publication:** [53034695086](https://github.com/manufact-test/nomusic/actions/runs/53034695086) SUCCESS; logs confirm exact signer/SHA, immutable APK, generic APK, Stable feed and root acceptance receipt.
+- **Публичные адреса:** [immutable APK 100.74](https://celikom.com/releases/android/a1/24025702-809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6.apk), [generic APK для кнопки сайта](https://celikom.com/downloads/android/CELIKOM-Android-stable.apk), Stable feed `https://celikom.com/updates/android/a1-stable.json`.
+- Это один полный APK из 16 Yandex Music splits + CELIKOM module, не delta/patch. `UPDATE_EXISTING` и `first_install_authorized=false` — build/release provenance; не включать legacy first-install mode A1-514. Реальную чистую установку нужно подтвердить на отдельном телефоне.
+- **Следующий шаг владельца:** скачать 100.74 на втором телефоне, где CELIKOM не установлена, выполнить установку с нуля, первый запуск и базовую проверку входа/воспроизведения. После успешного результата перейти ко второму этапу — обновлению до 100.75.
+- **Следующий кандидат:** A1-616 / 100.75 / 24025703, приватная APK [owner run 53024375281](https://github.com/manufact-test/nomusic/actions/runs/53024375281), artifact ID `18354793189`, SHA-256 `4585de88448d7488f84c60183ee4380e8da4e93f453c59c22467243d1b27fbbd`. Она не опубликована; предназначена для следующего этапа `100.74 → 100.75` после clean-install проверки 100.74.
+- Кнопка в коде динамическая: `AndroidReleaseInfo.php` валидирует stable manifest/receipt/APK; `CmsV10OwnerMotion.php` ведёт на generic APK. Файлы APK и feed проверены снаружи самим root publisher. **Анонимную доступность страницы `celikom.com/#install` отдельно не подтверждали:** сайт по прежним документам закрыт; не снимать HTTP Basic и не открывать весь сайт без отдельного решения владельца.
+- Не использовать legacy `.github/workflows/android-stable-owner-floki-spool.yml`, hard-disabled `.github/workflows/deploy-celikom-website.yml`, ручной SCP/SSH или прямую запись в public directory.
 
 ---
 
-## A1-615 / 100.74 standalone first-install и Stable preparation — PAUSED / SUPERSEDED
+## A1-615 / 100.74 — Stable опубликован; clean-install приёмка ожидается
 
-A1-615 / 100.74 остаётся предыдущей приватной базой и историческим кандидатом. Его clean-install/Stable план больше не является текущей задачей: A1-616 / 100.75 выпущена позднее для проверки support diagnostics. Owner-stage/root-promotion metadata по A1-615 не обновлять и не публиковать. Сначала владелец должен проверить два обращения A1-616; дальнейшая публикация возможна только по отдельному прямому разрешению. Не запускать first-install workflow и не пересобирать APK для этой проверки.
+A1-615 / 100.74 / 24025702 опубликована через protected approval и root-only Floki promotion. Повторная сборка не выполнялась; использованы точные ранее подписанные байты. Полный APK и Stable feed прошли HTTPS-проверку, root acceptance receipt создан. Следующий незакрытый пункт — фактическая установка с нуля на отдельном устройстве и первый запуск. Не включать legacy first-install mode A1-514 и не пересобирать 100.74. После clean-install acceptance следующий этап — 100.75 / 24025703 поверх 100.74.
 
 ## Режим следующего чата: APK-first, один проход
 
