@@ -65,7 +65,7 @@ A1-615 100.74 / 24025702 собрана и передана обычным `.apk
 - Последний публичный Stable — **A1-614 / 100.73 / 24025701**; опубликован и подтверждён root run [52973655076](https://github.com/manufact-test/nomusic/actions/runs/52973655076).
 - Последняя приватная APK — **A1-615 / 100.74 / 24025702**, обычный файл передан; owner workflow [52988068719](https://github.com/manufact-test/nomusic/actions/runs/52988068719) SUCCESS; artifact ID `18339757442`; APK SHA `809df622468a3b82f76464be1611d00341cb2da3242e2190d921bce85c32d6c6`.
 - A1-562 [52988068707](https://github.com/manufact-test/nomusic/actions/runs/52988068707) и A1-563 [52988068791](https://github.com/manufact-test/nomusic/actions/runs/52988068791) — SUCCESS.
-- CMS transport использовал recipient certificate из owner P12 (`67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F)); постоянная APK-подпись осталась `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- CMS transport использовал recipient certificate из owner P12 (`67:FE:81:C5:6F:AC:1C:1D:14:53:44:B6:9A:0E:3F:AF:90:05:CF:66:07:F4:E2:6C:A2:7D:59:26:C3:EE:FC:4F`); постоянная APK-подпись осталась `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 - **Открытых задач по A1-615 нет.** Не пересобирать, не публиковать Stable/OTA и ждать следующего конкретного поручения.
 - Физическая проверка STOP/Start и аудио на HONOR 50 не выполнена. Не заявлять runtime PASS.
 
