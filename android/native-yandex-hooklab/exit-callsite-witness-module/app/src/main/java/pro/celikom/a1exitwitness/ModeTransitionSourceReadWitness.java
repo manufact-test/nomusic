@@ -74,6 +74,7 @@ final class ModeTransitionSourceReadWitness {
         long lastRecordedGeneration=Long.MIN_VALUE;
         int recordedOpens;
         boolean recordThisOpen;
+        String diagnosticOriginSuffix; // A1-615: enums/fingerprints only, never playback proof.
         Source(Object obj,long id) { this.ref=new WeakReference<>(obj); this.id=id; }
     }
 
@@ -305,11 +306,66 @@ final class ModeTransitionSourceReadWitness {
         return result;
     }
 
-    private String record(String event,String detail) {
+    private String record(String event,String detail,String diagnosticSuffix) {
         String line=event+"_"+detail;
+        // Existing durable writer rejects lines longer than 190 chars. Never
+        // lose a legacy event to optional evidence, and keep the returned
+        // legacy string (used by live ID-B diagnostics) byte-identical.
+        if(diagnosticSuffix!=null&&line.length()+diagnosticSuffix.length()<=190)
+            line+=diagnosticSuffix;
         if(pendingControlBoundaryEvidence.size()<MAX_EVENTS)
             pendingControlBoundaryEvidence.add(line);
         return detail;
+    }
+
+    /** A1-615: coarse observed route, not a proof of audible content. */
+    private static String diagnosticRoute(String raw) {
+        if(raw==null||raw.length()>2048)return "UNKNOWN";
+        try {
+            java.net.URI uri=new java.net.URI(raw);
+            String scheme=uri.getScheme();
+            if("file".equalsIgnoreCase(scheme))return "FILE";
+            if("content".equalsIgnoreCase(scheme))return "CONTENT";
+            if("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme)) {
+                if(uri.getHost()==null||uri.getRawUserInfo()!=null)return "UNKNOWN";
+                if("https".equalsIgnoreCase(scheme)&&"api.celikom.com".equalsIgnoreCase(uri.getHost())
+                        &&uri.getRawPath()!=null&&uri.getRawPath().matches("/api/v1/audio/[1-9][0-9]{0,17}"))
+                    return "OWN_NET";
+                return "OTHER_NET";
+            }
+            return "OTHER";
+        }catch(Exception invalid){return "UNKNOWN";}
+    }
+
+    /** Bounded 48-bit diagnostic correlation only. No raw URI/key, account,
+     * file contents or tokens leave this method. Never used to grant access. */
+    private static String diagnosticFingerprint(String domain,String raw) {
+        if(raw==null||raw.isEmpty()||raw.length()>4096)return "NONE";
+        try {
+            byte[] fingerprint=MessageDigest.getInstance("SHA-256")
+                .digest((domain+"|"+raw).getBytes(StandardCharsets.UTF_8));
+            char[] hex="0123456789ABCDEF".toCharArray(),out=new char[12];
+            for(int i=0;i<6;i++) {
+                out[2*i]=hex[(fingerprint[i]>>4)&15];
+                out[2*i+1]=hex[fingerprint[i]&15];
+            }
+            return new String(out);
+        }catch(Exception unavailable){return "NONE";}
+    }
+
+    /** Diagnostic-only correlation with the exact existing key factory.
+     * Fits the existing 64-character event field; never returns raw values. */
+    static String diagnosticCacheKeyDecision(String uri,String inputKey,String returnedKey) {
+        return "U"+diagnosticFingerprint("A615_URI",uri)
+            +"_I"+diagnosticFingerprint("A615_KEY",inputKey)
+            +"_O"+diagnosticFingerprint("A615_KEY",returnedKey);
+    }
+
+    private static String diagnosticOrigin(String uri,String key) {
+        String kind=key==null||key.isEmpty()||key.length()>4096?"X":
+            key.matches("celikom-a1-mode-cache-v1-[0-9a-f]{64}")?"S":"P";
+        return "_A615_R_"+diagnosticRoute(uri)+"_U"+diagnosticFingerprint("A615_URI",uri)
+            +"_K"+kind+diagnosticFingerprint("A615_KEY",key);
     }
 
     /**
@@ -329,8 +385,15 @@ final class ModeTransitionSourceReadWitness {
     // The additional START presentation observer has its own narrower gate.
     synchronized String opened(Object dataSource,String actualUc2Uri,String cacheKey,
             boolean nativeAlternate,long ownerEpoch,boolean ownerEnabled,boolean uiEnabled) {
+        return opened(dataSource,actualUc2Uri,cacheKey,nativeAlternate,ownerEpoch,
+            ownerEnabled,uiEnabled,null);
+    }
+    synchronized String opened(Object dataSource,String actualUc2Uri,String cacheKey,
+            boolean nativeAlternate,long ownerEpoch,boolean ownerEnabled,boolean uiEnabled,
+            java.util.function.Supplier<String> diagnosticKeyOnly) {
         Source source=ensure(dataSource);
         if(source==null)return null;
+        source.diagnosticOriginSuffix=null;
         source.openObserved=true;
         source.readObserved=false;
         source.openedEpoch=ownerEpoch;
@@ -370,11 +433,23 @@ final class ModeTransitionSourceReadWitness {
         source.recordThisOpen=source.recordedOpens<3;
         if(!source.recordThisOpen || !permit(ownerEpoch))return null;
         source.recordedOpens++;
+        // The supplier is invoked ONLY for a bounded recorded legacy open,
+        // when the START UI key was deliberately not read. No UI state can
+        // consume this key. No extra hook, file I/O or audio inspection.
+        try {
+            String observedKey=cacheKey;
+            if((!ownerEnabled||!uiEnabled)&&diagnosticKeyOnly!=null) {
+                try { observedKey=diagnosticKeyOnly.get(); }
+                catch(Throwable unavailable){observedKey=null;}
+            }
+            source.diagnosticOriginSuffix=diagnosticOrigin(actualUc2Uri,observedKey);
+        }catch(Throwable ignored){source.diagnosticOriginSuffix=null;}
         return record("OPEN","SRC_"+source.id+"_SEL_"+source.selectionGeneration
             +"_OPEN_"+mode(ownerEnabled)+"_EPOCH_"+ownerEpoch
             +"_BIRTH_EPOCH_"+source.setterBirthEpoch+"_KIND_"+source.kind
             +"_PATCH_"+source.patchOrdinal+"_PATCH_EPOCH_"+source.patchEpoch
-            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND"));
+            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND"),
+            source.diagnosticOriginSuffix);
     }
 
     /**
@@ -774,6 +849,7 @@ final class ModeTransitionSourceReadWitness {
             +"_READ_"+mode(ownerEnabled)+"_READ_EPOCH_"+observedEpoch
             +"_KIND_"+kind
             +"_PATCH_"+source.patchOrdinal+"_PATCH_EPOCH_"+source.patchEpoch
-            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND"));
+            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND"),
+            source.diagnosticOriginSuffix);
     }
 }

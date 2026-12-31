@@ -10221,6 +10221,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final java.util.concurrent.atomic.AtomicInteger a1480ScopedCacheKeyHits =
         new java.util.concurrent.atomic.AtomicInteger();
 
+    // A1-615: bounded reporting only; never consulted for source or cache decisions.
+    private final java.util.concurrent.atomic.AtomicInteger a1615CacheKeyDecisions=
+        new java.util.concurrent.atomic.AtomicInteger();
+
     private synchronized void installA1480ExactAudioCacheKeyFactory(ClassLoader loader) {
         if(loader==null||a1480CacheKeyFactoryReady
                 ||!PACKAGE.equals(Application.getProcessName()))return;
@@ -10274,6 +10278,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                             String scoped=NativeModeAudioCacheKeyScope.scopedKey(
                                 uri.toString(),(String)original,enabled,scopeEpoch,
                                 android.os.SystemClock.elapsedRealtime());
+                            if(a1615CacheKeyDecisions.get()<12&&a1615CacheKeyDecisions.incrementAndGet()<=12)try {
+                                emit("A1_615_CACHE_KEY_DECISION",
+                                    (enabled?"START_":"STOP_")+(original.equals(scoped)?"UNCHANGED":"SCOPED"),
+                                    ModeTransitionSourceReadWitness.diagnosticCacheKeyDecision(
+                                        uri.toString(),(String)original,scoped));
+                            }catch(Throwable ignored){} // the factory result is unchanged
                             if(!original.equals(scoped)) {
                                 if(enabled&&!ownerManualStopped)try {MODE_TRANSITION_READ_WITNESS.rememberUiCacheKey(
                                     uri.toString(),scoped,scopeEpoch);}catch(Throwable ignored){}
@@ -11337,7 +11347,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         chain.getThisObject(),a1476ExactUc2Uri(chain.getArg(0)),
                                         a1476EnabledAtOpen&&!ownerManualStopped?a1610ExactUc2Key(chain.getArg(0)):null,
                                         alternateLength!=null,a1476EpochAtOpen,a1476EnabledAtOpen,
-                                        a1476EnabledAtOpen&&!ownerManualStopped);
+                                        a1476EnabledAtOpen&&!ownerManualStopped,
+                                        ()->a1610ExactUc2Key(chain.getArg(0))); // bounded diagnostic ONLY
                                     if(a1476Open!=null)
                                         emit("A1_476_SOURCE_OPEN","EXO_DATASOURCE",a1476Open);
                                 } catch(Throwable ignored) { }
