@@ -82,7 +82,7 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
 def verify_transport(bundle, run, attempt, sha256, source_commit, code, release_id):
     check(re.fullmatch(r"[a-f0-9]{64}",sha256) is not None,"INVALID_EXPECTED_SHA")
     check(re.fullmatch(r"[a-f0-9]{40}",source_commit) is not None,"INVALID_SOURCE_COMMIT")
-    check(code==24025700 and release_id=="A1-613","VERSION_ONLY_RELEASE_IDENTITY")
+    check(code==24025701 and release_id=="A1-614","VERSION_ONLY_RELEASE_IDENTITY")
     check(bundle.is_dir() and not bundle.is_symlink(),"TRANSPORT_DIR_UNSAFE")
     proof_path=bundle/"BUILD-PROVENANCE.json"
     manifest_path=bundle/"PRIVATE-DELIVERY-MANIFEST.txt"

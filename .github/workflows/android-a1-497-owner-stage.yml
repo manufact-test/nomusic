@@ -47,7 +47,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
               for field in ('run_id','attempt','apk_sha256','source_commit','version_code'):
                   f.write(f"{field}={data[field]}\n")
-              f.write('owner_artifact=celikom-a1-613-10072-24025700-update-existing-private-encrypted\n')
+              f.write('owner_artifact=celikom-a1-614-10073-24025701-update-existing-private-encrypted\n')
           print('A1_497_EXACT_SUCCESSFUL_SOURCE_RUN_PINNED',data['run_id'])
           PY
       - uses: actions/download-artifact@v4
@@ -69,7 +69,7 @@ jobs:
             --sha256 '${{ steps.source.outputs.apk_sha256 }}' \
             --source-commit '${{ steps.source.outputs.source_commit }}' \
             --version-code '${{ steps.source.outputs.version_code }}' \
-            --release-id A1-613 \
+            --release-id A1-614 \
             --output "$RUNNER_TEMP/a1-stable-UNPUBLISHED.json"
           echo "A1_497_ENCRYPTED_TRANSPORT_AND_BUILD_PROVENANCE_VERIFIED; ROOT RECHECKS PLAINTEXT AFTER OWNER APPROVAL" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/a1-stable-UNPUBLISHED.json" >> "$GITHUB_STEP_SUMMARY"

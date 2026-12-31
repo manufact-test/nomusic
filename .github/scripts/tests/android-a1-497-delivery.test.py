@@ -223,7 +223,7 @@ class A1ReleaseTests(unittest.TestCase):
         self.assertIn("receive-a1-apk",owner)
         self.assertIn("A1_497_RESTRICTED_FLOKI_PRIVATE_INTAKE_SHA256_VERIFIED_NO_PUBLICATION",owner)
         self.assertIn("PUBLIC_ARTIFACT_CONTAINS_PLAINTEXT_APK=NO",owner)
-        self.assertIn("10072-24025700-update-existing-private-encrypted",owner)
+        self.assertIn("10073-24025701-update-existing-private-encrypted",owner)
 
     def test_root_promotion_uses_the_pre_staged_intake_receipt(self):
         workflow=(ROOT.parent/"workflows/android-a1-497-root-promotion.yml").read_text()
