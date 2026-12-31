@@ -44,7 +44,8 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
           and re.fullmatch(r"[0-9a-f]{40}",str(proof.get("source_commit",""))) is not None
           and proof.get("owner_signer_verified") is True
           and proof.get("owner_signer_sha256")==CERT
-          and proof.get("install_mode")=="UPDATE_EXISTING"
+          and ((proof.get("install_mode")=="UPDATE_EXISTING" and proof.get("first_install_authorized") is False)
+               or (proof.get("install_mode")=="FRESH_INSTALL_AUTHORIZED" and proof.get("first_install_authorized") is True))
           and proof.get("native_runtime_tested") is False
           and proof.get("product_release") is False,"PROVENANCE_INVALID")
     match=re.fullmatch(r"CELIKOM-A1-497-(24025[0-9]{3})-UPDATE-CENTER-OWNER-CANDIDATE\.apk",apk.name)
@@ -82,7 +83,7 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
 def verify_transport(bundle, run, attempt, sha256, source_commit, code, release_id):
     check(re.fullmatch(r"[a-f0-9]{64}",sha256) is not None,"INVALID_EXPECTED_SHA")
     check(re.fullmatch(r"[a-f0-9]{40}",source_commit) is not None,"INVALID_SOURCE_COMMIT")
-    check(code==24025701 and release_id=="A1-614","VERSION_ONLY_RELEASE_IDENTITY")
+    check(code==24025702 and release_id=="A1-615","VERSION_ONLY_RELEASE_IDENTITY")
     check(bundle.is_dir() and not bundle.is_symlink(),"TRANSPORT_DIR_UNSAFE")
     proof_path=bundle/"BUILD-PROVENANCE.json"
     manifest_path=bundle/"PRIVATE-DELIVERY-MANIFEST.txt"
@@ -108,8 +109,8 @@ def verify_transport(bundle, run, attempt, sha256, source_commit, code, release_
     check(fields["CELIKOM_PRIVATE_APK_TRANSPORT"]=="ENCRYPTED","TRANSPORT_NOT_ENCRYPTED")
     check(fields["CELIKOM_RELEASE"]==f"{release_id} / {friendly_version(code)} / {code}","RELEASE_IDENTITY")
     check(fields["PACKAGE"]==PKG,"DELIVERY_PACKAGE")
-    check(fields["INSTALL_MODE"]=="UPDATE_EXISTING","DELIVERY_INSTALL_MODE")
-    check(fields["BASE_VERSION"]==f"{friendly_version(code-1)} / {code-1}","DELIVERY_BASE_VERSION")
+    check(fields["INSTALL_MODE"]=="FRESH_INSTALL_AUTHORIZED","DELIVERY_INSTALL_MODE")
+    check(fields["BASE_VERSION"]=="NONE (FRESH_INSTALL_AUTHORIZED)","DELIVERY_BASE_VERSION")
     check(fields["PLAINTEXT_APK"]==apk_name and proof.get("apk")==apk_name,"DELIVERY_APK_NAME")
     check(fields["PLAINTEXT_APK_SHA256"]==sha256 and proof.get("apk_sha256")==sha256,"DELIVERY_APK_SHA")
     check(fields["ENCRYPTED_FILE"]==cms_name,"DELIVERY_CMS_NAME")
@@ -123,11 +124,11 @@ def verify_transport(bundle, run, attempt, sha256, source_commit, code, release_
           and proof.get("source_branch")==BRANCH
           and proof.get("workflow_run_attempt")==attempt
           and proof.get("owner_signer_verified") is True
-          and proof.get("install_mode")=="UPDATE_EXISTING"
+          and proof.get("install_mode")=="FRESH_INSTALL_AUTHORIZED"
           and proof.get("native_runtime_tested") is False
           and proof.get("product_release") is False
           and proof.get("single_apk") is True
-          and proof.get("first_install_authorized") is False
+          and proof.get("first_install_authorized") is True
           and proof.get("package_name")==PKG
           and str(proof.get("version_code"))==str(code)
           and str(proof.get("source_version_code"))==str(code),"PROVENANCE_INVALID")
