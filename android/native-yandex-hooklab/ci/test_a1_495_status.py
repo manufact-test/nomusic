@@ -20,6 +20,17 @@ def without_a1_603_ui_only_delta(name, text):
     the exact restored checkpoint.
     """
     import difflib, hashlib
+    # A1-613 isolates only the new UI playback observation in explicit STOP.
+    # Pin this entire reviewed delta, then run all historical audio audits unchanged.
+    a1611=old(J+name,"01b924b82c64060a381fc532ee7fcb378867bc47")
+    stop_delta="".join(difflib.unified_diff(a1611.splitlines(keepends=True),
+                                         text.splitlines(keepends=True),n=0))
+    stop_expected={
+        "ModeTransitionSourceReadWitness.java":"ff1ed980e0b32618dc9ee837373d1a3ed8a025bcb0719c97619a0e7e2c92657e",
+        "ExitCallsiteWitness.java":"7eff53c9c8e22ffcbd0285aef137cc3e54955965d2d813d74037081e8673e3ce",
+    }
+    assert hashlib.sha256(stop_delta.encode()).hexdigest()==stop_expected[name], "A1-613 exact STOP UI isolation delta changed"
+    text=a1611
     # A1-611 consumes the existing selected-playback latch only for status.
     # Pin the complete reviewed delta before all A1-610/609 and older checks.
     a1610=old(J+name,"af6e20949841047a9f87c8911c4866eaa1801ca1")

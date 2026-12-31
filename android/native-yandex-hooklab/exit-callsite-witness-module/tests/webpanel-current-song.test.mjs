@@ -2337,3 +2337,70 @@ public final class A1611ProvenPlaybackUiHarness {
   assert.match(a1598Exit,/confirmed!=null\?confirmed:publisherId,scope,\s*confirmed!=null\?"approved":audioStatus,confirmed!=null/);
   console.log("A1_611_RENDERER_POSITIVE_ONLY_ALREADY_PLAYING_CTA_PASS");
 } finally {rmSync(a1611Dir,{recursive:true,force:true});}
+
+// A1-613: explicit STOP does not enqueue/render new playback proof or process
+// cache-key/child UI evidence. Legacy mode diagnostics and the START proof stay.
+const a1613Dir=mkdtempSync(join(tmpdir(),"celikom-a1613-"));
+try {
+  const harness=join(a1613Dir,"A1613StopUiIsolationHarness.java");
+  writeFileSync(harness,`package pro.celikom.a1exitwitness;
+public final class A1613StopUiIsolationHarness {
+  static void check(boolean value,String name){if(!value)throw new AssertionError(name);}
+  static int uiOnlyCount(ModeTransitionSourceReadWitness w) throws Exception {
+    java.lang.reflect.Field f=ModeTransitionSourceReadWitness.class.getDeclaredField("uiOnlySources");
+    f.setAccessible(true);
+    return ((java.util.List<?>)f.get(w)).size();
+  }
+  public static void main(String[] args) throws Exception {
+    String uri="https://api.celikom.com/api/v1/audio/123?ticket=synthetic-fixture";
+    String id="48591944";
+    ModeTransitionSourceReadWitness w=new ModeTransitionSourceReadWitness();
+    Object start=new Object(), nested=new Object(), stop=new Object(), untouched=new Object();
+    w.successfulDtoPatch(uri,1,id);
+    w.opened(start,uri,false,1,true);
+    w.firstPositiveRead(start,32,false,1,true);
+    check(w.hasExactUiRead(start,id,1),"START exact proof works");
+    check(w.takeUiReadWake(start,1),"START wake works");
+    w.observeUiOnlyOpen(nested,uri,1,true);
+    check(uiOnlyCount(w)==1,"START nested record");
+    // STOP still performs legacy diagnostic read/open (even if URL matches a
+    // prior exact patch); it cannot allocate or expose new UI proof.
+    String o=w.opened(stop,uri,false,2,false);
+    String r=w.firstPositiveRead(stop,32,false,2,false);
+    check(o!=null&&o.contains("OPEN_STOP")&&r!=null&&r.contains("READ_STOP"),"legacy STOP evidence retained");
+    check(!w.hasExactUiRead(stop,id,2)&&!w.takeUiReadWake(stop,2),"STOP no positive UI proof or wake");
+    w.observeUiOnlyOpen(untouched,uri,2,false);
+    check(uiOnlyCount(w)==1,"STOP no nested allocation");
+    w.opened(start,uri,false,2,false);
+    w.firstPositiveRead(start,32,false,2,false);
+    w.observeUiOnlyOpen(nested,uri,2,false);
+    check(!w.hasExactUiRead(start,id,1)&&!w.takeUiReadWake(start,2),"STOP revokes reused source UI proof");
+    check(!w.hasUnobservedUiOpen(nested,2),"STOP nested no pending UI observation");
+    // A START open in flight when the user explicitly stops: legacy captured
+    // mode is unchanged, additional UI observation is separately disabled.
+    Object race=new Object();
+    w.opened(race,uri,null,false,1,true,false);
+    w.firstPositiveRead(race,32,false,1,true);
+    check(!w.hasExactUiRead(race,id,1)&&!w.takeUiReadWake(race,1),"STOP fence blocks stale START UI frame");
+    w.successfulDtoPatch(uri,3,id);
+    w.opened(start,uri,false,3,true);
+    w.firstPositiveRead(start,32,false,3,true);
+    check(w.hasExactUiRead(start,id,3)&&w.takeUiReadWake(start,3),"fresh START proof restored");
+    System.out.println("A1_613_STOP_LEGACY_MODE_AND_FRESH_START_UI_PROOF_PASS");
+  }
+}`);
+  execFileSync("javac",["--release","17","-d",a1613Dir,
+    resolve(a1598Root,"ModeTransitionSourceReadWitness.java"),harness],{stdio:"inherit"});
+  execFileSync("java",["-cp",a1613Dir,"pro.celikom.a1exitwitness.A1613StopUiIsolationHarness"],{stdio:"inherit"});
+  for(const name of ["observeApprovedUiCatalogueStatus","queueApprovedUiPlaybackCheck","checkApprovedUiPlayback"])
+    assert.ok(a1598Exit.includes("private void "+name+"() {\n        if(ownerManualStopped)return;")
+      ||name==="queueApprovedUiPlaybackCheck"&&/private void queueApprovedUiPlaybackCheck\(\) \{\s*\/\/[^\n]*\n\s*if\(ownerManualStopped\)return;/.test(a1598Exit),name+" fenced before work");
+  assert.match(a1598Exit,/if\(enabled&&!ownerManualStopped\)return MODE_TRANSITION_READ_WITNESS\.beginUiOpen/);
+  assert.match(a1598Exit,/if\(!ownerManualStopped&&control!=null&&control\.enabled\(\)&&\(APPROVED_UI_TRANSITION\.hasWaiting/);
+  assert.match(a1598Exit,/a1476EnabledAtOpen&&!ownerManualStopped\?a1610ExactUc2Key/);
+  assert.match(a1598Exit,/if\(a1607OpenEnabled&&!ownerManualStopped\)\s*MODE_TRANSITION_READ_WITNESS\.observeUiOnlyOpen/);
+  assert.match(a1598Exit,/if\(enabled&&!ownerManualStopped\)try \{MODE_TRANSITION_READ_WITNESS\.rememberUiCacheKey/);
+  assert.match(a1598Exit,/if\(!ownerManualStopped&&a1476Control!=null&&a1476Control\.enabled\(\)\s*&&MODE_TRANSITION_READ_WITNESS\.takeUiReadWake/);
+  assert.match(a1598Exit,/witness==null\|\|witness\.ownerManualStopped/);
+  console.log("A1_613_STOP_UI_OBSERVERS_FENCED_AT_ENTRY_PASS");
+} finally {rmSync(a1613Dir,{recursive:true,force:true});}
