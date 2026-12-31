@@ -11,6 +11,8 @@
 - Подробная процедура: `docs/android/CELIKOM-A1-615-FIRST-INSTALL-PUBLIC-RELEASE-HANDOFF-20261231.md`. Runtime/audio/STOP-Start не считать PASS без реального теста.
 
 ---
+## A1-611 — 31.12.2026: PRIVATE 100.70 / 24025698 APK BUILT AND DECRYPTED; HONOR 50 TEST PENDING
+
 
 
 - **Владелец поручил:** использовать последнюю A1-615 / CELIKOM 100.74 / versionCode 24025702 целиком; все диагностические изменения оставить. Цель — один самостоятельный APK для сайта, содержащий 16 проверенных Yandex Music splits и CELIKOM module. Никаких XAPK/split installers.
