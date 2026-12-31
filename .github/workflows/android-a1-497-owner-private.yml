@@ -18,7 +18,7 @@
 # CELIKOM 100.50 / 24025678 is a higher-versionCode private UPDATE_EXISTING build over installed 100.49; public Stable remains 100.31 / 24025659.
 # Owner explicitly authorized this A1-576 private UPDATE_EXISTING build on 2026-12-27; no Stable/OTA/Floki/publication.
 # A1-584 owner authorization confirmed for 100.50: one private UPDATE_EXISTING APK only; no Stable, OTA, Floki, first-install or public release.
-name: CELIKOM A1-615 100.74 passive source-origin diagnostic candidate (UPDATE_EXISTING)
+name: CELIKOM A1-615 100.74 standalone full APK candidate (private owner build)
 env:
   CELIKOM_A1_SOURCE_VERSION_CODE: '24025702'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
@@ -297,7 +297,7 @@ jobs:
       # AUDIO ONLY: resolve publisher TrackID from the exact current source setter; never MediaSession.id for audio grants/reselect/playback.
       # STATUS ONLY: reuse existing MediaSession current-song ID after metadata NOT_INDEXED; no new detector and no audio-path use.
       # A1-556 binds FileInfo issuer evidence only after exact equality with the signed Track String field on the selected source Track object.
-      # Candidate 24025702 / 100.74 is a private UPDATE_EXISTING over installed 100.73. A1-615 adds bounded source-origin route/key fingerprints only; A1-614 snapshot export and A1-613 STOP UI isolation remain; no unrelated UI, audio, ID-A/ID-B, API, server or permission changes.
+      # Default candidate 24025702 / 100.74 is UPDATE_EXISTING over 100.73. An explicit [first-install-a1-497] marker changes only the authorization/provenance mode; the complete APK contents and permanent signer stay the same. A1-615 bounded source-origin diagnostics remain packaged.
       # A1-615 source/JVM/protected-scope checks must pass before this owner-signed build; restricted Floki intake is private staging only. No Stable/OTA publication is authorized by this build.
       CELIKOM_A1_SOURCE_VERSION_CODE: '24025702'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
@@ -687,8 +687,8 @@ jobs:
 
       # A1-405 Redroid host had Android guest APEX/init failures before any APK
       # could be installed. Do not mask an infra boot failure as an app failure.
-      # Deliver one verified signed UPDATE_EXISTING APK; owner runtime gate is
-      # explicitly NOT TESTED until the actual HONOR 50 acceptance.
+      # Deliver one verified signed standalone APK; native/audio/account runtime remains
+      # explicitly NOT TESTED until actual owner acceptance on a device.
       - name: A1-477 mandatory final signed helper+DEX+source provenance gate
         shell: bash
         run: |
@@ -851,7 +851,7 @@ jobs:
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
                "song_status_state": "A1_487_OWNER_GOLDEN_UNCHANGED_A1_491_FLOKI_CATALOGUE_IDENTITY_OWNER_UNVERIFIED",
-               "song_status_open_item": "100.74 / 24025702 A1-615 passive source-origin diagnostic UPDATE_EXISTING over installed 100.73 / 24025701. Bounded route and truncated URI/key fingerprints extend the existing OPEN/READ evidence; raw paths, signed URLs and keys are not exported. A1-614 snapshot export and A1-613 STOP UI isolation remain. HONOR 50 STOP/Start runtime acceptance pending.",
+               "song_status_open_item": "A1-615 passive source-origin diagnostics are packaged in CELIKOM 100.74 / 24025702. The owner build may be UPDATE_EXISTING over 100.73 or FRESH_INSTALL_AUTHORIZED for clean-install acceptance. Bounded route and truncated URI/key fingerprints extend existing OPEN/READ evidence; raw paths, signed URLs and keys are not exported. A1-614 snapshot export and A1-613 STOP UI isolation remain. HONOR 50 STOP/Start runtime acceptance pending.",
               "combined_changes": [
                    "GOLDEN FileInfo patcher, Cipher and signed vendor XAPK preserved byte-for-byte; original Yandex single player/queue preserved",
                    "A1-480 exact signed factory string-result mode namespace for known CELIKOM/original FileInfo URLs; no vendor cache deletion",
