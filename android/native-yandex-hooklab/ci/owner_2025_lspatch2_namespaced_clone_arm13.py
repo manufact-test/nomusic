@@ -799,7 +799,7 @@ def run(xapk):
             not build_only
             or os.getenv("CELIKOM_A1_FIRST_INSTALL_PRIVATE")!="1"
             or os.getenv("GITHUB_REF_NAME")!="main"
-            or VERSION!="24025641"
+            or VERSION!="24025702"
             or os.getenv("CELIKOM_A1_INSTALLED_CERT_SHA256","").strip()):
         stop("FRESH_INSTALL_PRIVATE_SCOPE_INVALID")
     if RESTART_TRIAL and (not build_only or
