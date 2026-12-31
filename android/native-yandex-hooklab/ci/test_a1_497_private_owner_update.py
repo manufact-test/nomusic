@@ -19,10 +19,15 @@ BUILDER=(ROOT/"ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(enco
 
 class SingleStableUpdateSafety(unittest.TestCase):
     def test_owner_provenance_python_block_compiles(self):
-        start=OWNER_WORKFLOW.index('python3 - "$RUNNER_TEMP/a1-405-build-report.json"')
-        start=OWNER_WORKFLOW.index("<<'PY'\\n",start)+len("<<'PY'\\n")
-        end=OWNER_WORKFLOW.index("\\n          PY",start)
-        source=textwrap.dedent(OWNER_WORKFLOW[start:end])
+        command=OWNER_WORKFLOW.index('python3 - "$RUNNER_TEMP/a1-405-build-report.json"')
+        marker=OWNER_WORKFLOW.index("<<'PY'",command)
+        start=OWNER_WORKFLOW.index(chr(10),marker)+1
+        body=[]
+        for line in OWNER_WORKFLOW[start:].splitlines():
+            if line.strip()=="PY":
+                break
+            body.append(line)
+        source=textwrap.dedent(chr(10).join(body))
         compile(source,"owner_release_provenance.py","exec")
 
     def test_only_accepted_stable_feed_in_app(self):
