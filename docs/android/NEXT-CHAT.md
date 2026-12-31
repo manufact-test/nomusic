@@ -7,7 +7,7 @@
 - Старый A1-514 first-install на 100.13 падал после принятия условий Яндекса. 100.13 не использовать. Новый clean-install acceptance обязателен на актуальной 100.74 до публичной публикации.
 - Release branch: `feature/android-a1-615-first-install-stable-20261231`. В нём обновляются только owner-stage/root release pins, чтобы использовать уже существующий точный A1-615 artifact. Builder и функциональный код не меняются; новый APK build не требуется.
 - Публичный Stable пока остаётся **100.73 / 24025701**. Ничего ещё не опубликовано. Сначала PR/CI → чистая установка уже существующего APK 100.74 и первый вход → owner-stage точного artifact → protected owner approval → root publication без пересборки.
-- Подробный точный порядок: `docs/android/CELIKOM-A1-615-FIRST-INSTALL-PUBLIC-RELEASE-HANDOFF-20261231.md`.
+- Подробный точный порядок: `docs/android/APK-RELEASE-PLAYBOOK.md`.
 
 ## Последний Stable — A1-614 / CELIKOM 100.73
 
