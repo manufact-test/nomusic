@@ -13,6 +13,39 @@
 - менять UI, audio, ID-A/ID-B, API, POST/Upload или соседние механизмы;
 - запускать несколько сборок «на всякий случай».
 
+## Режим следующего чата: APK-first, один проход
+
+Основная роль следующего чата — выпускать одну приватную APK по прямому поручению владельца. Обычно владелец передаёт готовый PR/commit, версию и базу установки; задача чата — корректно провести штатный release flow и передать обычный APK. Не брать на себя разработку новых функций, диагностику песен, UI/audio/API или самостоятельные улучшения. Если владелец просит только посмотреть диагностику/обсудить проблему, APK не собирать. После передачи APK остановиться и ждать следующего поручения.
+
+**Цель по скорости:** ориентир всего цикла — около 15–20 минут; сам штатный owner build ранее занимал около 8–9 минут. Это ориентир, не повод пропускать проверки. Основные причины прошлых задержек — устаревший versionCode в одном из guard-файлов и несовпадающее ожидаемое имя APK. Поэтому все версии, guards и имена файлов проверяются одним проходом ДО запуска, а не исправляются по одной ошибке за раз.
+
+### Один проход до запуска
+
+1. Одним пакетом сверить актуальный main HEAD, точный PR/head/merge commit, установленную базовую версию, последний релиз в NEXT-CHAT/ledger и свободный versionCode. Не использовать номера из памяти и не считать следующий номер автоматически свободным.
+2. Проверить, что именно указанный владельцем PR объединён и его обязательные CI checks успешны. Не объединять другие PR и не менять исходную функциональную правку.
+3. Одним поиском сверить все активные места текущей версии: CELIKOM_A1_SOURCE_VERSION_CODE в owner workflow; a1_497_prebuild_gate.py; монотонный guard/разрешённые пары в owner_2025_lspatch2_namespaced_clone_arm13.py; актуальные assertions в test_a1_497_private_owner_update.py, test_a1_498_ota_diagnostics.py, test_a1_563_idb_contribution_status.py; имя внутреннего APK, artifact name, ожидаемое имя в проверках, manifest/provenance и ledger. Сверить versionCode, release label, базовую версию и имя файла между собой. Исторические номера в старых тестах/ledger не переписывать и глобальный replace не делать.
+4. Проверить полный diff относительно текущего main: допустимы только PR владельца и необходимые release metadata/version guards. Никаких дополнительных функциональных правок, откатов, чисток «заодно» или смены процесса доставки.
+5. Проверить PR CI и доступные A1-562/A1-563 runs именно для нужного candidate commit. Owner workflow уже содержит обязательный validate-private-target-generators; не запускать отдельный дублирующий preflight, а затем второй раз ту же проверку без конкретной причины. A1-562/A1-563 — отдельные source-only проверки; они могут завершиться параллельно с owner workflow. Дождаться их SUCCESS до передачи APK, но не запускать из-за ожидания ещё одну APK-сборку.
+6. До запуска подтвердить только main, UPDATE_EXISTING, CELIKOM_A1_ALLOW_FRESH_INSTALL=0, CELIKOM_A1_FIRST_INSTALL_PRIVATE=0, прежний постоянный owner signer и отсутствие публичной публикации. Не менять Android/Yandex manifest versionName только ради CELIKOM release number: это разные значения.
+
+Если всё согласовано — запускать один owner workflow. Предпочтительный путь текущего процесса: один финальный release-prep commit с маркером [build-only-a1-497], который запускает один owner workflow; если используется workflow_dispatch, он заменяет маркерный запуск, а не дополняет его. Никогда не запускать оба способа для одной версии. На main обычный push без build marker выполняет validation, а build-and-deliver должен быть SKIPPED.
+
+### Если что-то не прошло
+
+- Не делать слепой повтор и не запускать вторую APK-сборку «на всякий случай».
+- Открыть конкретный failed job/step и его лог; определить точную причину: код/устаревший guard/имя артефакта или инфраструктура.
+- Если причина в версии или имени APK — сверить все активные места из пункта 3 за один проход, внести только необходимые точечные изменения, сохранить исторические значения, проверить полный diff и выполнить затронутые тесты один раз. После этого — один финальный owner workflow.
+- Если причина инфраструктурная — сначала проверить, не создан ли уже валидный artifact и не завершилась ли фактически сборка. Повторять только конкретный failed job и только если это не создаст вторую APK и не затронет уже готовый результат. Не перезапускать весь workflow без доказанной необходимости.
+- Если неясно, свободна ли версия, совпадает ли подпись или корректен ли artifact — остановиться и сообщить конкретный blocker, не угадывать.
+
+### Что считается готовой передачей
+
+Нужны одновременно: owner validate-private-target-generators=SUCCESS; owner build-and-deliver=SUCCESS; A1-562 и A1-563 для candidate commit — SUCCESS; ровно один ожидаемый artifact; успешная расшифровка; обычный APK с совпадающими manifest/provenance size и SHA-256; успешный apksigner verify; package pro.celikom.yandex.nativeclonelab; ожидаемый versionCode; постоянная owner-подпись; UPDATE_EXISTING поверх согласованной базы. Если build-and-deliver SKIPPED — APK не создана. Build/signature PASS не означает физический runtime PASS.
+
+После доставки — одна обязательная cleanup-проверка и обновление документов. Если cleanup commit запускает owner workflow из-за paths, допустим validate=SUCCESS + build=SKIPPED; это не повод запускать build повторно. Владелец получает именно обычный APK, не CMS/ZIP. После передачи — остановиться.
+
+---
+
 ## 1. Предрелизная сверка
 
 1. Прочитать `docs/android/NEXT-CHAT.md` и верхнюю актуальную запись `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`.
@@ -42,17 +75,16 @@
 
 ## 3. Проверки до запуска сборки
 
-До build должны быть подтверждены:
+До запуска owner workflow должны быть подтверждены:
 - все обязательные PR CI для конкретного PR — SUCCESS;
-- A1-562 — SUCCESS;
-- A1-563 — SUCCESS;
-- owner prebuild/full-diff gate — SUCCESS;
 - точный source diff допустим по `a1_497_prebuild_gate.py`;
-- версия монотонна и свободна;
+- версия монотонна и свободна, все активные version guards и ожидаемые имена APK согласованы;
 - delivery mode — строго `UPDATE_EXISTING`;
 - first-install флаги выключены;
 - signer — прежний постоянный owner signer;
 - изменения не затрагивают запрещённые области.
+
+Внутри единственного owner workflow job `validate-private-target-generators` выполняет обязательный full-diff/source/JVM/JS/protected-scope gate и должен завершиться SUCCESS до запуска зависимого `build-and-deliver`. A1-562 и A1-563 — отдельные source-only workflows: сверять их по candidate commit и дождаться SUCCESS до передачи APK; они не являются поводом запускать второй owner build.
 
 Если проверка падает:
 1. Не запускать сборку.
@@ -67,7 +99,7 @@ A1-607/608: после PR #186 и точечного обновления акт
 
 A1-609/610: PR #187 merged; A1-562/A1-563 и owner validation прошли. Owner workflow #52841199869 выполнил validate и build; first-install gate SKIPPED. APK 100.69/24025697 собрана и проверена; стандартный transport certificate восстановлен, временный ключ удалён. Runtime на HONOR 50 не подтверждён.
 
-A1-611: PR #188 merged; все PR CI, A1-562 #52852156257, A1-563 #52852156396 и owner validation #52852156288 прошли. В одном owner workflow выполнены validate (20/20) и build SUCCESS; first-install gate SKIPPED. APK 100.70/24025698 собрана, расшифрована, сверена по SHA/размеру/manifest и постоянной owner-подписи. Стандартный transport certificate восстановлен, временный recipient private key удалён. Runtime на HONOR 50 не подтверждён.
+A1-611: PR #188 merged; все PR CI, A1-562 #52852156257, A1-563 #52852156396 и owner validation #52852156288 прошли. В одном owner workflow выполнены validate (20/20) и build SUCCESS; first-install gate SKIPPED. APK 100.70/24025698 собрана, расшифрована, сверена по SHA/размеру/manifest и постоянной owner-подписи. Стандартный transport certificate восстановлен, временный recipient private key удалён. Cleanup/docs commit `2fa4a8625f712732ab71c6667f4704fa7b04406a`: owner validation SUCCESS (20/20), build SKIPPED; отдельные A1-562 #52854406747 и A1-563 #52854406849 — SUCCESS. Второй APK build не запускался. Runtime на HONOR 50 не подтверждён.
 
 ## 4. Единственный owner build
 
