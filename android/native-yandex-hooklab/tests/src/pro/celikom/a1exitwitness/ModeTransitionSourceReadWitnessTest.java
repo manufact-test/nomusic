@@ -63,6 +63,67 @@ public final class ModeTransitionSourceReadWitnessTest {
         System.out.println("A1_610_EXACT_SCOPED_CACHE_AND_OWNED_BUFFERED_OPEN_PASS");
     }
 
+    private static void testA1615DiagnosticOriginOnly() {
+        final String owned="https://api.celikom.com/api/v1/audio/77?token=never-export-this";
+        final String key="celikom-a1-mode-cache-v1-"+"a".repeat(64);
+        final String original="https://music.example/private-song-address?ticket=never-export-this";
+        java.util.concurrent.atomic.AtomicInteger reads=new java.util.concurrent.atomic.AtomicInteger();
+        Object ds=new Object(),nativeSource=new Object();
+        ModeTransitionSourceReadWitness start=new ModeTransitionSourceReadWitness();
+        start.exactSelectedSource(ds,nativeSource,1);
+        start.successfulDtoPatch(owned,1,"501");
+        String legacy=start.opened(ds,owned,key,false,1,true,true,()->{reads.incrementAndGet();return key;});
+        yes(legacy!=null&&!legacy.contains("A615"),"legacy returned open string unchanged");
+        yes(!start.firstPositiveRead(ds,1,false,1,true).contains("A615"),"legacy returned read unchanged");
+        yes(reads.get()==0,"reuse existing START key, no redundant reflection");
+        String[] good=start.drainForModeBoundary();
+        yes(good.length==2&&good[0].matches(".*_A615_R_OWN_NET_U[0-9A-F]{12}_KS[0-9A-F]{12}"),"owned URI and scoped key provenance");
+        String sameKey=good[0].substring(good[0].lastIndexOf("_KS"));
+        String factory=ModeTransitionSourceReadWitness.diagnosticCacheKeyDecision(owned,"input-private",key);
+        yes(factory.matches("U[0-9A-F]{12}_I[0-9A-F]{12}_O[0-9A-F]{12}")&&factory.length()<=64,
+            "bounded factory input/output fingerprint");
+        yes(factory.endsWith(sameKey.substring(3))&&good[0].contains("_"+factory.substring(0,13)+"_"),
+            "factory and selected open can be correlated without raw values");
+        yes(!factory.contains("input-private")&&!factory.contains(key),"factory never exports key");
+        yes(good[1].endsWith(sameKey)&&good[1].contains("_R_OWN_NET_"),"real positive read joined to the open");
+        yes(start.hasExactUiRead(ds,"501",1),"existing START proof unchanged");
+
+        // Cold STOP has no prior process's grant or UI ledger. Diagnostic
+        // key observation never makes the retained address a playback proof.
+        ModeTransitionSourceReadWitness stop=new ModeTransitionSourceReadWitness();
+        Object cached=new Object();
+        stop.exactSelectedSource(cached,new Object(),1);
+        for(int i=0;i<12;i++){
+            stop.opened(cached,"file:///synthetic-cache/never-export-this",null,false,0,false,false,
+                ()->{reads.incrementAndGet();return key;});
+            stop.firstPositiveRead(cached,1,false,0,false);
+        }
+        yes(reads.get()==3,"only three bounded stored opens inspect STOP key");
+        String[] stopped=stop.drainForModeBoundary();
+        yes(stopped.length==6,"same bounded six open/read events");
+        for(String row:stopped) {
+            yes(row.contains("_R_FILE_")&&row.endsWith(sameKey),"same key cold file-backed read fingerprint");
+            yes(row.length()<=190&&row.matches("[A-Z0-9_-]+"),"compatible durable export");
+            yes(!row.contains("never-export-this")&&!row.contains(key),"no raw paths/keys");
+        }
+        yes(!stop.hasExactUiRead(cached,"501",0)&&!stop.hasSelectedCelikomPositiveRead(1,0),"no STOP UI or audio proof");
+        Object reusedAddress=new Object();
+        stop.opened(reusedAddress,owned,null,false,0,false,false,()->key);
+        stop.firstPositiveRead(reusedAddress,1,false,0,false);
+        Object external=new Object();
+        stop.opened(external,original,null,false,0,false,false,()->"unscoped-private-key");
+        stop.firstPositiveRead(external,1,false,0,false);
+        Object failure=new Object();
+        stop.opened(failure,"content://synthetic/private",null,false,0,false,false,()->{throw new IllegalStateException("test");});
+        stop.firstPositiveRead(failure,1,false,0,false);
+        String[] other=stop.drainForModeBoundary();
+        yes(other.length==6&&other[0].contains("_R_OWN_NET_")&&other[1].endsWith(sameKey),"retained owned address distinct from local file");
+        yes(other[2].matches(".*_R_OTHER_NET_U[0-9A-F]{12}_KP[0-9A-F]{12}"),"external URL with plain key distinct");
+        yes(other[4].contains("_R_CONTENT_")&&other[5].endsWith("_KXNONE"),"diagnostic-only key failure is harmless");
+        for(String row:other)yes(!row.contains("never-export-this")&&!row.contains("unscoped-private-key"),"no raw private values");
+        System.out.println("A1_615_BOUNDED_SOURCE_ORIGIN_DIAGNOSTIC_ONLY_PASS");
+    }
+
     public static void main(String[] args) {
         ModeTransitionSourceReadWitness w=new ModeTransitionSourceReadWitness();
         String grant="https://api.celikom.com/api/v1/audio/2010?ticket=never-export-this";
@@ -147,6 +208,7 @@ public final class ModeTransitionSourceReadWitnessTest {
         }
         yes(seen<=48,"bounded event stream");
         testA1610OwnedReadPaths();
+        testA1615DiagnosticOriginOnly();
         System.out.println("A1_476_FIRST_READ_WITNESS_PASS");
     }
 }

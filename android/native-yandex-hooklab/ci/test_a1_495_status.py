@@ -20,6 +20,17 @@ def without_a1_603_ui_only_delta(name, text):
     the exact restored checkpoint.
     """
     import difflib, hashlib
+    # A1-615 adds bounded diagnostic route/key evidence ONLY to the legacy
+    # durable export. Returned OPEN/READ strings and UI/audio proof stay intact.
+    a1614=old(J+name,"4077aa1765f373f24d456d14b55533ad5f9ba2b7")
+    provenance_delta="".join(difflib.unified_diff(a1614.splitlines(keepends=True),
+                                        text.splitlines(keepends=True),n=0))
+    provenance_expected={
+        "ModeTransitionSourceReadWitness.java":"83c06b587c93e7e8f72e5a4e12c89f7cbb7a3993dbd80ebb9199d9c3a529f36a",
+        "ExitCallsiteWitness.java":"ec886abc09d07c55992d7b05f53597e414d1cf3c015740807300beb5707c056f",
+    }
+    assert hashlib.sha256(provenance_delta.encode()).hexdigest()==provenance_expected[name], "A1-615 exact diagnostic-only delta changed"
+    text=a1614
     # A1-613 isolates only the new UI playback observation in explicit STOP.
     # Pin this entire reviewed delta, then run all historical audio audits unchanged.
     a1611=old(J+name,"01b924b82c64060a381fc532ee7fcb378867bc47")
