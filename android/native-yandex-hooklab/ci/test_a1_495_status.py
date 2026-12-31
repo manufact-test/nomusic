@@ -666,8 +666,15 @@ class A1495(unittest.TestCase):
             "NativeIdBCurrentSongIdentity","NativeIdBSubmissionWait",
             "NativeTrackContributionPresence","NativeOwnerSession",
             "NativeSuggestionReceiptScope","NativeIdBStatusReadLatch",
-            "NativeApprovedSongSourceRefreshGate","ModeTransitionSourceReadWitness")}
+            "NativeApprovedSongSourceRefreshGate","ModeTransitionSourceReadWitness",
+            "DiagnosticSessionBuffer")}
         self.assertEqual(java,expected)
+        # A1-614: exact reviewed export-only change. All prior playback,
+        # ID-A/ID-B, UI and owner-control comparisons below remain unchanged.
+        self.assertEqual(git("rev-parse","0c539f121aa769682496dc6bee1d5e891af97eb0:"+J+"DiagnosticSessionBuffer.java"),
+                         "99f6ac0d15215b4c1859c375b620fbe63d319f3d")
+        self.assertEqual(git("rev-parse","HEAD:"+J+"DiagnosticSessionBuffer.java"),
+                         "c42a3d046547792fa2356f159e8687071968c242")
         # A1-571 approves the exact account-scoped transient-proof submission integration.
         # The contribution store and bounded wait remain pinned to their prior approved sources.
         self.assertEqual(git("rev-parse","c801434390f22ffb376da7a36671d6557e4c1060:"+J+"NativeCelikomBackgroundPresence.java"),

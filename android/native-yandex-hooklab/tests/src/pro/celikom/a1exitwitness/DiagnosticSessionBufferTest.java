@@ -1,7 +1,13 @@
 package pro.celikom.a1exitwitness;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class DiagnosticSessionBufferTest {
     private static void check(boolean value, String label) {
@@ -89,6 +95,86 @@ public final class DiagnosticSessionBufferTest {
         String utf8Text = new String(utf8Out.toByteArray(),StandardCharsets.UTF_8);
         check(!utf8Text.contains("\uFFFD") && utf8Text.contains("_TRUNCATED_EVENTS_1"),
             "TRUNCATION_KEEPS_VALID_UTF8");
+        testSlowExportDoesNotBlockAppend();
         System.out.println("MAINLINE_DIAGNOSTIC_SESSION_BUFFER_PASS");
+    }
+
+    private static void testSlowExportDoesNotBlockAppend() throws Exception {
+        DiagnosticSessionBuffer buffer = new DiagnosticSessionBuffer();
+        buffer.start();
+        buffer.append("event=MAINLINE_PLAYBACK_TRACE;stage=FILEINFO_REQUEST;outcome=OK;thread=OTHER");
+        ByteArrayOutputStream expected = new ByteArrayOutputStream();
+        buffer.writeTo(expected, "MAIN");
+
+        CountDownLatch sinkEntered = new CountDownLatch(1);
+        CountDownLatch releaseSink = new CountDownLatch(1);
+        CountDownLatch appended = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        ByteArrayOutputStream actual = new ByteArrayOutputStream();
+        OutputStream slowSink = new OutputStream() {
+            private void awaitRelease() throws IOException {
+                sinkEntered.countDown();
+                try {
+                    if (!releaseSink.await(10, TimeUnit.SECONDS))
+                        throw new IOException("TEST_SINK_TIMEOUT");
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException(interrupted);
+                }
+            }
+            @Override public void write(int value) throws IOException {
+                awaitRelease();
+                actual.write(value);
+            }
+            @Override public void write(byte[] bytes, int offset, int count) throws IOException {
+                awaitRelease();
+                actual.write(bytes, offset, count);
+            }
+        };
+        Thread exporter = new Thread(() -> {
+            try { buffer.writeTo(slowSink, "MAIN"); }
+            catch (Throwable problem) { failure.compareAndSet(null, problem); }
+        }, "test-slow-diagnostic-output");
+        String later = "event=MAINLINE_PLAYBACK_TRACE;stage=FILEINFO_GRANT;outcome=OK;thread=OTHER";
+        Thread writer = new Thread(() -> {
+            try { buffer.append(later); appended.countDown(); }
+            catch (Throwable problem) { failure.compareAndSet(null, problem); }
+        }, "test-continued-diagnostic-append");
+        exporter.setDaemon(true);
+        writer.setDaemon(true);
+        exporter.start();
+        boolean appendWhileSinkBlocked;
+        try {
+            check(sinkEntered.await(5, TimeUnit.SECONDS), "SLOW_SINK_ENTERED");
+            writer.start();
+            appendWhileSinkBlocked = appended.await(3, TimeUnit.SECONDS);
+        } finally {
+            releaseSink.countDown();
+            exporter.join(5000);
+            writer.join(5000);
+        }
+        check(!exporter.isAlive() && !writer.isAlive(), "EXPORT_THREADS_FINISHED");
+        if (failure.get() != null) throw new AssertionError("EXPORT_THREAD_FAILURE", failure.get());
+        check(appendWhileSinkBlocked, "A1_614_APPEND_MUST_NOT_WAIT_FOR_FILE_OUTPUT");
+        check(Arrays.equals(expected.toByteArray(), actual.toByteArray()),
+            "A1_614_EXPORT_IS_BYTE_EXACT_AT_SNAPSHOT_BOUNDARY");
+        ByteArrayOutputStream after = new ByteArrayOutputStream();
+        buffer.writeTo(after, "MAIN");
+        check(after.toString(StandardCharsets.UTF_8.name()).contains(later),
+            "A1_614_LATER_EVENT_RETAINED_FOR_NEXT_EXPORT");
+        try {
+            buffer.writeTo(new OutputStream() {
+                @Override public void write(int value) throws IOException {
+                    throw new IOException("TEST_OUTPUT_FAILURE");
+                }
+            }, "MAIN");
+            throw new AssertionError("A1_614_OUTPUT_ERROR_MUST_PROPAGATE");
+        } catch (IOException expectedFailure) {
+            check("TEST_OUTPUT_FAILURE".equals(expectedFailure.getMessage()), "OUTPUT_FAILURE_UNCHANGED");
+        }
+        ByteArrayOutputStream retry = new ByteArrayOutputStream();
+        buffer.writeTo(retry, "MAIN");
+        check(Arrays.equals(after.toByteArray(), retry.toByteArray()), "A1_614_FAILED_EXPORT_DOES_NOT_MUTATE_BUFFER");
+        System.out.println("A1_614_DIAGNOSTIC_SNAPSHOT_WITHOUT_OUTPUT_LOCK_PASS");
     }
 }

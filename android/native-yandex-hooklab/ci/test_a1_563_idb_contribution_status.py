@@ -653,6 +653,9 @@ def main():
         # Existing main-only owner release runbook (2a8c61a35); documentation, no functional scope change.
         "docs/android/APK-RELEASE-PLAYBOOK.md",
         "docs/android/NEXT-CHAT.md",
+        # A1-614: diagnostic snapshot only, no ID-A/ID-B or audio changes.
+        "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java",
         # A1-613 STOP UI isolation release candidate alignment; release infrastructure only.
         ".github/scripts/android-a1-497-release-contract.py",
         ".github/scripts/floki-a1-497-root-promote.sh",

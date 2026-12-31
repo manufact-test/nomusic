@@ -8,6 +8,9 @@ BASE="912db04859785b414d94b40e32ced8d468d28e3a"
 BRANCH="main"
 J="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/"
 ALLOWED={
+    # A1-614: only a bounded diagnostic snapshot, no playback/ID/UI change.
+    J+"DiagnosticSessionBuffer.java",
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java",
     J+"NativeOwnerUpdateCenter.java",
     J+"NativeCelikomWebPanel.java",
     J+"NativeOwnerControlPlane.java",

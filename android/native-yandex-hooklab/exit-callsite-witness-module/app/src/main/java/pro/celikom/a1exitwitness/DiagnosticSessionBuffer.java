@@ -111,8 +111,17 @@ final class DiagnosticSessionBuffer {
         return totalEvents > 0L;
     }
 
-    synchronized void writeTo(OutputStream output, String section) throws IOException {
+    void writeTo(OutputStream output, String section) throws IOException {
         if (output == null) throw new IllegalArgumentException("OUTPUT_REQUIRED");
+        // A1-614: freeze the exact bounded TXT under the session monitor, then
+        // release it before any caller-owned (potentially slow) output I/O.
+        java.io.ByteArrayOutputStream snapshot = new java.io.ByteArrayOutputStream();
+        writeSnapshotTo(snapshot, section);
+        snapshot.writeTo(output);
+    }
+
+    private synchronized void writeSnapshotTo(java.io.ByteArrayOutputStream output,
+            String section) throws IOException {
         byte[] first = prefix.toByteArray();
         output.write(first);
         if (tailDroppedBytes > 0L) {
