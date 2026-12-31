@@ -984,6 +984,7 @@ jobs:
           echo A1_497_RESTRICTED_FLOKI_PRIVATE_INTAKE_SHA256_VERIFIED_NO_PUBLICATION
 
       - name: Encrypt the APK for public repository artifact transport
+        # A1-615: CMS recipient public certificate is paired with the owner-provided PKCS#12; its private half stays outside the repository.
         shell: bash
         env:
           CELIKOM_A1_PRIVATE_DELIVERY_CERT: |
