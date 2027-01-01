@@ -36,6 +36,23 @@ final class Metrics
         foreach($s->fetchAll() as $row) $downloads[$row['kind']]=(int)$row['n'];
         return ['from'=>$from,'to'=>$to,'accounts'=>$total,'multiple'=>$multi,'platforms'=>$platforms,'downloads'=>$downloads];
     }
+    public function daily(string $from,string $to): array
+    {
+        $start=self::midnight($from);$end=self::midnight($to);
+        if($start>$end||$start->diff($end)->days>62)throw new \InvalidArgumentException('invalid_range');
+        $rows=[];for($day=$start;$day<=$end;$day=$day->modify('+1 day')){
+            $date=$day->format('Y-m-d');$rows[$date]=['from'=>$date,'to'=>$date,'accounts'=>0,'multiple'=>0,'platforms'=>array_fill_keys(ActivitySpool::PLATFORMS,0),'downloads'=>array_fill_keys(self::DOWNLOAD_KINDS,0)];
+        }
+        $s=$this->pdo->prepare("SELECT activity_day,COUNT(*) AS accounts,
+            SUM(w) AS windows,SUM(a) AS android,SUM(e) AS extension,SUM(x) AS unknown,SUM(w+a+e>1) AS multiple FROM (
+            SELECT activity_day,user_id,MAX(platform='windows') AS w,MAX(platform='android') AS a,
+            MAX(platform='extension') AS e,MAX(platform='unknown') AS x
+            FROM product_activity_days WHERE activity_day BETWEEN ? AND ? GROUP BY activity_day,user_id) AS per_account GROUP BY activity_day");
+        $s->execute([$from,$to]);foreach($s->fetchAll() as $row){$date=$row['activity_day'];$rows[$date]['accounts']=(int)$row['accounts'];$rows[$date]['multiple']=(int)$row['multiple'];foreach(ActivitySpool::PLATFORMS as $p)$rows[$date]['platforms'][$p]=(int)$row[$p];}
+        $s=$this->pdo->prepare('SELECT activity_day,kind,completed FROM product_download_days WHERE activity_day BETWEEN ? AND ?');
+        $s->execute([$from,$to]);foreach($s->fetchAll() as $row)$rows[$row['activity_day']]['downloads'][$row['kind']]=(int)$row['completed'];
+        return array_reverse($rows,true);
+    }
     public function hour(int $hour): array
     {
         $s=$this->pdo->prepare('SELECT platform,COUNT(DISTINCT user_id) AS n FROM product_activity_days WHERE last_hour=? GROUP BY platform');

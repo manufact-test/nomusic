@@ -67,7 +67,10 @@ final class ActivitySpool
             $stat=fstat($fp);
             $line=$userId.' '.$platform."\n";
             if (!$stat || ($stat['mode']&0170000)!==0100000 || $stat['size']+strlen($line)>self::MAX_BYTES) return false;
-            return @fwrite($fp,$line)===strlen($line);
+            if (@fwrite($fp,$line)===strlen($line)) return true;
+            // Avoid leaving a partial record if the filesystem reports a short write.
+            @ftruncate($fp,(int)$stat['size']);
+            return false;
         } finally { @flock($fp,LOCK_UN); fclose($fp); }
     }
 }

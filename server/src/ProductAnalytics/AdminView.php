@@ -39,6 +39,12 @@ final class AdminView
             if(time()-$snapshot['generated_at']>7200)$html.='<p class="muted">Сводка устарела. Сбор или обработка могли прерваться.</p>';
             $periods=[];foreach(['today'=>'Сегодня','week'=>'7 дней','days30'=>'30 дней','month'=>'Месяц'] as $key=>$label)$periods[$label]=$snapshot['periods'][$key];
             $html.=self::table($periods);
+            $daily=$snapshot['daily']??[];
+            if(is_array($daily)&&$daily){
+                $earliest=Metrics::date((int)$snapshot['started_at']);
+                $daily=array_filter($daily,static fn($row,$day)=>$day>=$earliest,ARRAY_FILTER_USE_BOTH);
+                if($daily)$html.='<details><summary>По дням · последние 30 дней</summary>'.self::table($daily).'</details>';
+            }
             $hour=$snapshot['last_hour'];$html.='<p><strong>За последний обработанный час:</strong> '.(int)$hour['accounts'].' аккаунтов, '.self::e(self::time((int)$hour['hour'])).'–'.self::e(self::time((int)$hour['hour']+3600)).' МСК. </p>';
             $html.='<p><small>Платформы определяются по признакам существующего клиента. Один аккаунт может использовать несколько платформ; общий итог без дублей. '
                 .'Скачивания: только полные ответы HTTP 200; возобновлённые частичные передачи не учитываются. Файл релиза используется и обновлением, и прямой ссылкой; это не подтверждение установки.</small></p>';

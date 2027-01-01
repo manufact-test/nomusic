@@ -55,6 +55,7 @@ $oldHour=$hour-3600;$day=Metrics::date($oldHour);$oldQ=$dir.'/activity-'.gmdate(
 $fp=fopen($oldQ,'wb');for($i=100000;$i<110000;++$i){fwrite($fp,"$i windows\n$i windows\n");if($i%2===0)fwrite($fp,"$i android\n");}fclose($fp);
 $fixture=file_get_contents($oldQ);$start=microtime(true);$collector=new Collector($pdo);check($collector->activity($dir,$hour),'batch ingest');$metrics=new Metrics($pdo);$m=$metrics->range($day,$day);
 check($m['accounts']===10000&&$m['platforms']['windows']===10000&&$m['platforms']['android']===5000&&$m['multiple']===5000,'distinct and multi-platform');
+check($metrics->daily($day,$day)[$day]===$m,'cached daily aggregation matches exact range');
 file_put_contents($oldQ,$fixture);check($collector->activity($dir,$hour)&&$metrics->range($day,$day)===$m,'replayed spool idempotent');
 echo 'PASS 10,000 account batch + replay + period counts in '.round(microtime(true)-$start,3)." seconds\n";
 file_put_contents($config['product_analytics_download_log'],$record."$now|android_site|206|1234|1234|OK\n");check($collector->downloads($config['product_analytics_download_log']),'download ingest');check($collector->downloads($config['product_analytics_download_log']),'replay');

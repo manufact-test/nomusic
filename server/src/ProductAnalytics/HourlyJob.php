@@ -34,7 +34,7 @@ final class HourlyJob
             }
             // Publish a small, atomic read model. No automatic admin polling.
             ArchiveStore::atomicJson($dir.'/snapshot.json',['schema'=>1,'generated_at'=>$now,'started_at'=>$started,'through'=>$closed,
-                'periods'=>$periods,'last_hour'=>$metrics->hour($closed-3600)]);
+                'periods'=>$periods,'daily'=>$metrics->daily($today->modify('-29 days')->format('Y-m-d'),$date),'last_hour'=>$metrics->hour($closed-3600)]);
             // Catch up at most three closed months per run. Failure keeps work data intact.
             $month=Metrics::midnight(substr(Metrics::date($started),0,7).'-01');$made=0;
             $existing=array_fill_keys($archives->months(),true);
