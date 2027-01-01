@@ -5,6 +5,9 @@ on:
       - 'server/src/ProductAnalytics/**'
       - 'server/tests/product-analytics.php'
       - 'server/tests/product-analytics-nginx.py'
+      - 'server/tests/product-analytics-layout.php'
+      - 'server/tests/product-analytics-layout.mjs'
+      - 'server/src/Admin/admin-style.css'
       - 'server/deploy/product-analytics/**'
       - 'server/migrations/024_product_analytics.sql'
       - '.github/workflows/celikom-product-analytics.yml'
@@ -54,3 +57,5 @@ jobs:
             sudo apt-get install -y --no-install-recommends nginx
           fi
           python3 server/tests/product-analytics-nginx.py
+      - name: Verify actual analytics overview and daily table in Chromium
+        run: node server/tests/product-analytics-layout.mjs
