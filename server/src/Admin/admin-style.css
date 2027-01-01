@@ -346,3 +346,14 @@ input:not([type=checkbox]):focus-visible,select:focus-visible,textarea:focus-vis
 .bulk-danger-note{border:1px solid #e8a8a0;border-radius:10px;padding:14px;background:#fff4f1;color:#913f34}
 .bulk-results{max-width:850px;overflow-wrap:anywhere}
 @media(max-width:640px){.bulk-bar{padding:14px}.bulk-tools,.bulk-actions{display:grid;grid-template-columns:1fr 1fr}.bulk-tools button{white-space:normal;text-align:center}.bulk-actions{grid-template-columns:1fr}.bulk-actions button,.bulk-confirm-form button{width:100%}.bulk-card-check{padding:7px}.bulk-review-list{max-height:290px}}
+
+/* Product analytics: readable, horizontally scrollable tables, scoped to this panel. */
+.product-analytics .product-analytics-scroll{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:auto}
+.product-analytics .product-analytics-scroll:focus-visible{outline:3px solid #66e0bf;outline-offset:2px}
+.product-analytics .product-analytics-scroll table{width:max-content;min-width:100%;table-layout:auto;font-size:15px}
+.product-analytics .product-analytics-scroll th,.product-analytics .product-analytics-scroll td{padding:14px 18px;white-space:nowrap;overflow-wrap:normal;word-break:normal;vertical-align:middle;font-size:15px;line-height:1.45}
+.product-analytics .product-analytics-scroll thead th{font-size:14px;letter-spacing:0;font-weight:700}
+.product-analytics .product-analytics-hour{margin:14px 0 8px}
+.product-analytics details>summary{cursor:pointer}
+.product-analytics .product-analytics-help{margin:0 0 14px;color:#62766d;font-size:13px}
+.product-analytics .product-analytics-help p{margin:6px 0 0}
