@@ -36,7 +36,10 @@ trap rollback EXIT
 [[ $(id -u) == 0 && -d "$APP" && ! -L "$APP" && -f "$APP/.env" && ! -L "$APP/.env" ]]
 exec 9>/run/lock/celikom-product-analytics-stage.lock
 flock -n 9
-[[ ! -e "$BACKUP" && ! -L "$BACKUP" ]]
+[[ -d "$BACKUP" && ! -L "$BACKUP" && -f "$BACKUP/db-before.sql.gz" ]]
+gzip -t "$BACKUP/db-before.sql.gz"
+for f in "${old[@]}"; do cmp -s "$BACKUP/$f" "$APP/$f" || exit 65; done
+cmp -s "$BACKUP/api.env" "$APP/.env"
 nginx -t
 nginx -T > "$STAGE/nginx.txt" 2>/dev/null
 grep -Fq "root $APP/public;" "$STAGE/nginx.txt"
@@ -61,8 +64,8 @@ src/Auth/AuthService.php 67f485729c31a05e7c0bc0f49ab899262df34a41
 src/Admin/AdminPanel.php 5ec158cfdd3b4e08f18d1b81a3339e63ef8fab3b
 OLD_BLOBS
 [[ "$drift" == 0 ]] || exit 65
-for f in "${new[@]}"; do [[ ! -e "$APP/$f" && ! -L "$APP/$f" ]] || { echo "PRODUCT_ANALYTICS_UNEXPECTED_EXISTING $f"; exit 65; }; done
-[[ ! -e "$APP/src/ProductAnalytics" && ! -L "$APP/src/ProductAnalytics" ]]
+for f in "${new[@]}"; do [[ -f "$APP/$f" && ! -L "$APP/$f" ]] || { echo "PRODUCT_ANALYTICS_RECOVERY_MISSING $f"; exit 65; }; done
+[[ -d "$APP/src/ProductAnalytics" && ! -L "$APP/src/ProductAnalytics" ]]
 if grep -Eq '^\s*(FEATURE_PRODUCT_ANALYTICS|PRODUCT_ANALYTICS_DIR|PRODUCT_ANALYTICS_DOWNLOAD_LOG)\s*=' "$APP/.env"; then
  echo PRODUCT_ANALYTICS_EXISTING_ENV_REVIEW; exit 65
 fi
@@ -97,6 +100,7 @@ print('LIVE_APPLICATION_AUTH_ANCHOR_REVERSE_EXACT_PASS')
 APPLICATION_ONLY
 while read -r f expected; do
  if [[ "$f" != config/app.php && "$f" != src/Application.php ]]; then [[ "$(git hash-object "$STAGE/files/server/$f")" == "$expected" ]]; else echo "PRODUCT_ANALYTICS_ADAPTED_HASH $f $(git hash-object "$STAGE/files/server/$f")"; fi
+ if [[ " ${new[*]} " == *" $f "* ]]; then cmp -s "$APP/$f" "$STAGE/files/server/$f"; fi
  if [[ "$f" == *.php ]]; then php -l "$STAGE/files/server/$f"; fi
 done <<'NEW_BLOBS'
 config/app.php ad1c75b5091914246f224b7057183506c732b696
@@ -117,27 +121,39 @@ read -r DB_NAME < <(runuser -u www-data -- php -r 'require $argv[1]."/bootstrap.
 [[ "$DB_NAME" == celikom_cutover_20261124 ]]
 runuser -u www-data -- php -r '
  require $argv[1]."/bootstrap.php";$p=Celikom\Database\Connection::open(require $argv[1]."/config/app.php");
- foreach(glob($argv[1]."/migrations/*.sql") as $f){$q=$p->prepare("SELECT sha256 FROM schema_migrations WHERE version=?");$q->execute([basename($f)]);$h=$q->fetchColumn();if(!is_string($h)||!hash_equals($h,hash_file("sha256",$f)))exit(4);}
- $q=$p->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN (\x27product_activity_days\x27,\x27product_download_days\x27,\x27product_download_offsets\x27)");if((int)$q->fetchColumn()!==0)exit(5);
+ foreach(glob($argv[1]."/migrations/*.sql") as $f){if(basename($f)==="024_product_analytics.sql")continue;$q=$p->prepare("SELECT sha256 FROM schema_migrations WHERE version=?");$q->execute([basename($f)]);$h=$q->fetchColumn();if(!is_string($h)||!hash_equals($h,hash_file("sha256",$f)))exit(4);}
+ $q=$p->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN (\x27product_activity_days\x27,\x27product_download_days\x27,\x27product_download_offsets\x27)");if((int)$q->fetchColumn()!==0)exit(5);$q=$p->query("SELECT COUNT(*) FROM schema_migrations WHERE version=\x27024_product_analytics.sql\x27");if((int)$q->fetchColumn()!==0)exit(6);
  echo "PRIOR_MIGRATIONS_AND_NEW_TABLE_ABSENCE_PASS\n";
 ' "$APP"
-# Exact old files and private consistent database backup.
-mkdir -m 700 "$BACKUP"
-for f in "${old[@]}"; do mkdir -p "$BACKUP/$(dirname "$f")"; cp -a -- "$APP/$f" "$BACKUP/$f"; done
-cp -a -- "$APP/.env" "$BACKUP/api.env"
+# The previous protected stage already took and checked a complete backup before any mutation.
+gzip -t "$BACKUP/db-before.sql.gz"
+echo PRODUCT_ANALYTICS_EXISTING_PRIVATE_BACKUP_VERIFIED
 CTR=celikom-mdb-check-20261122
 [[ "$(docker inspect --format '{{.State.Running}}' "$CTR")" == true ]]
-docker exec "$CTR" sh -c '
+# Runtime deliberately lacks CREATE. Run ONLY checksummed additive 024 using the existing DB administrator,
+# never grant runtime DDL or unlock any old table. The standard migration lock shares the same SQL connection.
+root_sql(){ docker exec -i "$CTR" sh -c '
  if [ -n "${MARIADB_ROOT_PASSWORD_FILE:-}" ]; then MYSQL_PWD=$(cat "$MARIADB_ROOT_PASSWORD_FILE")
  elif [ -n "${MYSQL_ROOT_PASSWORD_FILE:-}" ]; then MYSQL_PWD=$(cat "$MYSQL_ROOT_PASSWORD_FILE")
  elif [ -n "${MARIADB_ROOT_PASSWORD:-}" ]; then MYSQL_PWD=$MARIADB_ROOT_PASSWORD
  else exit 2; fi
  export MYSQL_PWD
- exec mariadb-dump --single-transaction --quick --skip-lock-tables --routines --events --triggers -uroot "$1"
-' sh "$DB_NAME" | gzip -c > "$BACKUP/db-before.sql.gz"
-gzip -t "$BACKUP/db-before.sql.gz"
-test -s "$BACKUP/db-before.sql.gz"
-echo PRODUCT_ANALYTICS_PRIVATE_BACKUP_VERIFIED
+ exec mariadb --batch --skip-column-names -uroot "$1"
+' sh "$DB_NAME"; }
+hash=$(sha256sum "$STAGE/files/server/migrations/024_product_analytics.sql" | cut -d' ' -f1)
+[[ "$hash" =~ ^[a-f0-9]{64}$ ]]
+{
+ printf "DELIMITER //\nBEGIN NOT ATOMIC IF COALESCE(GET_LOCK('celikom_schema_migration',10),0)<>1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='migration_lock_unavailable'; END IF; END//\nDELIMITER ;\nSELECT IS_USED_LOCK('celikom_schema_migration')=CONNECTION_ID();\n"
+ cat "$STAGE/files/server/migrations/024_product_analytics.sql"
+ printf "\nINSERT INTO schema_migrations(version,sha256) VALUES('024_product_analytics.sql','%s');\nSELECT RELEASE_LOCK('celikom_schema_migration');\n" "$hash"
+} | root_sql > "$STAGE/migration-result.txt"
+[[ "$(cat "$STAGE/migration-result.txt")" == $'1\n1' ]]
+echo PRODUCT_ANALYTICS_ROOT_ADDITIVE_MIGRATION_PASS
+# Check runtime CRUD on analytics tables in a rolled-back transaction. No customer data changes.
+runuser -u www-data -- php -r '
+ require $argv[1]."/bootstrap.php";$p=Celikom\Database\Connection::open(require $argv[1]."/config/app.php");$p->beginTransaction();
+ try{$p->exec("INSERT INTO product_activity_days VALUES (\x272024-01-01\x27,999999999,\x27unknown\x27,1704067200)");$p->exec("UPDATE product_activity_days SET last_hour=1704070800 WHERE user_id=999999999");$p->exec("DELETE FROM product_activity_days WHERE user_id=999999999");$p->query("SELECT COUNT(*) FROM product_download_days")->fetchColumn();$p->query("SELECT COUNT(*) FROM product_download_offsets")->fetchColumn();$p->rollBack();echo "PRODUCT_ANALYTICS_RUNTIME_CRUD_ROLLEDBACK\n";}catch(Throwable $e){if($p->inTransaction())$p->rollBack();throw $e;}
+' "$APP"
 applied=1
 # Install new class files and migration before changing any existing caller.
 ref="$APP/src/Auth/AuthService.php"
@@ -156,7 +172,7 @@ temp=$(mktemp "$APP/.product-env-XXXXXXXX")
 cp -a -- "$APP/.env" "$temp"
 printf '\nFEATURE_PRODUCT_ANALYTICS=0\nPRODUCT_ANALYTICS_DIR=/srv/celikom-product-analytics\nPRODUCT_ANALYTICS_DOWNLOAD_LOG=/var/log/celikom-product/downloads.log\n' >> "$temp"
 mv -fT "$temp" "$APP/.env"
-runuser -u www-data -- php "$APP/bin/migrate.php"
+echo PRODUCT_ANALYTICS_MIGRATED_BY_EXISTING_DB_ADMIN_ONLY
 runuser -u www-data -- php -r 'require $argv[1]."/bootstrap.php";$c=require $argv[1]."/config/app.php";if($c["product_analytics_enabled"]!==false)exit(1);$p=Celikom\Database\Connection::open($c);$q=$p->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN (\x27product_activity_days\x27,\x27product_download_days\x27,\x27product_download_offsets\x27)");if((int)$q->fetchColumn()!==3)exit(2);echo "FEATURE_OFF_ADDITIVE_SCHEMA_PASS\n";' "$APP"
 systemctl reload php8.3-fpm.service
 systemctl is-active --quiet php8.3-fpm.service
