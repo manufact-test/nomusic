@@ -187,8 +187,10 @@ final class AuthService
         $update->execute([$row['user_id']]);
         if ($update->rowCount() === 1) $this->event((int)$row['user_id'], 'first_activation');
         $this->event((int)$row['user_id'], 'celikom_started');
-        return ['ok' => true] + ($trial === null ? [] : ['trial' => $trial,
+        $response=['ok' => true] + ($trial === null ? [] : ['trial' => $trial,
             'entitlement' => (new \Celikom\Entitlement\EntitlementService($this->pdo, (bool)($this->config['paid_entitlement_enabled'] ?? false)))->check((int)$row['user_id'])->json()]);
+        $this->observeProductContact((int)$row['user_id']);
+        return $response;
     }
 
     /** Confirmation of email is the only path that activates a new account session. */
@@ -296,9 +298,19 @@ final class AuthService
 
     private function sessionResponse(int $userId, string $email, string $access, string $refresh): array
     {
-        return ['user' => ['id' => $userId, 'email' => $email, 'status' => 'active'],
+        $response=['user' => ['id' => $userId, 'email' => $email, 'status' => 'active'],
             'access_token' => $access, 'refresh_token' => $refresh,
             'token_type' => 'Bearer', 'expires_in' => self::ACCESS_SECONDS];
+        $this->observeProductContact($userId);
+        return $response;
+    }
+
+    private function observeProductContact(int $userId): void
+    {
+        try {
+            $observer=$this->config['product_activity_observer']??null;
+            if ($observer instanceof \Closure) $observer($userId);
+        } catch (\Throwable) { /* optional after-response analytics */ }
     }
 
     private static function issueTokens(): array

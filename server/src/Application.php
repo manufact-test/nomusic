@@ -127,7 +127,13 @@ final class Application
             if (!($this->config['auth_enabled'] ?? false)) {
                 return Response::json(404, ['error' => 'not_found']);
             }
-            return (new AuthController(new AuthService($this->database(), $this->config)))
+            $authConfig=$this->config;
+            // Optional observer is scoped to existing auth contacts only. Never the audio route.
+            if (in_array($path,['/api/v1/auth/login','/api/v1/auth/verify-email','/api/v1/auth/refresh','/api/v1/auth/activate'],true)) {
+                try { $authConfig['product_activity_observer']=\Celikom\ProductAnalytics\ActivitySpool::observer($authConfig,$headers); }
+                catch (\Throwable) { /* telemetry must not affect auth */ }
+            }
+            return (new AuthController(new AuthService($this->database(), $authConfig)))
                 ->handle($method, $path, $headers, $body);
         }
         if ($path === '/api/v1/update-delivery') {
