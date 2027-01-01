@@ -29,7 +29,7 @@ $q=$dir.'/activity-'.gmdate('YmdH',$now).'.queue';check(file_get_contents($q)===
 $lock=fopen($q,'ab');flock($lock,LOCK_EX);check(!ActivitySpool::append($config,321,'windows',$now),'contended lock does not wait');flock($lock,LOCK_UN);fclose($lock);unlink($q);
 $record="$now.000|android_site|200|1234|1234|OK\n";
 check(Collector::downloadLine($record)===[Metrics::date($now),'android_site'],'full delivery');
-foreach(["$now|android_site|206|1234|1234|OK\n","$now|android_site|200|100|1234|OK\n","$now|android_site|200|1234|1234|\n","$now|android_site|404|100|100|OK\n"] as $line)check(Collector::downloadLine($line)===null,'not completed full transfer');
+foreach(["$now|android_site|206|1234|1234|OK\n","$now|android_site|200|100|1234|OK\n","$now|android_site|200|1234|1234|\n","$now|android_site|200|1234|1234|-\n","$now|android_site|404|100|100|OK\n"] as $line)check(Collector::downloadLine($line)===null,'not completed full transfer');
 try{Collector::downloadLine("raw email and url\n");throw new LogicException('invalid format accepted');}catch(RuntimeException){}
 echo "PASS bounded privacy-safe after-response spool and download contract\n";
 if(!$config['db_name']){if(getenv('CI'))throw new RuntimeException('require disposable DB');exit(0);}

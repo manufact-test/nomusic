@@ -45,7 +45,7 @@ final class Collector
     /** Strict privacy-safe dedicated Nginx format; do not ingest default access logs. */
     public static function downloadLine(string $line): ?array
     {
-        if(!preg_match('/^(\d{10})(?:\.\d{1,3})?\|(windows_site|android_site|windows_release|android_release)\|(\d{3})\|(\d{1,12})\|(\d{1,12}|-)\|(OK|)\n$/D',$line,$m))throw new \RuntimeException('invalid_download_log_format');
+        if(!preg_match('/^(\d{10})(?:\.\d{1,3})?\|(windows_site|android_site|windows_release|android_release)\|(\d{3})\|(\d{1,12})\|(\d{1,12}|-)\|(OK|-|)\n$/D',$line,$m))throw new \RuntimeException('invalid_download_log_format');
         // A lower bound: full successful HTTP 200 transfers, not installations or humans.
         // Never count resumed/partial 206 responses (no user fingerprint/dedup tracking).
         if($m[3]!=='200'||$m[6]!=='OK'||$m[5]==='-'||(int)$m[4]<=0||(int)$m[4]!== (int)$m[5])return null;

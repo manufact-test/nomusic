@@ -7,7 +7,7 @@ import tempfile
 import time
 
 root = pathlib.Path(__file__).resolve().parents[1]
-http = root / 'deploy/product-analytics/http.conf'
+http_config = root / 'deploy/product-analytics/http.conf'
 site = root / 'deploy/product-analytics/site-log.conf'
 with tempfile.TemporaryDirectory(prefix='pa-nginx-') as name:
     work = pathlib.Path(name)
@@ -29,7 +29,7 @@ http {{
     fastcgi_temp_path {work}/fastcgi;
     uwsgi_temp_path {work}/uwsgi;
     scgi_temp_path {work}/scgi;
-    include {http};
+    include {http_config};
     server {{
         listen 127.0.0.1:{port};
         access_log {work}/ordinary.log combined;
