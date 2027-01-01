@@ -81,13 +81,15 @@ nginx -t
 [[ $(grep -Ec '^[[:space:]]*include /etc/nginx/conf.d/\*\.conf;[[:space:]]*$' /etc/nginx/nginx.conf) == 1 ]]
 python3 - "$SITE" "$STAGE/site-new.conf" <<'SITE_PATCH'
 import pathlib,sys,re
-p=pathlib.Path(sys.argv[1]);s=p.read_text();marker='    # CELIKOM A1-497 STABLE ROUTES'
+p=pathlib.Path(sys.argv[1]);s=p.read_text();marker='    location = /downloads/windows/CELIKOM-Windows-stable.exe {'
 # The exact preflight file has one celikom.com server and no direct server-level log.
-assert s.count(marker)==1 and len(re.findall(r'^server\s*\{',s,re.M))==1
-assert not re.search(r'^    access_log\b',s,re.M)
+assert s.count(marker)==1,'unique download location'
+prev=list(re.finditer(r'^\s*server\s*\{',s[:s.index(marker)],re.M));assert prev,'server block'
+assert 'server_name celikom.com;' in s[prev[-1].start():s.index(marker)],'exact site server'
+assert not re.search(r'^    access_log\b',s,re.M),'server inherited log'
 for title in ('location = /downloads/windows/CELIKOM-Windows-stable.exe {','location = /downloads/android/CELIKOM-Android-stable.apk {','location ~ "^/releases/android/a1/','location ~ "^/CELIKOM/Windows/Updates/stable/'):
-    assert s.count(title)==1
-    block=s[s.index(title):];end=block.index('\n    }');assert 'access_log' not in block[:end]
+    assert s.count(title)==1,title
+    block=s[s.index(title):];end=block.index('\n    }');assert 'access_log' not in block[:end],title
 block='    # CELIKOM PRODUCT ANALYTICS — preserve inherited ordinary log\n    access_log /var/log/nginx/access.log;\n    include /etc/nginx/snippets/celikom-product-analytics-site.conf;\n'
 new=s.replace(marker,block+marker);assert new.replace(block,'',1)==s
 pathlib.Path(sys.argv[2]).write_text(new)
