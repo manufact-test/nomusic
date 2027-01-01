@@ -1,0 +1,56 @@
+name: CELIKOM product analytics (server only)
+on:
+  pull_request:
+    paths:
+      - 'server/src/ProductAnalytics/**'
+      - 'server/tests/product-analytics.php'
+      - 'server/tests/product-analytics-nginx.py'
+      - 'server/deploy/product-analytics/**'
+      - 'server/migrations/024_product_analytics.sql'
+      - '.github/workflows/celikom-product-analytics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-disposable-mysql
+          MYSQL_DATABASE: celikom_test_product
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-disposable-mysql"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: celikom_test_product
+      DB_USER: root
+      DB_PASSWORD: ci-disposable-mysql
+      STORAGE_PATH: /tmp/celikom-product-private-test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, fileinfo
+      - name: Lint, existing auth regression and independent analytics workload
+        run: |
+          find server/src/ProductAnalytics -name '*.php' -exec php -l {} \;
+          php -l server/cron/product-analytics-hourly.php
+          php server/tests/auth.php
+          php server/tests/product-analytics.php
+          git diff --check
+      - name: Verify Nginx download logging against synthetic static files
+        run: |
+          if ! command -v nginx >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends nginx
+          fi
+          python3 server/tests/product-analytics-nginx.py

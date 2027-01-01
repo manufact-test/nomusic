@@ -52,6 +52,20 @@ final class AdminPanel
             if (str_starts_with($path, '/admin/audio/')) return Response::json(403, ['error'=>'forbidden']);
             return new Response(303, ['Location'=>'/admin/login', 'Cache-Control'=>'no-store']);
         }
+        if (in_array($path,['/admin/analytics/archive','/admin/analytics/account'],true)) {
+            if(!in_array($admin['role'],['owner','moderator'],true))return Response::json(403,['error'=>'forbidden']);
+            $analytics=new \Celikom\ProductAnalytics\AdminView($this->pdo,$this->config);
+            if($path==='/admin/analytics/archive'){
+                if($method!=='GET')return Response::json(405,['error'=>'method_not_allowed']);
+                return $analytics->download($query);
+            }
+            if(!($this->config['product_analytics_enabled']??false))return Response::json(404,['error'=>'not_found']);
+            if($method!=='POST')return Response::json(405,['error'=>'method_not_allowed']);
+            $form=$this->form($headers,$body);
+            if(!AdminAuth::validCsrf($admin,$form['csrf']??null))return Response::json(403,['error'=>'csrf_failed']);
+            $id=$analytics->lookup(is_string($form['account']??null)?$form['account']:'');
+            return new Response(303,['Location'=>'/admin?tab=overview&'.($id===null?'activity_missing=1':'activity_account='.$id),'Cache-Control'=>'no-store']);
+        }
         // Owner/moderator-only export of a bounded song diagnostic JSON; no public file URL.
         if($path==='/admin/support/diagnostics'){
             if(!in_array($admin['role'],['owner','moderator'],true))return Response::json(403,['error'=>'forbidden']);
@@ -626,7 +640,7 @@ final class AdminPanel
             'requests' => $this->requests($admin, $csrf, $query),
             'reports' => $this->reports($admin, $csrf, $query),
             'audit' => $this->auditLog($query),
-            'overview' => $this->overview($query),
+            'overview' => $this->overview($query,$admin),
             'billing' => $this->billingOverview($query),
             'rewards' => (new \Celikom\Reward\RewardAdminView($this->pdo))->render($admin['csrf'], $this->positiveInt($query['page']??null) ?: 1, ($query['edit']??null)==='1', $this->positiveInt($query['account']??null) ?: 0, $this->positiveInt($query['song_page']??null) ?: 1, ['songs_open'=>array_key_exists('song_page',$query),'friend_edit'=>($query['referral_edit']??null)==='1','friends_open'=>array_key_exists('friend_page',$query),'friend_page'=>$this->positiveInt($query['friend_page']??null) ?: 1]),
             default => $this->uploads($admin, $csrf, $query),
@@ -1141,7 +1155,7 @@ final class AdminPanel
             . ','.str_pad((string)($absolute%100),2,'0',STR_PAD_LEFT);
     }
 
-    private function overview(array $query): string
+    private function overview(array $query,array $admin): string
     {
         $to = is_string($query['to'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/D',$query['to'])
             ? $query['to'] : \Celikom\Support\MoscowTime::today();
@@ -1215,6 +1229,7 @@ final class AdminPanel
         } else {
             $html .= '<p><small>Аккаунты ещё не создавались — пользовательские показатели пока недоступны.</small></p>';
         }
+        if(in_array($admin['role'],['owner','moderator'],true))$html.=(new \Celikom\ProductAnalytics\AdminView($this->pdo,$this->config))->render($query,$admin);
         $html .= '<p><small>Платежи и подписки подключаются на следующих этапах.</small></p>';
         return $html;
     }

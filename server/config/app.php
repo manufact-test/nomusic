@@ -47,6 +47,10 @@ return [
     'owner_report_token' => $value('REPORT_OWNER_TOKEN'),
     'api_enabled' => $boolean('FEATURE_REPLACEMENTS'),
     'analytics_enabled' => $boolean('FEATURE_ANALYTICS'),
+    // Independent of the legacy extension events API; OFF until reviewed.
+    'product_analytics_enabled' => $boolean('FEATURE_PRODUCT_ANALYTICS'),
+    'product_analytics_dir' => $value('PRODUCT_ANALYTICS_DIR'),
+    'product_analytics_download_log' => $value('PRODUCT_ANALYTICS_DOWNLOAD_LOG'),
     'analytics_privacy_key' => $value('ANALYTICS_PRIVACY_KEY'),
     'analytics_retention_days' => (int) $value('ANALYTICS_RETENTION_DAYS', '30'),
     'max_audio_size' => (int) $value('MAX_AUDIO_SIZE', '31457280'),
