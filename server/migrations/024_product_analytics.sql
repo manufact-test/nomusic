@@ -1,4 +1,4 @@
--- Independent analytics; no modification, join lock or foreign key on existing tables.
+-- Independent analytics, no modification, join lock or foreign key on existing tables.
 CREATE TABLE IF NOT EXISTS product_activity_days (
     activity_day DATE NOT NULL,
     user_id BIGINT UNSIGNED NOT NULL,
